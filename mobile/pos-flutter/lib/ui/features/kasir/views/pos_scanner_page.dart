@@ -38,13 +38,29 @@ class _PosScannerPageState extends State<PosScannerPage> {
   }
 
   Future<void> _initCamera() async {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
+      setState(() {
+        _checkingPerm = false;
+        _permGranted = false;
+        _startError = 'desktop_usb';
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openManualCodeInput();
+      });
+      return;
+    }
+
     setState(() {
       _checkingPerm = true;
       _startError = null;
     });
 
     try {
-      if (!kIsWeb) {
+      if (!kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS)) {
         var status = await Permission.camera.status;
         if (!status.isGranted) {
           status = await Permission.camera.request();
@@ -243,6 +259,15 @@ class _PosScannerPageState extends State<PosScannerPage> {
                 labelColor: Colors.white70,
                 label: 'Menyiapkan kamera scanner...',
               ),
+            )
+          else if (_startError == 'desktop_usb')
+            _buildFallbackPanel(
+              icon: Icons.qr_code_scanner_rounded,
+              title: 'Mode Scanner Barcode USB / Keyboard',
+              subtitle:
+                  'Arahkan barcode gun USB ke kode barang atau ketik PLU / barcode timbangan secara langsung.',
+              primaryLabel: 'Input / Scan Barcode USB',
+              onPrimary: _openManualCodeInput,
             )
           else if (!_permGranted)
             _buildFallbackPanel(

@@ -473,7 +473,10 @@ class OfficeViewModel extends ChangeNotifier {
   }
 
   Future<void> _registerPushQuiet() async {
-    if (kIsWeb || profile == null) return;
+    final isMobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!isMobile || profile == null) return;
     try {
       await OfficeNotifBridge.ensureChannel();
       _fcmSub ??= FirebaseMessaging.onMessage.listen((msg) {

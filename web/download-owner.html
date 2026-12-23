@@ -145,7 +145,7 @@
             </div>
             <div class="min-w-0">
                 <div id="deviceDetectTitle" class="text-xs sm:text-sm font-extrabold nf-text-main truncate">Mendeteksi perangkat Anda...</div>
-                <p id="deviceDetectSub" class="text-[11.5px] nf-text-muted leading-snug mt-0.5">Pilih file instalasi Android (.apk) atau Windows (.exe) di bawah ini.</p>
+                <p id="deviceDetectSub" class="text-[11.5px] nf-text-muted leading-snug mt-0.5">Pilih file instalasi Android (.apk), Windows (.exe), atau MacBook (.dmg) di bawah ini.</p>
             </div>
         </div>
 
@@ -180,6 +180,11 @@
                        class="nf-btn-win w-full py-2.5 px-4 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98]">
                         <i class="fa-brands fa-windows text-sm nf-ic-mint" aria-hidden="true"></i>
                         <span>Download Office Windows (.EXE)</span>
+                    </a>
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_Office_MacBook.dmg"
+                       class="nf-btn-win w-full py-2.5 px-4 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i class="fa-brands fa-apple text-sm nf-ic-mint" aria-hidden="true"></i>
+                        <span>Download Office MacBook (.DMG)</span>
                     </a>
                     <a href="/office/"
                        class="nf-link-teal block text-center text-[11.5px] font-extrabold hover:underline pt-1">
@@ -218,6 +223,11 @@
                         <i class="fa-brands fa-windows text-sm nf-ic-lime" aria-hidden="true"></i>
                         <span>Download POS Windows (.EXE)</span>
                     </a>
+                    <a href="https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_POS_MacBook.dmg"
+                       class="nf-btn-win w-full py-2.5 px-4 rounded-full font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i class="fa-brands fa-apple text-sm nf-ic-lime" aria-hidden="true"></i>
+                        <span>Download POS MacBook (.DMG)</span>
+                    </a>
                     <a href="/pos/"
                        class="nf-link-emerald block text-center text-[11.5px] font-extrabold hover:underline pt-1">
                         Buka Versi Web / Safari iPhone &rarr;
@@ -236,6 +246,7 @@
                 <div class="nf-subbox inline-flex p-1 rounded-xl gap-1 text-[11px]">
                     <button type="button" id="gTab-android" onclick="selectGuideTab('android')" class="nf-guide-tab is-active px-3 py-1 rounded-lg">Android</button>
                     <button type="button" id="gTab-windows" onclick="selectGuideTab('windows')" class="nf-guide-tab px-3 py-1 rounded-lg font-bold">Windows</button>
+                    <button type="button" id="gTab-macos" onclick="selectGuideTab('macos')" class="nf-guide-tab px-3 py-1 rounded-lg font-bold">MacBook</button>
                     <button type="button" id="gTab-ios" onclick="selectGuideTab('ios')" class="nf-guide-tab px-3 py-1 rounded-lg font-bold">iPhone</button>
                 </div>
             </div>
@@ -248,8 +259,14 @@
 
             <div id="gPane-windows" class="hidden nf-subbox rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
                 <p>1. Tekan tombol <strong>Download Windows (.EXE)</strong> di komputer/laptop kasir atau kantor.</p>
-                <p>2. Jalankan file <strong>NutriFresh_Office.exe</strong> atau <strong>NutriFresh_POS.exe</strong> (langsung terbuka).</p>
+                <p>2. Jalankan file <strong>NutriFresh_Office.exe</strong> atau <strong>NutriFresh_POS.exe</strong> untuk memasang pintasan di Desktop &amp; Start Menu.</p>
                 <p>3. Jika muncul layar <em>"Windows protected your PC"</em>, klik <strong>More info</strong> lalu pilih <strong>Run anyway</strong>.</p>
+            </div>
+
+            <div id="gPane-macos" class="hidden nf-subbox rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
+                <p>1. Tekan tombol <strong>Download MacBook (.DMG)</strong> lalu klik ganda file <strong>.dmg</strong> yang terunduh.</p>
+                <p>2. Tarik ikon <strong>NutriFresh POS</strong> / <strong>NutriFresh Office</strong> ke folder <strong>Applications</strong>.</p>
+                <p>3. Pertama kali membuka aplikasi, klik kanan ikon aplikasi di Applications → pilih <strong>Open (Buka)</strong> → klik <strong>Open</strong> (bila macOS Gatekeeper meminta konfirmasi). Printer thermal USB/CUPS &amp; Login Google langsung aktif!</p>
             </div>
 
             <div id="gPane-ios" class="hidden nf-subbox rounded-2xl p-3.5 text-xs nf-text-muted space-y-1.5 leading-relaxed">
@@ -282,7 +299,7 @@
             syncThemeIcon();
         }
         function selectGuideTab(tab) {
-            ['android', 'windows', 'ios'].forEach(function(k) {
+            ['android', 'windows', 'macos', 'ios'].forEach(function(k) {
                 var btn = document.getElementById('gTab-' + k);
                 var pane = document.getElementById('gPane-' + k);
                 if (btn) btn.classList.toggle('is-active', k === tab);
@@ -294,6 +311,7 @@
             var ua = navigator.userAgent || '';
             var isAndroid = /Android/i.test(ua);
             var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
             var isWin = /Windows/i.test(ua);
 
             var ico = document.getElementById('deviceDetectIcon');
@@ -308,8 +326,13 @@
             } else if (isWin) {
                 if (ico) ico.innerHTML = '<i class="fa-brands fa-windows text-lg"></i>';
                 if (ttl) ttl.textContent = 'Perangkat Terdeteksi: PC / Laptop Windows';
-                if (sub) sub.textContent = 'Gunakan tombol gelap "Download Windows (.EXE)" untuk menjalankan aplikasi desktop.';
+                if (sub) sub.textContent = 'Gunakan tombol gelap "Download Windows (.EXE)" untuk memasang aplikasi desktop.';
                 selectGuideTab('windows');
+            } else if (isMac) {
+                if (ico) ico.innerHTML = '<i class="fa-brands fa-apple text-lg"></i>';
+                if (ttl) ttl.textContent = 'Perangkat Terdeteksi: MacBook / Mac (macOS)';
+                if (sub) sub.textContent = 'Gunakan tombol "Download MacBook (.DMG)" untuk memasang aplikasi native macOS.';
+                selectGuideTab('macos');
             } else if (isIOS) {
                 if (ico) ico.innerHTML = '<i class="fa-brands fa-apple text-lg"></i>';
                 if (ttl) ttl.textContent = 'Perangkat Terdeteksi: iPhone / iPad (iOS)';

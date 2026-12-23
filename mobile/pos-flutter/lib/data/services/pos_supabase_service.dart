@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/pos_config.dart';
+import '../../core/services/nf_desktop_oauth.dart';
 import '../../core/utils/terbilang.dart';
 import '../../domain/models/pos_models.dart';
 
@@ -31,6 +32,9 @@ class PosSupabaseService {
         queryParams: const {'prompt': 'select_account'},
       );
       return false;
+    }
+    if (nfIsDesktopNative) {
+      return nfSignInWithGoogleDesktop(appTitle: 'NutriFresh POS');
     }
     try {
       final gsi = GoogleSignIn(
@@ -77,7 +81,7 @@ class PosSupabaseService {
             .eq('id', uid);
       }
     } catch (_) {}
-    if (!kIsWeb) {
+    if (!kIsWeb && !nfIsDesktopNative) {
       try {
         await GoogleSignIn().signOut();
       } catch (_) {}

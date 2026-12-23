@@ -950,7 +950,10 @@ class PosViewModel extends ChangeNotifier {
   }
 
   Future<void> _registerPushDeviceQuiet() async {
-    if (kIsWeb || profile == null) return;
+    final isMobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!isMobile || profile == null) return;
     _setupFcmForegroundListeners();
     try {
       final tok = await FirebaseMessaging.instance.getToken();
@@ -968,7 +971,10 @@ class PosViewModel extends ChangeNotifier {
   }
 
   void _setupFcmForegroundListeners() {
-    if (kIsWeb) return;
+    final isMobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!isMobile) return;
     _fcmMsgSub ??= FirebaseMessaging.onMessage.listen((msg) {
       unawaited(refreshOrdersOnly(playChimeIfIncreased: true));
       final title = msg.notification?.title ?? asStr(msg.data['title']);

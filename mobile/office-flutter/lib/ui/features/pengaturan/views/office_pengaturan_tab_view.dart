@@ -1247,7 +1247,9 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
             ],
           ),
         ),
-        if (!kIsWeb) ...[
+        if (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)) ...[
           const SizedBox(height: 14),
           OfficeCard(
             child: Column(

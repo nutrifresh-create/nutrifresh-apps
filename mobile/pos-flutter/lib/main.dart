@@ -22,7 +22,9 @@ Future<void> main() async {
     ),
   );
 
-  if (!kIsWeb) {
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
     try {
       await Firebase.initializeApp();
     } catch (_) {}

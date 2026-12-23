@@ -89,6 +89,22 @@ Future<bool> nfOpenDownloadedFile(NfDownloadedFile file) async {
       return false;
     }
   }
+  final target = file.displayPath.isNotEmpty ? file.displayPath : file.nativeUri;
+  if (target.isEmpty) return false;
+  try {
+    if (Platform.isWindows) {
+      await Process.start('cmd', ['/c', 'start', '', target], runInShell: true);
+      return true;
+    }
+    if (Platform.isMacOS) {
+      await Process.start('open', [target]);
+      return true;
+    }
+    if (Platform.isLinux) {
+      await Process.start('xdg-open', [target]);
+      return true;
+    }
+  } catch (_) {}
   return false;
 }
 

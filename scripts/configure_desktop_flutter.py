@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Konfigurasi Desktop Native (Windows PC & MacBook macOS) untuk NutriFresh POS & Office Flutter.
+Pemakaian:
+  python3 scripts/configure_desktop_flutter.py mobile/pos-flutter pos
+  python3 scripts/configure_desktop_flutter.py mobile/office-flutter office
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+APPS = {
+    "pos": {
+        "display_name": "NutriFresh POS",
+        "window_title": "NutriFresh POS — Kasir & Operasional Toko",
+        "bundle_id": "id.my.nutrifresh.pos",
+        "exe_name": "nutrifresh_pos",
+        "installer_name": "NutriFresh_POS",
+        "app_guid": "{B2E94F41-6E8A-4D7E-A74F-01F74C9A1001}",
+        "copyright": "Copyright (C) 2026 NutriFresh Indonesia",
+    },
+    "office": {
+        "display_name": "NutriFresh Office",
+        "window_title": "NutriFresh Office — Keuangan, HRD & Payroll",
+        "bundle_id": "id.my.nutrifresh.office",
+        "exe_name": "nutrifresh_office",
+        "installer_name": "NutriFresh_Office",
+        "app_guid": "{B2E94F41-6E8A-4D7E-A74F-01F74C9A1002}",
+        "copyright": "Copyright (C) 2026 NutriFresh Indonesia",
+    },
+}
+
+
+def read_pubspec_version(proj: Path) -> tuple[str, int]:
+    pub = (proj / "pubspec.yaml").read_text(encoding="utf-8")
+    m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
+    if m:
+        return m.group(1), int(m.group(2))
+    return "2.2.0", 20000001
+
+
+def write_png_ico(png_path: Path, ico_path: Path) -> None:
+    """Buat file Windows .ico valid berisi PNG tersemat (dukungan native Windows Vista/10/11 & Inno Setup)."""
+    if not png_path.is_file():
+        return
+    png_bytes = png_path.read_bytes()
+    # Header ICO (6 byte) + 1 ICONDIRENTRY (16 byte) + PNG payload
+    # Width=0, Height=0 menandakan 256x256 (atau PNG full-res) sesuai spesifikasi resmi Microsoft ICO.
+    header = struct.pack("<HHH", 0, 1, 1)
+    entry = struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png_bytes), 6 + 16)
+    ico_path.parent.mkdir(parents=True, exist_ok=True)
+    ico_path.write_bytes(header + entry + png_bytes)
+    print(f"[desktop] Generated Windows ICO: {ico_path}")
+
+
+def patch_windows(proj: Path, cfg: dict[str, str], ver_name: str) -> None:
+    win_dir = proj / "windows"
+    if not win_dir.is_dir():
+        return
+
+    # 1. App icon .ico
+    icon_png = proj / "assets" / "images" / "icon.png"
+    ico_dst = win_dir / "runner" / "resources" / "app_icon.ico"
+    write_png_ico(icon_png, ico_dst)
+
+    # 2. Window title & size di main.cpp
+    main_cpp = win_dir / "runner" / "main.cpp"
+    if main_cpp.is_file():
+        txt = main_cpp.read_text(encoding="utf-8")
+        txt = re.sub(
+            r'window\.Create\(L"[^"]*"',
+            f'window.Create(L"{cfg["display_name"]}"',
+            txt,
+        )
+        txt = re.sub(
+            r"Win32Window::Size\(\d+,\s*\d+\)",
+            "Win32Window::Size(1280, 800)",
+            txt,
+        )
+        main_cpp.write_text(txt, encoding="utf-8")
+
+    # 3. Runner.rc metadata
+    rc = win_dir / "runner" / "Runner.rc"
+    if rc.is_file():
+        rt = rc.read_text(encoding="utf-8", errors="ignore")
+        rt = re.sub(r'VALUE "CompanyName",\s*"[^"]*"', 'VALUE "CompanyName", "NutriFresh Indonesia\\0"', rt)
+        rt = re.sub(r'VALUE "FileDescription",\s*"[^"]*"', f'VALUE "FileDescription", "{cfg["window_title"]}\\0"', rt)
+        rt = re.sub(r'VALUE "ProductName",\s*"[^"]*"', f'VALUE "ProductName", "{cfg["display_name"]}\\0"', rt)
+        rc.write_text(rt, encoding="utf-8")
+
+    # 4. Generate Inno Setup Script (`windows/installer.iss`) untuk 1-File Installer `.exe` (tanpa wajib Admin)
+    iss = f"""; NutriFresh Desktop Windows Installer ({cfg['display_name']} v{ver_name})
+[Setup]
+AppId={{{cfg['app_guid']}}}
+AppName={cfg['display_name']}
+AppVersion={ver_name}
+AppPublisher=NutriFresh Indonesia
+AppPublisherURL=https://nutrifresh.my.id
+DefaultDirName={{localappdata}}\\Programs\\{cfg['display_name']}
+DefaultGroupName={cfg['display_name']}
+PrivilegesRequired=lowest
+OutputDir=..\\dist_windows
+OutputBaseFilename={cfg['installer_name']}
+SetupIconFile=runner\\resources\\app_icon.ico
+UninstallDisplayIcon={{app}}\\{cfg['exe_name']}.exe
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Buat pintasan (shortcut) di Desktop"; GroupDescription: "Pintasan:"
+
+[Files]
+Source: "..\\build\\windows\\x64\\runner\\Release\\*"; DestDir: "{{app}}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{{group}}\\{cfg['display_name']}"; Filename: "{{app}}\\{cfg['exe_name']}.exe"
+Name: "{{userdesktop}}\\{cfg['display_name']}"; Filename: "{{app}}\\{cfg['exe_name']}.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{{app}}\\{cfg['exe_name']}.exe"; Description: "Buka {cfg['display_name']} sekarang"; Flags: nowait postinstall skipifsilent
+"""
+    (win_dir / "installer.iss").write_text(iss, encoding="utf-8")
+    print(f"[desktop] Patched Windows Runner & generated {win_dir / 'installer.iss'}")
+
+
+def patch_macos(proj: Path, cfg: dict[str, str], ver_name: str) -> None:
+    mac_dir = proj / "macos"
+    if not mac_dir.is_dir():
+        return
+
+    # 1. AppInfo.xcconfig
+    xcconfig = mac_dir / "Runner" / "Configs" / "AppInfo.xcconfig"
+    if xcconfig.is_file():
+        xt = xcconfig.read_text(encoding="utf-8")
+        xt = re.sub(r"^PRODUCT_NAME\s*=.*$", f"PRODUCT_NAME = {cfg['display_name']}", xt, flags=re.M)
+        xt = re.sub(r"^PRODUCT_BUNDLE_IDENTIFIER\s*=.*$", f"PRODUCT_BUNDLE_IDENTIFIER = {cfg['bundle_id']}", xt, flags=re.M)
+        xt = re.sub(r"^PRODUCT_COPYRIGHT\s*=.*$", f"PRODUCT_COPYRIGHT = {cfg['copyright']}", xt, flags=re.M)
+        xcconfig.write_text(xt, encoding="utf-8")
+
+    # 2. Podfile deployment target >= 12.0 (diperlukan geolocator_apple, mobile_scanner & firebase_core)
+    podfile = mac_dir / "Podfile"
+    if podfile.is_file():
+        pt = podfile.read_text(encoding="utf-8")
+        pt = re.sub(r"^#?\s*platform\s*:osx\s*,.*$", "platform :osx, '12.0'", pt, flags=re.M)
+        podfile.write_text(pt, encoding="utf-8")
+
+    pbxproj = mac_dir / "Runner.xcodeproj" / "project.pbxproj"
+    if pbxproj.is_file():
+        pb = pbxproj.read_text(encoding="utf-8")
+        pb = re.sub(r"MACOSX_DEPLOYMENT_TARGET = [0-9.]+;", "MACOSX_DEPLOYMENT_TARGET = 12.0;", pb)
+        pbxproj.write_text(pb, encoding="utf-8")
+
+    # 3. Entitlements: matikan App Sandbox untuk distribusi langsung .DMG agar Loopback OAuth (127.0.0.1:43821),
+    # HTTPS Supabase, CUPS USB Printer (`lp`) & simpan ke ~/Downloads/NutriFresh berjalan 100% tanpa blokir!
+    ent_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+\t<key>com.apple.security.app-sandbox</key>
+\t<false/>
+\t<key>com.apple.security.network.client</key>
+\t<true/>
+\t<key>com.apple.security.network.server</key>
+\t<true/>
+\t<key>com.apple.security.print</key>
+\t<true/>
+\t<key>com.apple.security.files.downloads.read-write</key>
+\t<true/>
+</dict>
+</plist>
+"""
+    for ent_name in ("DebugProfile.entitlements", "Release.entitlements"):
+        ep = mac_dir / "Runner" / ent_name
+        if ep.parent.is_dir():
+            ep.write_text(ent_xml, encoding="utf-8")
+
+    # 4. Info.plist
+    plist = mac_dir / "Runner" / "Info.plist"
+    if plist.is_file():
+        pl = plist.read_text(encoding="utf-8")
+        if "CFBundleDisplayName" not in pl:
+            pl = pl.replace(
+                "<dict>",
+                f"<dict>\n\t<key>CFBundleDisplayName</key>\n\t<string>{cfg['display_name']}</string>",
+                1,
+            )
+        extra_keys = []
+        if "FirebaseMessagingInstallationIdEnabled" not in pl:
+            extra_keys.append("\t<key>FirebaseMessagingInstallationIdEnabled</key>\n\t<true/>")
+        if "NSCameraUsageDescription" not in pl:
+            extra_keys.append("\t<key>NSCameraUsageDescription</key>\n\t<string>Digunakan untuk memindai barcode timbangan &amp; QR Member.</string>")
+        if "NSLocationWhenInUseUsageDescription" not in pl:
+            extra_keys.append("\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>Digunakan untuk membaca koordinat GPS gerai toko NutriFresh.</string>")
+        if extra_keys:
+            idx = pl.rfind("</dict>")
+            if idx != -1:
+                pl = pl[:idx] + "\n".join(extra_keys) + "\n" + pl[idx:]
+        plist.write_text(pl, encoding="utf-8")
+
+    # 5. Window size default 1280x800 di MainFlutterWindow.swift
+    mfw = mac_dir / "Runner" / "MainFlutterWindow.swift"
+    if mfw.is_file():
+        sw = mfw.read_text(encoding="utf-8")
+        if "setContentSize" not in sw:
+            sw = sw.replace(
+                "super.awakeFromNib()",
+                'self.title = "' + cfg["display_name"] + '"\n    self.setContentSize(NSSize(width: 1280, height: 800))\n    self.center()\n    super.awakeFromNib()',
+                1,
+            )
+            mfw.write_text(sw, encoding="utf-8")
+
+    # 6. Generate macOS AppIcon PNGs via `sips` (tersedia bawaan di macOS runner)
+    icon_png = proj / "assets" / "images" / "icon.png"
+    iconset_dir = mac_dir / "Runner" / "Assets.xcassets" / "AppIcon.appiconset"
+    if icon_png.is_file() and iconset_dir.is_dir() and shutil.which("sips"):
+        for px in (16, 32, 64, 128, 256, 512, 1024):
+            out = iconset_dir / f"app_icon_{px}.png"
+            subprocess.run(["sips", "-z", str(px), str(px), str(icon_png), "--out", str(out)], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f"[desktop] Generated macOS AppIcon sizes in {iconset_dir}")
+
+    print(f"[desktop] Patched macOS Runner ({cfg['display_name']} v{ver_name})")
+
+
+def main() -> int:
+    if len(sys.argv) < 3 or sys.argv[2] not in APPS:
+        print("Usage: configure_desktop_flutter.py <flutter_project_dir> <pos|office>", file=sys.stderr)
+        return 1
+    proj = Path(sys.argv[1]).resolve()
+    cfg = APPS[sys.argv[2]]
+    ver_name, _ = read_pubspec_version(proj)
+    patch_windows(proj, cfg, ver_name)
+    patch_macos(proj, cfg, ver_name)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

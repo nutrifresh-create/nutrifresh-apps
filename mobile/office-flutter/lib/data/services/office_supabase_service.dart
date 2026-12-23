@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/office_config.dart';
+import '../../core/services/nf_desktop_oauth.dart';
 import '../../core/utils/terbilang.dart';
 import '../../domain/models/office_models.dart';
 
@@ -26,6 +27,9 @@ class OfficeSupabaseService {
         queryParams: const {'prompt': 'select_account'},
       );
       return false;
+    }
+    if (nfIsDesktopNative) {
+      return nfSignInWithGoogleDesktop(appTitle: 'NutriFresh Office');
     }
     try {
       final gsi = GoogleSignIn(
@@ -59,7 +63,7 @@ class OfficeSupabaseService {
   }
 
   Future<void> signOut() async {
-    if (!kIsWeb) {
+    if (!kIsWeb && !nfIsDesktopNative) {
       try {
         await GoogleSignIn().signOut();
       } catch (_) {}

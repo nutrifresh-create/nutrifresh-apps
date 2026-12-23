@@ -50,7 +50,10 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
   }
 
   Future<void> _loadPerms() async {
-    if (kIsWeb) return;
+    final isMobile = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    if (!isMobile) return;
     try {
       final res = <Permission, PermissionStatus>{
         Permission.notification: await Permission.notification.status,
@@ -685,7 +688,9 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
           ),
         ),
 
-        if (!kIsWeb) ...[
+        if (!kIsWeb &&
+            (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)) ...[
           const SizedBox(height: 16),
           const PosSectionHeader(title: 'Perizinan Perangkat Kasir', color: Color(0xFF0284C7)),
           const SizedBox(height: 8),

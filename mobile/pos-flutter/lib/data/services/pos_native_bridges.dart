@@ -4,16 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../../domain/models/pos_models.dart';
+import 'pos_desktop_printer.dart';
 
-/// Bridge Kotlin Printer Thermal Bluetooth SPP (`id.my.nutrifresh.pos/printer`).
+/// Bridge Printer Thermal: Android Bluetooth SPP (`id.my.nutrifresh.pos/printer`)
+/// + Direct USB/CUPS RAW Print untuk Windows PC & MacBook.
 class PosPrinterBridge {
   PosPrinterBridge._();
   static const MethodChannel _ch = MethodChannel('id.my.nutrifresh.pos/printer');
 
-  static bool get isSupported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  static bool get isSupported => _isAndroid || posIsDesktopPrinterSupported;
 
   static Future<bool> hasPermissions() async {
-    if (!isSupported) return false;
+    if (posIsDesktopPrinterSupported) return true;
+    if (!_isAndroid) return false;
     try {
       return await _ch.invokeMethod<bool>('hasBluetoothPermissions') ?? false;
     } catch (_) {
@@ -22,7 +26,8 @@ class PosPrinterBridge {
   }
 
   static Future<bool> requestPermissions() async {
-    if (!isSupported) return false;
+    if (posIsDesktopPrinterSupported) return true;
+    if (!_isAndroid) return false;
     try {
       return await _ch.invokeMethod<bool>('requestBluetoothPermissions') ?? false;
     } catch (_) {
@@ -31,7 +36,8 @@ class PosPrinterBridge {
   }
 
   static Future<bool> isBluetoothEnabled() async {
-    if (!isSupported) return false;
+    if (posIsDesktopPrinterSupported) return true;
+    if (!_isAndroid) return false;
     try {
       return await _ch.invokeMethod<bool>('isBluetoothEnabled') ?? false;
     } catch (_) {
@@ -40,7 +46,14 @@ class PosPrinterBridge {
   }
 
   static Future<List<PosBluetoothPrinter>> listBondedPrinters() async {
-    if (!isSupported) return const [];
+    if (posIsDesktopPrinterSupported) {
+      try {
+        return await posListDesktopPrinters();
+      } catch (_) {
+        return const [];
+      }
+    }
+    if (!_isAndroid) return const [];
     try {
       final raw = await _ch.invokeMethod<String>('listBondedPrinters') ?? '[]';
       final parsed = jsonDecode(raw);
@@ -55,10 +68,14 @@ class PosPrinterBridge {
     }
   }
 
-  /// Uji koneksi RFCOMM SPP sungguhan ke printer Bluetooth fisik sebelum menandai "Terhubung".
+  /// Uji koneksi RFCOMM SPP (Android) atau verifikasi printer sistem (Windows/MacBook).
   static Future<void> testConnection(String address) async {
-    if (!isSupported) {
-      throw Exception('Koneksi Bluetooth SPP langsung hanya tersedia di Android.');
+    if (posIsDesktopPrinterSupported) {
+      await posTestDesktopPrinter(address);
+      return;
+    }
+    if (!_isAndroid) {
+      throw Exception('Koneksi printer langsung hanya tersedia di Android, Windows, atau MacBook.');
     }
     final res = await _ch.invokeMethod<String>('testConnect', {'address': address});
     if (res != 'OK') {
@@ -68,13 +85,17 @@ class PosPrinterBridge {
     }
   }
 
-  /// Mengirim byte ESC/POS langsung ke printer Bluetooth di background thread Kotlin.
+  /// Mengirim byte ESC/POS langsung ke printer thermal (Android Bluetooth / Windows WinSpool / MacBook CUPS).
   static Future<void> printBytes({
     required String address,
     required Uint8List bytes,
   }) async {
-    if (!isSupported) {
-      throw Exception('Cetak Bluetooth SPP langsung hanya tersedia di Android.');
+    if (posIsDesktopPrinterSupported) {
+      await posPrintDesktopRawBytes(printerName: address, bytes: bytes);
+      return;
+    }
+    if (!_isAndroid) {
+      throw Exception('Cetak thermal langsung hanya tersedia di Android, Windows, atau MacBook.');
     }
     final res = await _ch.invokeMethod<String>('printBase64', {
       'address': address,
