@@ -396,8 +396,8 @@ void main() {
       expect(monthEndDateStr('2026-04'), '2026-04-30');
       expect(monthEndDateStr('2026-12'), '2026-12-31');
 
-      final cfg = OfficeConfigModel.fromMap({
-        'menuAccess': {
+      final cfg = OfficeConfigModel.fromRow({
+        'officeMenuAccess': {
           'hr': ['hrd', 'karyawan'],
           'bendahara': ['ringkasan'],
         },
@@ -410,7 +410,7 @@ void main() {
 
       final attNull = OfficeAttendance.fromRow({
         'id': 'ATT-1',
-        'data': {'empName': 'Siti', 'date': '2026-12-23'},
+        'data': {'employeeName': 'Siti', 'dateStr': '2026-12-23'},
       });
       expect(attNull.distanceMeters, isNull);
       expect(attNull.distanceLabel, '- m');
@@ -418,23 +418,23 @@ void main() {
 
     test('infers legacy cashbook entryGroup and recognizes Debit, Piutang Lunas, & Durian Waste', () {
       expect(
-        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Tarik Untung Owner'),
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-10', kind: 'BEBAN_PERUSAHAAN', category: 'Tarik Untung Owner'),
         'PRIVE_OWNER',
       );
       expect(
-        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Cicilan Bank BCA'),
-        'PELUNASAN_HUTANG',
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-11', kind: 'BEBAN_PERUSAHAAN', category: 'Pelunasan Tempo Supplier'),
+        'PELUNASAN_HUTANG_SUPPLIER',
       );
       expect(
-        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Pelunasan Hutang Supplier'),
-        'PELUNASAN_HUTANG',
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-12', kind: 'BEBAN_PERUSAHAAN', category: 'Pelunasan Hutang Supplier'),
+        'PELUNASAN_HUTANG_SUPPLIER',
       );
       expect(
-        OfficeCashbookEntry.inferEntryGroup(kind: 'PEMASUKAN_LAIN', category: 'Pelunasan Piutang Mitra'),
-        'TERIMA_PIUTANG',
+        OfficeCashbookEntry.inferEntryGroup(id: 'CB-13', kind: 'SETORAN_TOKO', category: 'Pelunasan Piutang Mitra'),
+        'PELUNASAN_PIUTANG',
       );
       expect(
-        OfficeCashbookEntry.inferEntryGroup(kind: 'BEBAN_PERUSAHAAN', category: 'Beli Chiller Baru'),
+        OfficeCashbookEntry.inferEntryGroup(id: 'ASTCB-14', kind: 'BEBAN_PERUSAHAAN', category: 'Pembelian Aset Chiller'),
         'CAPEX_ASET',
       );
 
@@ -474,8 +474,9 @@ void main() {
           totalCost: 120000,
           platformFee: 0,
           status: 'success',
-          paid: true,
-          paidVia: '',
+          items: [],
+          piutangStatus: 'Lunas',
+          piutangPaidMethod: '',
         ),
       ];
 
@@ -511,10 +512,10 @@ void main() {
       expect(fin.durianRecap.profitAfterWaste, 25000);
       expect(fin.durianRecap.itemRows.length, 1);
 
-      final durXlsx = OfficeReportExporter.buildDurianOnlyWorkbookBytes(
+      final durXlsx = OfficeReportExporter.buildDurianWorkbookBytes(
         ym: '2026-12',
         branchLabel: 'Cabang 1',
-        dur: fin.durianRecap,
+        recap: fin.durianRecap,
       );
       expect(durXlsx.sublist(0, 4), [0x50, 0x4B, 0x03, 0x04]);
       final durXml = utf8.decode(durXlsx, allowMalformed: true);
