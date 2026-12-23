@@ -1,0 +1,217 @@
+name: Build NutriFresh Desktop Flutter (Windows .exe & MacBook .dmg)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'mobile/pos-flutter/**'
+      - 'mobile/office-flutter/**'
+      - 'scripts/configure_desktop_flutter.py'
+      - '.github/workflows/build_desktop_flutter.yml'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Catatan rilis PC Windows & MacBook'
+        required: false
+        default: ''
+
+concurrency:
+  group: flutter-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows Installer (.exe) — ${{ matrix.display }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: pos
+            dir: mobile/pos-flutter
+            pkg: nutrifresh_pos
+            display: NutriFresh POS
+            exe: NutriFresh_POS.exe
+            manifest: update-desktop-pos.json
+          - role: office
+            dir: mobile/office-flutter
+            pkg: nutrifresh_office
+            display: NutriFresh Office
+            exe: NutriFresh_Office.exe
+            manifest: update-desktop-office.json
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate Windows native runner & configure branding
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          $tmp = Join-Path $env:RUNNER_TEMP "nf_win_${{ matrix.role }}"
+          if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+          flutter create --org id.my.nutrifresh --project-name ${{ matrix.pkg }} --platforms windows $tmp
+          Copy-Item -Recurse -Force (Join-Path $tmp "windows") "${{ matrix.dir }}/windows"
+          Remove-Item -Recurse -Force $tmp
+          python scripts/configure_desktop_flutter.py "${{ matrix.dir }}" "${{ matrix.role }}"
+
+      - name: Install dependencies & build Windows Release
+        working-directory: ${{ matrix.dir }}
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter build windows --release
+
+      - name: Package single-file Windows Installer (.exe) with Inno Setup
+        working-directory: ${{ matrix.dir }}
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "windows\installer.iss"
+          Copy-Item "dist_windows\${{ matrix.exe }}" "${{ matrix.exe }}" -Force
+          Get-Item "${{ matrix.exe }}" | Select-Object Name, Length
+
+      - name: Publish Windows Installer & Manifest to GitHub Releases
+        working-directory: ${{ matrix.dir }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          INPUT_NOTES: ${{ github.event.inputs.release_notes }}
+        run: |
+          python - << 'PYEOF'
+          import datetime, json, os, re
+          from pathlib import Path
+
+          pub = Path("pubspec.yaml").read_text(encoding="utf-8")
+          m = re.search(r"^version:\s*([0-9.]+)\+(\d+)", pub, re.M)
+          ver_name = m.group(1) if m else "2.2.0"
+          ver_code = int(m.group(2)) if m else 20000002
+          repo = os.environ["GITHUB_REPOSITORY"]
+          notes = (os.environ.get("INPUT_NOTES") or "").strip() or ((os.environ.get("COMMIT_MSG") or "").strip().splitlines()[0] if (os.environ.get("COMMIT_MSG") or "").strip() else "")
+          out = {
+              "appRole": "${{ matrix.role }}",
+              "platform": "windows",
+              "versionCode": ver_code,
+              "versionName": ver_name,
+              "exeFileName": "${{ matrix.exe }}",
+              "downloadUrl": f"https://github.com/{repo}/releases/download/latest-desktop/${{ matrix.exe }}",
+              "notes": notes or f"v{ver_name} - ${{ matrix.display }} Native Windows Installer.",
+              "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat()
+          }
+          Path("${{ matrix.manifest }}").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
+          PYEOF
+
+          gh release view latest-desktop *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create latest-desktop --title "NutriFresh Desktop (Windows .exe & MacBook .dmg)" --notes "Rilis otomatis NutriFresh POS & Office untuk Windows PC dan MacBook."
+          }
+          $uploaded = $false
+          for ($i = 1; $i -le 5; $i++) {
+            gh release upload latest-desktop "${{ matrix.exe }}" "${{ matrix.manifest }}" --clobber
+            if ($LASTEXITCODE -eq 0) { $uploaded = $true; break }
+            Start-Sleep -Seconds ($i * 5)
+          }
+          if (-not $uploaded) { exit 1 }
+
+      - name: Upload Windows Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.exe }}_Artifact
+          path: ${{ matrix.dir }}/${{ matrix.exe }}
+          retention-days: 30
+
+  build-macos:
+    name: MacBook (.dmg) — ${{ matrix.display }}
+    runs-on: macos-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - role: pos
+            dir: mobile/pos-flutter
+            pkg: nutrifresh_pos
+            display: NutriFresh POS
+            dmg: NutriFresh_POS_MacBook.dmg
+          - role: office
+            dir: mobile/office-flutter
+            pkg: nutrifresh_office
+            display: NutriFresh Office
+            dmg: NutriFresh_Office_MacBook.dmg
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate macOS native runner & configure branding
+        run: |
+          flutter config --enable-macos-desktop
+          TMP_DIR="$(mktemp -d)"
+          flutter create --org id.my.nutrifresh --project-name ${{ matrix.pkg }} --platforms macos "$TMP_DIR/nf_mac"
+          rm -rf "${{ matrix.dir }}/macos"
+          cp -r "$TMP_DIR/nf_mac/macos" "${{ matrix.dir }}/macos"
+          rm -rf "$TMP_DIR"
+          python3 scripts/configure_desktop_flutter.py "${{ matrix.dir }}" "${{ matrix.role }}"
+
+      - name: Install dependencies & build macOS Release
+        working-directory: ${{ matrix.dir }}
+        run: |
+          flutter pub get
+          flutter build macos --release
+
+      - name: Package MacBook .DMG
+        working-directory: ${{ matrix.dir }}
+        run: |
+          APP_PATH="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -n 1)"
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: .app bundle tidak ditemukan"
+            exit 1
+          fi
+          STAGE="$(mktemp -d)"
+          cp -R "$APP_PATH" "$STAGE/${{ matrix.display }}.app"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create -volname "${{ matrix.display }}" -srcfolder "$STAGE" -ov -format UDZO "${{ matrix.dmg }}"
+          rm -rf "$STAGE"
+          ls -lh "${{ matrix.dmg }}"
+
+      - name: Publish MacBook .DMG to GitHub Releases
+        working-directory: ${{ matrix.dir }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view latest-desktop >/dev/null 2>&1 || gh release create latest-desktop --title "NutriFresh Desktop (Windows .exe & MacBook .dmg)" --notes "Rilis otomatis NutriFresh POS & Office untuk Windows PC dan MacBook." || true
+          uploaded=0
+          for i in 1 2 3 4 5; do
+            if gh release upload latest-desktop "${{ matrix.dmg }}" --clobber; then
+              uploaded=1
+              break
+            fi
+            sleep $((i * 5))
+          done
+          if [ "$uploaded" -ne 1 ]; then exit 1; fi
+
+      - name: Upload MacBook .DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.dmg }}_Artifact
+          path: ${{ matrix.dir }}/${{ matrix.dmg }}
+          retention-days: 30
