@@ -51,3 +51,25 @@ class OfficeNotifBridge {
     }
   }
 }
+
+/// Bridge Kotlin Baterai & Perangkat (`id.my.nutrifresh.office/updater`).
+class OfficeNativeBridges {
+  OfficeNativeBridges._();
+  static const MethodChannel _ch = MethodChannel('id.my.nutrifresh.office/updater');
+
+  static Future<bool> isIgnoringBatteryOptimizations() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return true;
+    try {
+      return (await _ch.invokeMethod<bool>('isIgnoringBatteryOptimizations')) ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> requestIgnoreBatteryOptimizations() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _ch.invokeMethod<void>('requestIgnoreBatteryOptimizations');
+    } catch (_) {}
+  }
+}

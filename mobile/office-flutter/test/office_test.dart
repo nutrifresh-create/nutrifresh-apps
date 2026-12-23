@@ -5,6 +5,7 @@ import 'package:nutrifresh_office/core/config/office_config.dart';
 import 'package:nutrifresh_office/core/utils/terbilang.dart';
 import 'package:nutrifresh_office/domain/models/office_models.dart';
 import 'package:nutrifresh_office/ui/features/beranda/views/office_report_exporter.dart';
+import 'package:nutrifresh_office/ui/features/payroll/views/office_payslip_pdf.dart';
 
 void main() {
   group('NutriFresh Office Config & RBAC Role Resolution', () {
@@ -267,6 +268,119 @@ void main() {
       expect(formatYearMonthId('2026-12'), 'Desember 2026');
       expect(shiftYm('2026-12', 1), '2027-01');
       expect(shiftYm('2026-01', -1), '2025-12');
+    });
+  });
+
+  group('Gelombang 3 & 4 — HR Schedule, Payroll Exclusions, Slip Gaji PDF A4 & Central Settings', () {
+    test('computes weekly schedule ISO dates and Monday boundaries accurately', () {
+      expect(mondayOfIso('2026-12-23'), '2026-12-21'); // Wed -> Mon
+      expect(addDaysIso('2026-12-21', 6), '2026-12-27');
+      expect(addDaysIso('2026-12-30', 3), '2027-01-02');
+      final lbl = shortDayMonthId('2026-12-23');
+      expect(lbl.day, 'Rab');
+      expect(lbl.dm, '23 Des');
+    });
+
+    test('identifies device accounts and interns accurately for payroll exclusion', () {
+      const kasirDevice = OfficeEmployee(
+        id: 'EMP-DEV',
+        branchId: 'cabang-1',
+        name: 'Perangkat Kasir 1',
+        email: 'kasir.cabang1@nutrifresh.id',
+        phone: '-',
+        role: 'Kasir & Operasional',
+        branch: 'Cabang 1',
+        status: 'Aktif',
+      );
+      const intern = OfficeEmployee(
+        id: 'EMP-PKL',
+        branchId: 'cabang-1',
+        name: 'Rani PKL',
+        email: 'rani@gmail.com',
+        phone: '08123',
+        role: 'Magang / PKL',
+        branch: 'Cabang 1',
+        status: 'Aktif',
+        employmentType: 'magang',
+      );
+      const regular = OfficeEmployee(
+        id: 'EMP-1',
+        branchId: 'cabang-1',
+        name: 'Juliyanti Sonjaya',
+        email: 'juli@gmail.com',
+        phone: '08123',
+        role: 'Kasir & Operasional',
+        branch: 'Cabang 1',
+        status: 'Aktif',
+      );
+      expect(kasirDevice.isDeviceAccount, isTrue);
+      expect(intern.isIntern, isTrue);
+      expect(regular.isDeviceAccount, isFalse);
+      expect(regular.isIntern, isFalse);
+    });
+
+    test('generates valid official A4 PDF bytes for Slip Gaji with Terbilang', () async {
+      const emp = OfficeEmployee(
+        id: 'EMP-1',
+        branchId: 'cabang-1',
+        name: 'Juliyanti Sonjaya',
+        email: 'juli@gmail.com',
+        phone: '08123456',
+        role: 'Kasir & Operasional',
+        branch: 'Cabang 1 - Cilacap Tengah',
+        status: 'Aktif',
+      );
+      const calc = OfficePayrollCalc(
+        employee: emp,
+        ym: '2026-12',
+        hadir: 24,
+        telat: 1,
+        mangkir: 0,
+        scheduledWork: 24,
+        scheduledOff: 4,
+        lemburJam: 3.5,
+        kasbonRp: 100000,
+        baseSalary: 1800000,
+        allowance: 200000,
+        overtimeRate: 15000,
+        lateDeductionRate: 10000,
+        overtimeBonus: 52500,
+        lateCut: 10000,
+        netPay: 1942500,
+        isPaid: true,
+        paymentStatus: 'Dibayar',
+      );
+      final pdfBytes = await OfficePayslipPdfGenerator.buildPdfBytes(
+        calc: calc,
+        settings: const OfficeStoreSettings(),
+        logoBytesOverride: null,
+      );
+      expect(pdfBytes.length, greaterThan(1000));
+      expect(utf8.decode(pdfBytes.sublist(0, 5), allowMalformed: true), '%PDF-');
+    });
+
+    test('parses HR request durationLabel & storage maintenance stats safely', () {
+      const reqOt = OfficeHrRequest(
+        id: 'HR-1',
+        branchId: 'cabang-1',
+        empName: 'Budi',
+        reqType: 'Lembur',
+        reqDate: '2026-12-20',
+        status: 'Menunggu',
+        hours: 2.5,
+      );
+      expect(reqOt.durationLabel, '2.5 Jam');
+
+      final stats = OfficeStorageStats.fromMap({
+        'transactions_total': 1250,
+        'inventory_total': 221,
+        'proofs_total': 84,
+        'proofs_older_6m': 12,
+        'proofs_older_12m': 3,
+        'error_logs_total': 0,
+      });
+      expect(stats.transactionsTotal, 1250);
+      expect(stats.proofsOlder6m, 12);
     });
   });
 }

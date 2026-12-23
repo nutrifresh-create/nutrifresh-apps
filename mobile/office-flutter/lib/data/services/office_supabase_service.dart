@@ -515,6 +515,7 @@ class OfficeSupabaseService {
       'branchId': p.branchId,
       'ym': p.ym,
       'empName': p.empName,
+      'base': p.baseSalary,
       'baseSalary': p.baseSalary,
       'allowance': p.allowance,
       'isPaid': p.isPaid,
@@ -562,6 +563,10 @@ class OfficeSupabaseService {
       'disbursementStatus': r.disbursementStatus,
       'disbursedBy': r.disbursedBy,
       'transferRef': r.transferRef,
+      if (r.employeeId.isNotEmpty) 'employeeId': r.employeeId,
+      'days': r.days,
+      if (r.swapWithEmpId.isNotEmpty) 'swapWithEmpId': r.swapWithEmpId,
+      if (r.swapWithEmpName.isNotEmpty) 'swapWithEmpName': r.swapWithEmpName,
     };
     await _db.from('nf_office_hr_requests').upsert(
       {
@@ -621,6 +626,330 @@ class OfficeSupabaseService {
       },
       onConflict: 'tenant_id,id',
     );
+  }
+
+  Future<void> upsertSchedule(OfficeSchedule s, {String branchLabel = ''}) async {
+    final dataJson = {
+      'id': s.id,
+      'branchId': s.branchId,
+      'date': s.schedDate,
+      'schedDate': s.schedDate,
+      'employeeId': s.employeeId,
+      'employeeName': s.employeeName,
+      'branch': branchLabel.isNotEmpty ? branchLabel : s.branchId,
+      'shiftName': s.shiftName,
+      'note': s.note,
+    };
+    await _db.from('nf_hr_schedules').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'branch_id': s.branchId,
+        'id': s.id,
+        'sched_date': s.schedDate,
+        'employee_id': s.employeeId.isEmpty ? null : s.employeeId,
+        'employee_name': s.employeeName,
+        'shift_name': s.shiftName,
+        'note': s.note,
+        'data': dataJson,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+  }
+
+  Future<void> deleteSchedule(String id) async {
+    await _db
+        .from('nf_hr_schedules')
+        .delete()
+        .eq('tenant_id', OfficeConfig.tenantId)
+        .eq('id', id);
+  }
+
+  /// Simpan perubahan jadwal shift secara batch lewat Edge Function `send-push` (`hr_save_schedule_batch`),
+  /// dengan fallback aman ke upsert/delete langsung bila Edge Function tidak tersedia.
+  Future<void> saveScheduleBatch(List<Map<String, dynamic>> changes) async {
+    if (changes.isEmpty) return;
+    try {
+      final res = await _db.functions.invoke(
+        'send-push',
+        body: {
+          'action': 'hr_save_schedule_batch',
+          'tenant_id': OfficeConfig.tenantId,
+          'changes': changes,
+        },
+      );
+      final data = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : const <String, dynamic>{};
+      if (res.status >= 200 && res.status < 300 && data['ok'] != false) {
+        return;
+      }
+    } catch (_) {}
+    // Fallback langsung ke tabel `nf_hr_schedules`
+    for (final ch in changes) {
+      final op = '${ch['op'] ?? 'upsert'}';
+      final id = '${ch['id'] ?? ''}';
+      if (id.isEmpty) continue;
+      if (op == 'delete') {
+        await deleteSchedule(id);
+      } else {
+        await upsertSchedule(
+          OfficeSchedule(
+            id: id,
+            branchId: '${ch['branchId'] ?? OfficeConfig.defaultBranchId}',
+            schedDate: '${ch['schedDate'] ?? ch['date'] ?? ''}',
+            employeeId: '${ch['employeeId'] ?? ''}',
+            employeeName: '${ch['employeeName'] ?? ''}',
+            shiftName: '${ch['shiftName'] ?? 'Shift 1'}',
+            note: '${ch['note'] ?? ''}',
+          ),
+          branchLabel: '${ch['branch'] ?? ''}',
+        );
+      }
+    }
+  }
+
+  Future<void> upsertAnnouncement(OfficeAnnouncement a, {String branchId = OfficeConfig.defaultBranchId}) async {
+    final dataJson = {
+      'id': a.id,
+      'title': a.title,
+      'body': a.body,
+      'priority': a.priority,
+      'active': a.active,
+      'createdBy': a.createdBy,
+      'createdAt': a.createdAt,
+    };
+    await _db.from('nf_hr_announcements').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'branch_id': branchId,
+        'id': a.id,
+        'title': a.title,
+        'body': a.body,
+        'priority': a.priority,
+        'active': a.active,
+        'created_by': a.createdBy,
+        'created_at': a.createdAt.isEmpty ? DateTime.now().toUtc().toIso8601String() : a.createdAt,
+        'data': dataJson,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+  }
+
+  Future<void> deleteAnnouncement(String id) async {
+    await _db
+        .from('nf_hr_announcements')
+        .delete()
+        .eq('tenant_id', OfficeConfig.tenantId)
+        .eq('id', id);
+  }
+
+  Future<void> upsertLeaveQuota(OfficeLeaveQuota q, {String branchId = OfficeConfig.defaultBranchId}) async {
+    final dataJson = {
+      'id': q.id,
+      'year': q.year,
+      'employeeId': q.employeeId,
+      'employeeName': q.employeeName,
+      'annualQuota': q.annualQuota,
+      'usedDays': q.usedDays,
+    };
+    await _db.from('nf_hr_leave_quotas').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'branch_id': branchId,
+        'id': q.id,
+        'year': q.year,
+        'employee_id': q.employeeId.isEmpty ? null : q.employeeId,
+        'employee_name': q.employeeName,
+        'annual_quota': q.annualQuota,
+        'used_days': q.usedDays,
+        'data': dataJson,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+  }
+
+  Future<void> upsertEmployee(OfficeEmployee e) async {
+    final dataJson = {
+      ...e.rawData,
+      'id': e.id,
+      'branchId': e.branchId,
+      'name': e.name,
+      'email': e.email.toLowerCase(),
+      'phone': e.phone,
+      'role': e.role,
+      'roles': e.roles,
+      'employmentType': e.employmentType,
+      'branch': e.branch,
+      'joinDate': e.joinDate,
+      'status': e.status,
+      'address': e.address,
+      'emergencyContact': e.emergencyContact,
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    await _db.from('nf_employees').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'branch_id': e.branchId,
+        'id': e.id,
+        'name': e.name,
+        'email': e.email.toLowerCase(),
+        'phone': e.phone,
+        'role': e.role,
+        'branch': e.branch,
+        'status': e.status,
+        'data': dataJson,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+  }
+
+  Future<void> deleteEmployee(String empId) async {
+    await _db
+        .from('nf_employees')
+        .delete()
+        .eq('tenant_id', OfficeConfig.tenantId)
+        .eq('id', empId);
+  }
+
+  Future<void> setEmployeePinRpc({required String employeeId, required String pin}) async {
+    await _db.rpc(
+      'nf_set_employee_pin',
+      params: {
+        'p_employee_id': employeeId,
+        'p_pin': pin.trim(),
+        'p_tenant_id': OfficeConfig.tenantId,
+      },
+    );
+  }
+
+  Future<void> saveOfficeConfig(OfficeConfigModel cfg) async {
+    final dataJson = {
+      ...cfg.rawData,
+      'overtimeRate': cfg.overtimeRate,
+      'lateDeductionRate': cfg.lateDeductionRate,
+      'officeMenuAccess': cfg.menuAccess,
+      'customRoles': cfg.customRoles.map((r) => r.toMap()).toList(),
+      'updatedAt': DateTime.now().toUtc().toIso8601String(),
+    };
+    await _db.from('nf_office_config').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'id': 'main_config',
+        'data': dataJson,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+  }
+
+  Future<OfficeStoreSettings> patchStoreSettings(
+    OfficeStoreSettings current,
+    Map<String, dynamic> patch,
+  ) async {
+    final nextData = Map<String, dynamic>.from(current.rawData)
+      ..addAll(patch)
+      ..['updatedAt'] = DateTime.now().toUtc().toIso8601String();
+    nextData.remove('ownerPinHash');
+    await _db.from('nf_settings').upsert(
+      {
+        'tenant_id': OfficeConfig.tenantId,
+        'id': 'store_settings',
+        'data': nextData,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'tenant_id,id',
+    );
+    return OfficeStoreSettings.fromRow({'id': 'store_settings', 'data': nextData});
+  }
+
+  Future<void> setOwnerSecurityRpc({required String ownerEmail, String? newPin}) async {
+    await _db.rpc(
+      'nf_set_owner_security',
+      params: {
+        'p_owner_email': ownerEmail.trim().toLowerCase(),
+        'p_new_pin': (newPin == null || newPin.trim().isEmpty) ? null : newPin.trim(),
+        'p_tenant_id': OfficeConfig.tenantId,
+      },
+    );
+  }
+
+  Future<OfficeStorageStats> fetchStorageMaintenanceStats() async {
+    final res = await _db.rpc(
+      'nf_get_storage_maintenance_stats',
+      params: {'p_tenant_id': OfficeConfig.tenantId},
+    );
+    if (res is Map) return OfficeStorageStats.fromMap(Map<String, dynamic>.from(res));
+    return const OfficeStorageStats();
+  }
+
+  Future<({int cleanedRows, int deletedFiles})> cleanupOldPaymentProofs(int months) async {
+    final cleanMonths = months.clamp(1, 60);
+    final res = await _db.rpc(
+      'nf_cleanup_old_payment_proofs',
+      params: {
+        'p_older_than_months': cleanMonths,
+        'p_tenant_id': OfficeConfig.tenantId,
+      },
+    );
+    final data = res is Map ? Map<String, dynamic>.from(res) : const <String, dynamic>{};
+    var cleanedRows = asInt(data['cleaned_rows']);
+    var deletedFiles = 0;
+
+    final rawUrls = data['removed_urls'] is List ? data['removed_urls'] as List : const [];
+    const bucket = 'nutrifresh-media';
+    const marker = '/storage/v1/object/public/$bucket/';
+    final paths = <String>[];
+    for (final u in rawUrls) {
+      final s = '$u';
+      final idx = s.indexOf(marker);
+      if (idx > -1) {
+        final rel = Uri.decodeComponent(s.substring(idx + marker.length).split('?').first);
+        if (rel.isNotEmpty) paths.add(rel);
+      }
+    }
+    for (var i = 0; i < paths.length; i += 50) {
+      final chunk = paths.sublist(i, (i + 50).clamp(0, paths.length));
+      try {
+        await _db.storage.from(bucket).remove(chunk);
+        deletedFiles += chunk.length;
+      } catch (_) {}
+    }
+
+    // Juga bersihkan media pesanan lama via Edge Function / RPC
+    try {
+      final cleanDays = (cleanMonths * 30).clamp(7, 365);
+      final edgeRes = await _db.functions.invoke(
+        'send-push',
+        body: {'action': 'cleanup_expired_media', 'days': cleanDays},
+      );
+      if (edgeRes.data is Map) {
+        final ed = Map<String, dynamic>.from(edgeRes.data as Map);
+        cleanedRows += asInt(ed['cleanedOrders']);
+        deletedFiles += asInt(ed['deletedFiles']);
+      }
+    } catch (_) {
+      try {
+        await _db.rpc(
+          'nf_cleanup_old_order_media',
+          params: {'p_days': (cleanMonths * 30).clamp(7, 365), 'p_tenant_id': OfficeConfig.tenantId},
+        );
+      } catch (_) {}
+    }
+    return (cleanedRows: cleanedRows, deletedFiles: deletedFiles);
+  }
+
+  Future<List<OfficeErrorLog>> fetchErrorLogs({int limit = 50}) async {
+    final rows = await _db
+        .from('nf_error_logs')
+        .select('*')
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return (rows as List)
+        .whereType<Map>()
+        .map((r) => OfficeErrorLog.fromRow(Map<String, dynamic>.from(r)))
+        .toList();
   }
 
   Future<void> logAuditEvent({
@@ -712,6 +1041,13 @@ class OfficeSupabaseService {
       'nf_office_hr_requests',
       'nf_office_payroll',
       'nf_hr_loans',
+      'nf_hr_schedules',
+      'nf_hr_announcements',
+      'nf_hr_leave_quotas',
+      'nf_employees',
+      'nf_attendance',
+      'nf_office_config',
+      'nf_settings',
       'nf_transactions',
     ]) {
       ch.onPostgresChanges(

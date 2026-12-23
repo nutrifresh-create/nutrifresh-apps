@@ -60,6 +60,27 @@
 /pos/canvaskit/*
   Cache-Control: public, max-age=604800
 
+/office/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/office/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/office/flutter_bootstrap.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/office/flutter.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/office/main.dart.js
+  Cache-Control: public, max-age=300, must-revalidate
+
+/office/version.json
+  Cache-Control: no-store, max-age=0, must-revalidate
+
+/office/canvaskit/*
+  Cache-Control: public, max-age=604800
+
 /supabase-adapter.js
   Cache-Control: public, max-age=0, must-revalidate
 

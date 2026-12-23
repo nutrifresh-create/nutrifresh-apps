@@ -1,5 +1,5 @@
-const SW_VERSION = 'v167.1';
-const CACHE_NAME = 'nutrifresh-v167.1';
+const SW_VERSION = 'v167.2';
+const CACHE_NAME = 'nutrifresh-v167.2';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -13,7 +13,7 @@ const CACHEABLE_CDN_HOSTS = [
 const CORE_ASSETS = [
   '/',
   '/pos-classic.html',
-  '/office.html',
+  '/office-classic.html',
   '/staff.html',
   '/download.html',
   '/export-download.html',
@@ -72,6 +72,7 @@ function getCanonicalCacheKey(pathname) {
   if (p === '/' || p === '/index' || p === '/index.html') return '/';
   if (p === '/pos-classic' || p === '/pos-classic.html') return '/pos-classic.html';
   if (p === '/pos' || p === '/pos.html') return '/pos.html';
+  if (p === '/office-classic' || p === '/office-classic.html') return '/office-classic.html';
   if (p === '/office' || p === '/office.html') return '/office.html';
   if (p === '/staff' || p === '/staff.html') return '/staff.html';
   if (p === '/download' || p === '/download.html') return '/download.html';
@@ -168,12 +169,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Lewati cache SW untuk bundle runtime Flutter Web (Customer & POS /pos/) & iframe peta agar tidak pernah timeout / basi di iOS Safari
+  // Lewati cache SW untuk bundle runtime Flutter Web (Customer, POS /pos/ & Office /office/) agar tidak pernah timeout / basi di iOS Safari
   if (
     url.pathname === '/pos' ||
     url.pathname === '/pos.html' ||
     url.pathname === '/pos/' ||
     url.pathname.startsWith('/pos/') ||
+    url.pathname === '/office' ||
+    url.pathname === '/office.html' ||
+    url.pathname === '/office/' ||
+    url.pathname.startsWith('/office/') ||
     url.pathname === '/main.dart.js' ||
     url.pathname === '/flutter.js' ||
     url.pathname === '/flutter_bootstrap.js' ||

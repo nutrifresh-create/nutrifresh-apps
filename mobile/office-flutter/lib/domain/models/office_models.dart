@@ -589,9 +589,25 @@ class OfficeHrRequest {
 
   bool get isPending => status == 'Menunggu';
   bool get isApproved => status == 'Disetujui';
+  bool get isRejected => status == 'Ditolak';
   bool get isPendingKasbonDisbursement =>
       reqType == 'Kasbon' && isApproved && disbursementStatus != 'Sudah Ditransfer' && cashAmount > 0;
   String get ym => wibYearMonthOf(reqDate);
+  String get durationLabel {
+    final raw = asStr(rawData['durationLabel']);
+    if (raw.isNotEmpty) return raw;
+    if (reqType == 'Lembur') {
+      final h = hours == hours.roundToDouble() ? '${hours.toInt()}' : hours.toStringAsFixed(1);
+      return '$h Jam';
+    }
+    if (reqType == 'Kasbon') return formatRupiah(cashAmount);
+    if (reqType == 'Tukar Shift') return swapWithEmpName.isNotEmpty ? 'Tukar dgn $swapWithEmpName' : '1 Hari';
+    return '$days Hari';
+  }
+  double get requestedHours => asDouble(rawData['requestedHours']);
+  String get approvedBy => asStr(rawData['approvedBy']);
+  String get approvedByRole => asStr(rawData['approvedByRole']);
+  String get branch => asStr(rawData['branch']);
 
   factory OfficeHrRequest.fromRow(Map<String, dynamic> row) {
     final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
@@ -1826,4 +1842,104 @@ class OfficeApprovalQueueItem {
   final int amount;
   final String ym;
   final String empName;
+}
+
+/// Hasil kalkulasi payroll per karyawan pada bulan berjalan (Pilar 4).
+class OfficePayrollCalc {
+  const OfficePayrollCalc({
+    required this.employee,
+    required this.ym,
+    required this.hadir,
+    required this.telat,
+    required this.mangkir,
+    required this.scheduledWork,
+    required this.scheduledOff,
+    required this.lemburJam,
+    required this.kasbonRp,
+    required this.baseSalary,
+    required this.allowance,
+    required this.overtimeRate,
+    required this.lateDeductionRate,
+    required this.overtimeBonus,
+    required this.lateCut,
+    required this.netPay,
+    required this.isPaid,
+    required this.paymentStatus,
+    this.entry,
+  });
+
+  final OfficeEmployee employee;
+  final String ym;
+  final int hadir;
+  final int telat;
+  final int mangkir;
+  final int scheduledWork;
+  final int scheduledOff;
+  final double lemburJam;
+  final int kasbonRp;
+  final int baseSalary;
+  final int allowance;
+  final int overtimeRate;
+  final int lateDeductionRate;
+  final int overtimeBonus;
+  final int lateCut;
+  final int netPay;
+  final bool isPaid;
+  final String paymentStatus; // Draft | Diajukan | Dibayar
+  final OfficePayrollEntry? entry;
+
+  String get key => '$ym::${employee.name}';
+  String get paidBy => entry?.paidBy ?? '';
+  String get submittedBy => entry?.submittedBy ?? '';
+  String get transferRef => entry?.transferRef ?? '';
+}
+
+/// Statistik maintenance kuota database & foto bukti (`nf_get_storage_maintenance_stats`).
+class OfficeStorageStats {
+  const OfficeStorageStats({
+    this.transactionsTotal = 0,
+    this.inventoryTotal = 0,
+    this.proofsTotal = 0,
+    this.proofsOlder6m = 0,
+    this.proofsOlder12m = 0,
+    this.errorLogsTotal = 0,
+  });
+
+  final int transactionsTotal;
+  final int inventoryTotal;
+  final int proofsTotal;
+  final int proofsOlder6m;
+  final int proofsOlder12m;
+  final int errorLogsTotal;
+
+  factory OfficeStorageStats.fromMap(Map<String, dynamic> m) => OfficeStorageStats(
+        transactionsTotal: asInt(m['transactions_total']),
+        inventoryTotal: asInt(m['inventory_total']),
+        proofsTotal: asInt(m['proofs_total']),
+        proofsOlder6m: asInt(m['proofs_older_6m']),
+        proofsOlder12m: asInt(m['proofs_older_12m']),
+        errorLogsTotal: asInt(m['error_logs_total']),
+      );
+}
+
+/// Entri log error aplikasi (`nf_error_logs`).
+class OfficeErrorLog {
+  const OfficeErrorLog({
+    required this.createdAt,
+    required this.page,
+    required this.context,
+    required this.message,
+  });
+
+  final String createdAt;
+  final String page;
+  final String context;
+  final String message;
+
+  factory OfficeErrorLog.fromRow(Map<String, dynamic> r) => OfficeErrorLog(
+        createdAt: asStr(r['created_at']),
+        page: asStr(r['page'], '-'),
+        context: asStr(r['context'], '-'),
+        message: asStr(r['message'], '-'),
+      );
 }

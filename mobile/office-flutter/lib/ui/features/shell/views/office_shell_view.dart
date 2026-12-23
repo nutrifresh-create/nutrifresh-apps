@@ -12,9 +12,11 @@ import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/office_ui_kit.dart';
 import '../../beranda/views/office_beranda_tab_view.dart';
 import '../../beranda/views/office_report_exporter.dart';
+import '../../hr/views/office_hr_tab_view.dart';
 import '../../keuangan/views/office_finance_modals.dart';
 import '../../keuangan/views/office_keuangan_tab_view.dart';
-import '../../pengaturan/views/office_pengaturan_placeholder_view.dart';
+import '../../payroll/views/office_payroll_tab_view.dart';
+import '../../pengaturan/views/office_pengaturan_tab_view.dart';
 import '../view_models/office_view_model.dart';
 import 'office_update_dialog.dart';
 
@@ -639,32 +641,11 @@ class _OfficeShellViewState extends State<OfficeShellView> {
       case 1:
         return OfficeKeuanganTabView(vm: vm, accentColor: mood.accent);
       case 2:
-        return OfficeWave2PreviewPane(
-          icon: Icons.groups_rounded,
-          color: mood.accent,
-          title: 'Karyawan & HR (6 Sub-Tab)',
-          subtitle: 'Persetujuan HR, Absensi GPS + Foto + Dzikir, Papan Jadwal Shift 7 Hari, Cuti & Pinjaman, Pengumuman Broadcast & Master Karyawan.',
-          stats: [
-            (label: 'Karyawan', value: '${vm.employees.length}'),
-            (label: 'HR Menunggu', value: '${vm.pendingHrCount}'),
-            (label: 'Log Absen', value: '${vm.attendance.length}'),
-            (label: 'Pinjaman', value: '${vm.loans.length}'),
-          ],
-        );
+        return OfficeHrTabView(vm: vm);
       case 3:
-        return OfficeWave2PreviewPane(
-          icon: Icons.payments_rounded,
-          color: mood.accent,
-          title: 'Gaji / Payroll & Slip PDF A4',
-          subtitle: 'Hitung gaji otomatis (Hadir, Telat, Lembur, Kasbon), alur HR Ajukan → Bendahara ACC & Transfer, jurnal ganda kasbon, & cetak Slip Gaji PDF berlogo.',
-          stats: [
-            (label: 'Menunggu ACC', value: '${vm.pendingPayrollCount}'),
-            (label: 'Tarif Lembur', value: '${formatShortRupiah(vm.config.overtimeRate)}/jam'),
-            (label: 'Pot. Telat', value: formatShortRupiah(vm.config.lateDeductionRate)),
-          ],
-        );
+        return OfficePayrollTabView(vm: vm);
       case 4:
-        return OfficePengaturanBasicView(
+        return OfficePengaturanTabView(
           vm: vm,
           darkMode: widget.darkMode,
           onToggleTheme: widget.onToggleTheme,

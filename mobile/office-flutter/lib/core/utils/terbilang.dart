@@ -187,6 +187,46 @@ String formatDateTimeId(DateTime dt) {
   return '${d.day.toString().padLeft(2, '0')} ${_idMonthsShort[d.month - 1]} ${d.year} ${formatClockWib(dt)} WIB';
 }
 
+/// Tambah/kurang hari pada string ISO tanggal `YYYY-MM-DD`.
+String addDaysIso(String dateStr, int offsetDays) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(dateStr.trim());
+  if (m == null) return dateStr;
+  final d = DateTime.utc(
+    int.parse(m.group(1)!),
+    int.parse(m.group(2)!),
+    int.parse(m.group(3)!) + offsetDays,
+  );
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+/// Dapatkan tanggal Senin (`YYYY-MM-DD`) pada minggu dari `dateStr`.
+String mondayOfIso(String dateStr) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(dateStr.trim());
+  final d = m != null
+      ? DateTime.utc(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!))
+      : nowWib();
+  final diff = d.weekday - 1; // 1=Mon .. 7=Sun
+  final mon = d.subtract(Duration(days: diff));
+  return '${mon.year}-${mon.month.toString().padLeft(2, '0')}-${mon.day.toString().padLeft(2, '0')}';
+}
+
+/// Format singkat hari & tanggal Indonesia: `(day: 'Sen', dm: '23 Des')`.
+({String day, String dm}) shortDayMonthId(String dateStr) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(dateStr.trim());
+  if (m == null) return (day: '-', dm: dateStr);
+  final d = DateTime.utc(int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!));
+  return (day: _idDaysShort[d.weekday - 1], dm: '${d.day} ${_idMonthsShort[d.month - 1]}');
+}
+
+/// Format jam WIB (`HH:mm`) dari string ISO UTC/lokal (kosong -> fallback).
+String formatIsoClockWib(String raw, {String fallback = '-'}) {
+  final s = raw.trim();
+  if (s.isEmpty) return fallback;
+  final dt = DateTime.tryParse(s);
+  if (dt == null) return s.length >= 16 ? s.substring(11, 16) : fallback;
+  return formatClockWib(dt);
+}
+
 /// Divisor unit NutriFresh (`Gram` & `ml` = 1000; lainnya = 1).
 double unitDivisor(String unit) {
   final u = unit.trim().toLowerCase();
