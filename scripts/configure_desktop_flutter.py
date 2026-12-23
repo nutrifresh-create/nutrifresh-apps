@@ -11,6 +11,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 APPS = {
@@ -43,29 +44,95 @@ def read_pubspec_version(proj: Path) -> tuple[str, int]:
     return "2.2.0", 20000001
 
 
-def write_png_ico(png_path: Path, ico_path: Path) -> None:
-    """Buat file Windows .ico valid berisi PNG tersemat (dukungan native Windows Vista/10/11 & Inno Setup)."""
-    if not png_path.is_file():
-        return
-    png_bytes = png_path.read_bytes()
-    # Header ICO (6 byte) + 1 ICONDIRENTRY (16 byte) + PNG payload
-    # Width=0, Height=0 menandakan 256x256 (atau PNG full-res) sesuai spesifikasi resmi Microsoft ICO.
-    header = struct.pack("<HHH", 0, 1, 1)
-    entry = struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png_bytes), 6 + 16)
+def write_png_ico(png_path: Path, ico_path: Path, fallback_ico: Path | None = None) -> None:
+    """Buat file Windows .ico multi-resolusi (16..256px) valid untuk MSVC rc.exe & Inno Setup 6."""
     ico_path.parent.mkdir(parents=True, exist_ok=True)
-    ico_path.write_bytes(header + entry + png_bytes)
-    print(f"[desktop] Generated Windows ICO: {ico_path}")
+    sizes = (16, 24, 32, 48, 64, 128, 256)
+    images: list[tuple[int, bytes]] = []
+
+    if png_path.is_file() and sys.platform == "win32":
+        with tempfile.TemporaryDirectory(prefix="nf_ico_") as tmp:
+            tmp_dir = Path(tmp)
+            ps_script = (
+                "Add-Type -AssemblyName System.Drawing; "
+                f"$src = [System.Drawing.Image]::FromFile('{str(png_path).replace(chr(39), chr(39)*2)}'); "
+                "foreach ($s in @(16,24,32,48,64,128,256)) { "
+                "  $bmp = New-Object System.Drawing.Bitmap($s, $s); "
+                "  $g = [System.Drawing.Graphics]::FromImage($bmp); "
+                "  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; "
+                "  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality; "
+                "  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality; "
+                "  $g.DrawImage($src, 0, 0, $s, $s); "
+                f"  $bmp.Save((Join-Path '{str(tmp_dir).replace(chr(39), chr(39)*2)}' \"$s.png\"), [System.Drawing.Imaging.ImageFormat]::Png); "
+                "  $g.Dispose(); $bmp.Dispose(); "
+                "}; $src.Dispose();"
+            )
+            res = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps_script],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if res.returncode == 0:
+                for px in sizes:
+                    f = tmp_dir / f"{px}.png"
+                    if f.is_file():
+                        images.append((px, f.read_bytes()))
+            else:
+                print(f"[desktop] [warn] PowerShell icon resize failed: {res.stderr.strip()}")
+
+    if images:
+        header = struct.pack("<HHH", 0, 1, len(images))
+        entries = bytearray()
+        payload = bytearray()
+        offset = 6 + 16 * len(images)
+        for px, data in images:
+            dim = 0 if px >= 256 else px
+            entries += struct.pack("<BBBBHHII", dim, dim, 0, 0, 1, 32, len(data), offset)
+            payload += data
+            offset += len(data)
+        ico_path.write_bytes(header + bytes(entries) + bytes(payload))
+        print(f"[desktop] Generated multi-res Windows ICO ({len(images)} sizes): {ico_path}")
+        return
+
+    if fallback_ico and fallback_ico.is_file():
+        shutil.copy2(fallback_ico, ico_path)
+        print(f"[desktop] Copied fallback multi-res Windows ICO: {fallback_ico} -> {ico_path}")
+        return
+
+    print(f"[desktop] [warn] Skipping custom Windows ICO (no resizer or fallback available)")
 
 
-def patch_windows(proj: Path, cfg: dict[str, str], ver_name: str) -> None:
+def patch_windows(proj: Path, role: str, cfg: dict[str, str], ver_name: str) -> None:
     win_dir = proj / "windows"
     if not win_dir.is_dir():
         return
 
-    # 1. App icon .ico
+    # 0. CMake 4.x compatibility untuk subproject plugin (seperti firebase_cpp_sdk_windows)
+    # yang masih mendeklarasikan cmake_minimum_required < 3.5.
+    cmake_root = win_dir / "CMakeLists.txt"
+    if cmake_root.is_file():
+        cm = cmake_root.read_text(encoding="utf-8")
+        if "CMAKE_POLICY_VERSION_MINIMUM" not in cm:
+            snippet = (
+                "\n# CMake 4+ compatibility for third-party plugin subprojects (e.g. firebase_cpp_sdk_windows)\n"
+                'set(CMAKE_POLICY_VERSION_MINIMUM "3.5" CACHE STRING "Allow CMake < 3.5 subprojects" FORCE)\n'
+                'set(ENV{CMAKE_POLICY_VERSION_MINIMUM} "3.5")\n'
+            )
+            m = re.search(r"^cmake_minimum_required\([^\n]*\)\s*$", cm, flags=re.M)
+            if m:
+                cm = cm[: m.end()] + snippet + cm[m.end() :]
+            else:
+                cm = snippet.lstrip("\n") + cm
+            cmake_root.write_text(cm, encoding="utf-8")
+            print(f"[desktop] Patched {cmake_root} with CMAKE_POLICY_VERSION_MINIMUM=3.5")
+
+    # 1. App icon .ico (multi-res 16..256px)
     icon_png = proj / "assets" / "images" / "icon.png"
+    repo_root = Path(__file__).resolve().parents[1]
+    fallback_ico = repo_root / "desktop" / f"{role}-tauri" / "src-tauri" / "icons" / "icon.ico"
     ico_dst = win_dir / "runner" / "resources" / "app_icon.ico"
-    write_png_ico(icon_png, ico_dst)
+    write_png_ico(icon_png, ico_dst, fallback_ico=fallback_ico)
 
     # 2. Window title & size di main.cpp
     main_cpp = win_dir / "runner" / "main.cpp"
@@ -234,10 +301,11 @@ def main() -> int:
     if len(sys.argv) < 3 or sys.argv[2] not in APPS:
         print("Usage: configure_desktop_flutter.py <flutter_project_dir> <pos|office>", file=sys.stderr)
         return 1
+    role = sys.argv[2]
     proj = Path(sys.argv[1]).resolve()
-    cfg = APPS[sys.argv[2]]
+    cfg = APPS[role]
     ver_name, _ = read_pubspec_version(proj)
-    patch_windows(proj, cfg, ver_name)
+    patch_windows(proj, role, cfg, ver_name)
     patch_macos(proj, cfg, ver_name)
     return 0
 

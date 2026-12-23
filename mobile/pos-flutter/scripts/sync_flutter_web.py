@@ -109,7 +109,8 @@ def main() -> int:
         "pos-classic.html",
         "bio.html",
         "staff.html",
-        "office.html",
+        "office/index.html",
+        "office-classic.html",
         "download.html",
         "_headers",
     ]
