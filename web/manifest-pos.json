@@ -1,17 +1,21 @@
 {
-  "id": "/pos.html",
+  "id": "/pos/",
   "scope": "/",
   "name": "NutriFresh POS — Kasir, Stok & Operasional",
   "short_name": "NF POS",
   "description": "Aplikasi Kasir, Timbangan, Manajemen Stok, Pre-Order Parsel & Laporan Toko NutriFresh.",
-  "start_url": "/pos.html",
+  "start_url": "/pos/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#eef6e7",
-  "theme_color": "#4f8a2b",
+  "theme_color": "#0F766E",
   "lang": "id",
   "dir": "ltr",
-  "categories": ["business", "finance", "productivity"],
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icon-pos.png",
