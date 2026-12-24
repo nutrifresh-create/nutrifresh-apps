@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
+import '../../core/utils/nf_image_compressor.dart';
 import '../../core/data/cilacap_places.dart';
 
 /// Saran lokasi dari Photon / Nominatim Indonesia (sama seperti `web/index.html`).
@@ -873,12 +874,18 @@ class CatalogService {
     required Uint8List bytes,
     required String folder, // 'proofs' | 'chat_media'
   }) async {
+    final compressed = await NfImageCompressor.compressToJpeg(
+      bytes,
+      maxDimension: 960,
+      initialQuality: 78,
+      maxBytes: 200 * 1024,
+    );
     final name =
         '$folder/cust_${DateTime.now().millisecondsSinceEpoch}_${Random.secure().nextInt(99999)}.jpg';
     try {
       await _client.storage.from('nutrifresh-media').uploadBinary(
             name,
-            bytes,
+            compressed,
             fileOptions: const FileOptions(
               contentType: 'image/jpeg',
               upsert: true,
@@ -886,7 +893,7 @@ class CatalogService {
           );
       return _client.storage.from('nutrifresh-media').getPublicUrl(name);
     } catch (_) {
-      final b64 = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+      final b64 = 'data:image/jpeg;base64,${base64Encode(compressed)}';
       if (b64.length <= 240000) return b64;
       throw Exception(
         'Gagal mengunggah foto ke server. Coba pilih foto berukuran lebih kecil.',

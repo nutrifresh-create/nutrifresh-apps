@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:nutrifresh_pos/core/utils/pos_image_watermark.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
 import 'package:nutrifresh_pos/core/services/nf_file_share.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
@@ -1418,6 +1420,32 @@ Alamat: Jl. Rinjani 12
       );
       expect(saved.fileName.endsWith('.xlsx'), isTrue);
       expect(saved.sizeBytes, sampleBytes.length);
+    });
+  });
+
+  group('PosImageCompressor — Auto-Compress Foto Anti 413', () {
+    test('mengecilkan foto resolusi besar menjadi JPEG ringan <= 180 KB & <= 800 px', () async {
+      final big = img.Image(width: 1600, height: 1200);
+      for (var y = 0; y < big.height; y += 2) {
+        for (var x = 0; x < big.width; x += 2) {
+          big.setPixelRgb(x, y, (x * 7) % 256, (y * 13) % 256, ((x + y) * 5) % 256);
+        }
+      }
+      final rawPng = Uint8List.fromList(img.encodePng(big));
+      final res = await PosImageCompressor.compressForUpload(
+        rawPng,
+        maxDimension: 800,
+        maxBytes: 180 * 1024,
+      );
+      expect(res.ext, 'jpg');
+      expect(res.contentType, 'image/jpeg');
+      expect(res.bytes.length, lessThanOrEqualTo(180 * 1024));
+      expect(res.bytes[0], 0xFF);
+      expect(res.bytes[1], 0xD8);
+      final outImg = img.decodeJpg(res.bytes);
+      expect(outImg, isNotNull);
+      expect(outImg!.width, lessThanOrEqualTo(800));
+      expect(outImg.height, lessThanOrEqualTo(800));
     });
   });
 }

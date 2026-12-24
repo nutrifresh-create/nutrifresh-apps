@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/pos_config.dart';
+import '../../core/utils/pos_image_watermark.dart';
 import '../../core/services/nf_desktop_oauth.dart';
 import '../../core/utils/terbilang.dart';
 import '../../domain/models/pos_models.dart';
@@ -774,12 +775,18 @@ class PosSupabaseService {
 
   /// Unggah foto pesanan (timbang / parsel / chat) ke bucket `nutrifresh-media/nutrifresh/order_media/`.
   Future<String> uploadOrderMedia(Uint8List bytes, String filePrefix) async {
+    final compressed = await PosImageCompressor.compressToJpeg(
+      bytes,
+      maxDimension: 960,
+      initialQuality: 78,
+      maxBytes: 220 * 1024,
+    );
     final ts = DateTime.now().millisecondsSinceEpoch;
     final cleanPrefix = filePrefix.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
     final path = '${PosConfig.tenantId}/order_media/${cleanPrefix}_$ts.jpg';
     await _db.storage.from(PosConfig.storageBucket).uploadBinary(
           path,
-          bytes,
+          compressed,
           fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
         );
     return _db.storage.from(PosConfig.storageBucket).getPublicUrl(path);
@@ -1143,11 +1150,17 @@ class PosSupabaseService {
 
   /// Unggah foto bukti pembayaran ke bucket `nutrifresh-media/nutrifresh/proofs/`.
   Future<String> uploadPaymentProof(Uint8List bytes, String txId) async {
+    final compressed = await PosImageCompressor.compressToJpeg(
+      bytes,
+      maxDimension: 960,
+      initialQuality: 78,
+      maxBytes: 220 * 1024,
+    );
     final ts = DateTime.now().millisecondsSinceEpoch;
     final path = '${PosConfig.tenantId}/proofs/${txId}_$ts.jpg';
     await _db.storage.from(PosConfig.storageBucket).uploadBinary(
           path,
-          bytes,
+          compressed,
           fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
         );
     return _db.storage.from(PosConfig.storageBucket).getPublicUrl(path);

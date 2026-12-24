@@ -15,8 +15,8 @@ class PosConfig {
   static const String oauthRedirectUrl =
       'id.my.nutrifresh.pos://login-callback';
 
-  static const String appVersion = '2.8.5';
-  static const int buildNumber = 20000026;
+  static const String appVersion = '2.8.6';
+  static const int buildNumber = 20000027;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-pos.json';

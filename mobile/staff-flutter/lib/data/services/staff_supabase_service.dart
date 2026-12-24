@@ -5,6 +5,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/staff_config.dart';
+import '../../core/utils/staff_image_compressor.dart';
 import '../../domain/models/staff_models.dart';
 
 class StaffFriendlyException implements Exception {
@@ -573,12 +574,19 @@ class StaffSupabaseService {
 
   // ==================== STORAGE UPLOAD ====================
   Future<String> uploadMediaBytes(Uint8List bytes, String objectPath) async {
+    final isSelfie = objectPath.toLowerCase().contains('attendance');
+    final compressed = await StaffImageCompressor.compressToJpeg(
+      bytes,
+      maxDimension: isSelfie ? 640 : 960,
+      initialQuality: 76,
+      maxBytes: isSelfie ? 150 * 1024 : 200 * 1024,
+    );
     final cleanPath = objectPath.startsWith('nutrifresh/')
         ? objectPath
         : 'nutrifresh/$objectPath';
     await _client.storage.from(StaffConfig.storageBucket).uploadBinary(
           cleanPath,
-          bytes,
+          compressed,
           fileOptions: const FileOptions(
             contentType: 'image/jpeg',
             upsert: true,

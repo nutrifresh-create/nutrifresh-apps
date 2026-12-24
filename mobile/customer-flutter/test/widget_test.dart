@@ -1,5 +1,8 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:nutrifresh_customer/core/utils/nf_image_compressor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nutrifresh_customer/core/data/cilacap_places.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
@@ -1718,6 +1721,29 @@ void main() {
 
       final sTt = StoreSettings.fromMap({'tomtomApiKey': 'tt-demo-key'});
       expect(sTt.tomtomApiKey, 'tt-demo-key');
+    });
+  });
+
+  group('NfImageCompressor — Auto-Compress Foto Pelanggan (iPhone/Android/Web)', () {
+    test('kompresi foto besar ke JPEG <= 200 KB & <= 960 px', () async {
+      final big = img.Image(width: 1600, height: 1200);
+      for (var y = 0; y < big.height; y += 3) {
+        for (var x = 0; x < big.width; x += 3) {
+          big.setPixelRgb(x, y, (x * 11) % 256, (y * 5) % 256, 120);
+        }
+      }
+      final rawPng = Uint8List.fromList(img.encodePng(big));
+      final jpg = await NfImageCompressor.compressToJpeg(
+        rawPng,
+        maxDimension: 960,
+        maxBytes: 200 * 1024,
+      );
+      expect(jpg.length, lessThanOrEqualTo(200 * 1024));
+      expect(jpg[0], 0xFF);
+      expect(jpg[1], 0xD8);
+      final outImg = img.decodeJpg(jpg);
+      expect(outImg, isNotNull);
+      expect(outImg!.width, lessThanOrEqualTo(960));
     });
   });
 }

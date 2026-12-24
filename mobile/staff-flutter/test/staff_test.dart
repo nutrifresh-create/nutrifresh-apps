@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:nutrifresh_staff/core/utils/staff_image_compressor.dart';
 
 import 'package:nutrifresh_staff/core/utils/qris_engine.dart';
 import 'package:nutrifresh_staff/core/utils/terbilang.dart';
@@ -201,6 +205,29 @@ void main() {
       );
       expect(firstPagi.arabic.isNotEmpty, isTrue);
       expect(firstPagi.count, greaterThanOrEqualTo(1));
+    });
+  });
+
+  group('StaffImageCompressor — Auto-Compress Selfie & Bukti Antar', () {
+    test('kompresi foto besar ke JPEG <= 150 KB & <= 640 px', () async {
+      final big = img.Image(width: 1400, height: 1050);
+      for (var y = 0; y < big.height; y += 3) {
+        for (var x = 0; x < big.width; x += 3) {
+          big.setPixelRgb(x, y, (x * 9) % 256, 100, (y * 7) % 256);
+        }
+      }
+      final rawPng = Uint8List.fromList(img.encodePng(big));
+      final jpg = await StaffImageCompressor.compressToJpeg(
+        rawPng,
+        maxDimension: 640,
+        maxBytes: 150 * 1024,
+      );
+      expect(jpg.length, lessThanOrEqualTo(150 * 1024));
+      expect(jpg[0], 0xFF);
+      expect(jpg[1], 0xD8);
+      final outImg = img.decodeJpg(jpg);
+      expect(outImg, isNotNull);
+      expect(outImg!.width, lessThanOrEqualTo(640));
     });
   });
 }

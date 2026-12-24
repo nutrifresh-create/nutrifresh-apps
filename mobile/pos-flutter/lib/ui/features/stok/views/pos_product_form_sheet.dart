@@ -151,12 +151,16 @@ class _PosProductFormSheetState extends State<PosProductFormSheet> {
       final isSupplyCat = _category.toLowerCase().contains('bahan');
       final finalBytes = (_applyWatermark && !isSupplyCat)
           ? await PosImageWatermark.applyNutriFreshLogo(rawBytes)
-          : rawBytes;
+          : await PosImageWatermark.compressProductPhoto(rawBytes);
       if (mounted) {
         setState(() => _pickedPhoto = finalBytes);
-        if (_applyWatermark && !isSupplyCat) {
-          PosToast.show(context, 'Watermark logo NutriFresh otomatis ditempelkan!');
-        }
+        final kb = (finalBytes.length / 1024).round().clamp(1, 9999);
+        PosToast.show(
+          context,
+          (_applyWatermark && !isSupplyCat)
+              ? 'Foto + Watermark NutriFresh otomatis dikompresi ($kb KB)!'
+              : 'Foto otomatis dikompresi ($kb KB) & siap diunggah!',
+        );
       }
     } catch (e) {
       if (mounted) PosToast.show(context, 'Gagal mengambil foto: $e', isError: true);

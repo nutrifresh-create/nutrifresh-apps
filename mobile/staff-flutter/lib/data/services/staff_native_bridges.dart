@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../../core/config/staff_config.dart';
+import '../../core/utils/staff_image_compressor.dart';
 import '../../core/utils/terbilang.dart';
 import '../../domain/models/staff_models.dart';
 
@@ -364,8 +365,20 @@ class StaffPhotoWatermark {
       final byteData = await outImg.toByteData(format: ui.ImageByteFormat.png);
       img.dispose();
       outImg.dispose();
-      if (byteData != null) return byteData.buffer.asUint8List();
+      if (byteData != null) {
+        return StaffImageCompressor.compressToJpeg(
+          byteData.buffer.asUint8List(),
+          maxDimension: 640,
+          initialQuality: 76,
+          maxBytes: 150 * 1024,
+        );
+      }
     } catch (_) {}
-    return rawBytes;
+    return StaffImageCompressor.compressToJpeg(
+      rawBytes,
+      maxDimension: 640,
+      initialQuality: 76,
+      maxBytes: 150 * 1024,
+    );
   }
 }

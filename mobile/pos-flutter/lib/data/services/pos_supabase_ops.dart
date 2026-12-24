@@ -236,13 +236,22 @@ extension PosSupabaseOps on PosSupabaseService {
     required String folder,
     required String filePrefix,
   }) async {
+    final isBanner = folder == 'banners';
+    final isProduct = folder == 'products';
+    final compressed = await PosImageCompressor.compressForUpload(
+      bytes,
+      maxDimension: isProduct ? 800 : (isBanner ? 1080 : 960),
+      initialQuality: isProduct ? 80 : 78,
+      maxBytes: isBanner ? 320 * 1024 : (isProduct ? 180 * 1024 : 220 * 1024),
+      preserveTransparency: isBanner,
+    );
     final ts = DateTime.now().millisecondsSinceEpoch;
     final clean = filePrefix.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-    final path = '${PosConfig.tenantId}/$folder/${clean}_$ts.jpg';
+    final path = '${PosConfig.tenantId}/$folder/${clean}_$ts.${compressed.ext}';
     await _db.storage.from(PosConfig.storageBucket).uploadBinary(
           path,
-          bytes,
-          fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+          compressed.bytes,
+          fileOptions: FileOptions(contentType: compressed.contentType, upsert: true),
         );
     return _db.storage.from(PosConfig.storageBucket).getPublicUrl(path);
   }
