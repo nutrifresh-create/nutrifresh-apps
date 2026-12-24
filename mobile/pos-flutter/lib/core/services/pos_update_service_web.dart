@@ -33,6 +33,8 @@ class PosUpdateService {
   static final PosUpdateService instance = PosUpdateService._();
 
   static bool get supportsNativeApkInstall => false;
+  static bool get isDesktopPlatform => false;
+  static bool get supportsInAppUpdate => false;
 
   Future<PosUpdateInfo?> checkForUpdate({bool respectSnooze = true}) async => null;
   Future<void> markDismissed(int versionCode) async {}

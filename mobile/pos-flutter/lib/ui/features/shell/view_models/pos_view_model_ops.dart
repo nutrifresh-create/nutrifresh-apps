@@ -1308,6 +1308,139 @@ extension PosViewModelOps on PosViewModel {
 
   // === 3. TIMBANG ULANG / STOCK OPNAME (MENDUKUNG SURPLUS `+` & MINUS `-`!) ===
 
+  /// Reset stok trial cabang aktif menjadi `0` (khusus Strict Owner) —
+  /// TIDAK mencatat log kerugian Waste & TIDAK mengubah kas laci/Office.
+  Future<int> resetTrialStockToZero({bool includeSupplies = false}) async {
+    if (!isStrictOwner) {
+      throw Exception('Reset stok trial khusus untuk Owner.');
+    }
+    final targets = products.where((p) {
+      if (!p.active) return false;
+      if (p.isParcel || p.isMadeToOrderJuice) return false;
+      if (!includeSupplies && p.isSupply) return false;
+      return p.stock.abs() >= 0.001;
+    }).toList();
+
+    if (targets.isEmpty) return 0;
+
+    final refId = generatePosId('RST');
+    final items = targets
+        .map((p) => <String, dynamic>{
+              'product_id': p.id,
+              'delta_qty': (-p.stock).round(),
+              'reason': 'Reset Stok Trial → 0 (Mulai Stok Riil)',
+            })
+        .toList();
+
+    // Jalankan bertahap per 25 item agar aman dari timeout jaringan
+    for (var i = 0; i < items.length; i += 25) {
+      final chunk = items.sublist(i, i + 25 > items.length ? items.length : i + 25);
+      await _supa.batchAdjustStockAtomicRpc(
+        items: chunk,
+        reason: 'Reset Stok Trial → 0 (Mulai Stok Riil)',
+        refId: refId,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    }
+
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'RESET_TRIAL_STOCK',
+      entityType: 'inventory',
+      entityId: refId,
+      summary:
+          'Reset stok trial ${targets.length} item ke 0 (${includeSupplies ? "Buah + Bahan" : "Buah Saja"}) tanpa log susut',
+      reason: 'Persiapan mulai stok fisik riil',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    return targets.length;
+  }
+
+  /// Simpan Saldo Awal Stok Riil secara massal (1 layar) —
+  /// TIDAK mencatat kerugian susut/waste dan TIDAK memotong kas belanja.
+  /// Jika Owner juga mengubah HPP modal, HPP langsung ikut diperbarui secara akurat.
+  Future<int> submitBulkOpeningStock(
+    List<({PosProduct product, double targetBaseQty, double? newCost})> entries, {
+    String note = '',
+  }) async {
+    if (!canStoreMgmt) {
+      throw Exception('Input Saldo Awal Stok Riil khusus untuk Owner atau Kepala Toko.');
+    }
+    final stockBatch = <Map<String, dynamic>>[];
+    final costUpdates = <({PosProduct product, double newCost})>[];
+    final refId = generatePosId('OPNINIT');
+    final reasonText = note.trim().isEmpty
+        ? 'Saldo Awal Stok Riil (Go-Live)'
+        : 'Saldo Awal Stok Riil: ${note.trim()}';
+
+    for (final e in entries) {
+      final p = e.product;
+      final safeTarget = e.targetBaseQty < 0 ? 0.0 : e.targetBaseQty;
+      final delta = safeTarget - p.stock;
+      final wantCost = canSeeHpp && e.newCost != null && e.newCost! > 0 && (e.newCost! - p.cost).abs() > 0.5;
+
+      if (delta.abs() >= 0.001) {
+        stockBatch.add({
+          'product_id': p.id,
+          'delta_qty': delta.round(),
+          if (wantCost && delta > 0) 'new_unit_cost': e.newCost,
+          'reason': reasonText,
+        });
+      }
+      if (wantCost) {
+        costUpdates.add((product: p, newCost: e.newCost!));
+      }
+    }
+
+    if (stockBatch.isEmpty && costUpdates.isEmpty) {
+      return 0;
+    }
+
+    for (var i = 0; i < stockBatch.length; i += 25) {
+      final chunk = stockBatch.sublist(
+        i,
+        i + 25 > stockBatch.length ? stockBatch.length : i + 25,
+      );
+      await _supa.batchAdjustStockAtomicRpc(
+        items: chunk,
+        reason: reasonText,
+        refId: refId,
+        actor: _actorName,
+        branchId: activeBranchId,
+        preventNegative: false,
+      );
+    }
+
+    for (final cu in costUpdates) {
+      await _supa.saveProductMaster(
+        product: cu.product.copyWith(cost: cu.newCost),
+        isNew: false,
+        branchId: activeBranchId,
+      );
+    }
+
+    await refreshInventoryOnly();
+    final affectedIds = <String>{
+      ...stockBatch.map((e) => '${e['product_id']}'),
+      ...costUpdates.map((e) => e.product.id),
+    };
+    unawaited(_supa.logAuditEventRpc(
+      action: 'BULK_OPENING_STOCK',
+      entityType: 'inventory',
+      entityId: refId,
+      summary: 'Input Saldo Awal Stok Riil ${affectedIds.length} produk (tanpa log waste/kas)',
+      reason: reasonText,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    return affectedIds.length;
+  }
+
   Future<double> submitStockOpname({
     required PosProduct product,
     required double physicalBaseQty,

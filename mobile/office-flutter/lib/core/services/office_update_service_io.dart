@@ -24,6 +24,8 @@ class OfficeUpdateInfo {
   final int localVersionCode;
   final String remoteVersionName;
   final int remoteVersionCode;
+
+  /// URL berkas installer sesuai platform aktif (APK di Android, `.exe` di Windows, `.dmg` di macOS).
   final String apkUrl;
   final String notes;
   final bool force;
@@ -46,6 +48,10 @@ class OfficeUpdateService {
   static const String _prefDismissAt = 'nf_office_upd_dismiss_at';
 
   static bool get supportsNativeApkInstall => !kIsWeb && Platform.isAndroid;
+  static bool get isDesktopPlatform =>
+      !kIsWeb && (Platform.isWindows || Platform.isMacOS);
+  static bool get supportsInAppUpdate =>
+      supportsNativeApkInstall || isDesktopPlatform;
 
   static int compareSemver(String a, String b) {
     final pa = a.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
@@ -56,6 +62,20 @@ class OfficeUpdateService {
       if (na != nb) return na.compareTo(nb);
     }
     return 0;
+  }
+
+  static String resolveDesktopDownloadUrl(
+    Map<String, dynamic> manifest, {
+    required bool isMac,
+  }) {
+    final winUrl = '${manifest['downloadUrl'] ?? manifest['apkUrl'] ?? ''}'.trim();
+    if (!isMac) return winUrl;
+    final macUrl = '${manifest['macDownloadUrl'] ?? ''}'.trim();
+    if (macUrl.isNotEmpty) return macUrl;
+    if (winUrl.toLowerCase().endsWith('.exe')) {
+      return '${winUrl.substring(0, winUrl.length - 4)}_MacBook.dmg';
+    }
+    return 'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_Office_MacBook.dmg';
   }
 
   Future<(String, int)> _readLocalVersion() async {
@@ -78,8 +98,11 @@ class OfficeUpdateService {
   Future<OfficeUpdateInfo?> checkForUpdate({bool respectSnooze = true}) async {
     try {
       final (localName, localCode) = await _readLocalVersion();
+      final manifestBase = isDesktopPlatform
+          ? OfficeConfig.desktopUpdateManifestUrl
+          : OfficeConfig.updateManifestUrl;
       final uri = Uri.parse(
-        '${OfficeConfig.updateManifestUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
+        '$manifestBase?t=${DateTime.now().millisecondsSinceEpoch}',
       );
       final res = await http.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -90,7 +113,9 @@ class OfficeUpdateService {
           ? (rel['versionCode'] as num).round()
           : int.tryParse('${rel['versionCode'] ?? 0}') ?? 0;
       final remoteName = '${rel['versionName'] ?? ''}'.trim();
-      final apkUrl = '${rel['apkUrl'] ?? ''}'.trim();
+      final downloadUrl = isDesktopPlatform
+          ? resolveDesktopDownloadUrl(rel, isMac: Platform.isMacOS)
+          : '${rel['apkUrl'] ?? ''}'.trim();
       final notes = '${rel['notes'] ?? ''}'.trim();
       final force = rel['force'] == true;
 
@@ -98,14 +123,14 @@ class OfficeUpdateService {
       final newerBySemver = remoteName.isNotEmpty &&
           (remoteCode <= 0 || remoteCode >= localCode) &&
           compareSemver(remoteName, localName) > 0;
-      final hasUpdate = (newerByCode || newerBySemver) && apkUrl.isNotEmpty;
+      final hasUpdate = (newerByCode || newerBySemver) && downloadUrl.isNotEmpty;
 
       final info = OfficeUpdateInfo(
         localVersionName: localName,
         localVersionCode: localCode,
         remoteVersionName: remoteName.isNotEmpty ? remoteName : localName,
         remoteVersionCode: remoteCode > 0 ? remoteCode : localCode,
-        apkUrl: apkUrl,
+        apkUrl: downloadUrl,
         notes: notes,
         force: force,
         hasUpdate: hasUpdate,
@@ -136,6 +161,7 @@ class OfficeUpdateService {
   }
 
   Future<bool> canRequestPackageInstalls() async {
+    if (isDesktopPlatform) return true;
     if (!supportsNativeApkInstall) return false;
     try {
       return await _ch.invokeMethod<bool>('canRequestPackageInstalls') ?? false;
@@ -173,59 +199,134 @@ class OfficeUpdateService {
     required void Function(int received, int total) onProgress,
     bool Function()? isCancelled,
   }) async {
-    if (!supportsNativeApkInstall) {
-      throw UnsupportedError('Hanya didukung di Android.');
+    if (!supportsInAppUpdate) {
+      throw UnsupportedError('Pembaruan langsung hanya didukung di Android, Windows, dan macOS.');
     }
-    final dirPath = await _ch.invokeMethod<String>('getUpdateCacheDir');
-    if (dirPath == null || dirPath.isEmpty) {
-      throw Exception('Folder penyimpanan update tidak tersedia.');
+
+    final String dirPath;
+    final String ext;
+    if (supportsNativeApkInstall) {
+      final p = await _ch.invokeMethod<String>('getUpdateCacheDir');
+      if (p == null || p.isEmpty) {
+        throw Exception('Folder penyimpanan update tidak tersedia.');
+      }
+      dirPath = p;
+      ext = 'apk';
+    } else {
+      dirPath = '${Directory.systemTemp.path}${Platform.pathSeparator}nutrifresh_office_updates';
+      ext = Platform.isWindows ? 'exe' : 'dmg';
     }
+
+    final dir = Directory(dirPath);
+    if (!await dir.exists()) await dir.create(recursive: true);
+    try {
+      await for (final entity in dir.list()) {
+        if (entity is File &&
+            (entity.path.endsWith('.$ext') || entity.path.endsWith('.part'))) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {}
+
     final safeVer = versionName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
-    final file = File('$dirPath/NutriFresh_Office_$safeVer.apk');
+    final sep = Platform.pathSeparator;
+    final file = File('$dirPath${sep}NutriFresh_Office_$safeVer.$ext');
     final tmp = File('${file.path}.part');
     if (tmp.existsSync()) tmp.deleteSync();
 
-    final client = http.Client();
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 25);
     IOSink? sink;
     try {
-      final req = http.Request('GET', Uri.parse(apkUrl));
-      req.headers['Accept'] = 'application/vnd.android.package-archive, */*';
-      final res = await client.send(req).timeout(const Duration(seconds: 35));
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        throw Exception('Server mengembalikan HTTP ${res.statusCode}.');
+      final req = await client.getUrl(Uri.parse(apkUrl));
+      req.followRedirects = true;
+      req.maxRedirects = 8;
+      req.headers.set('User-Agent', 'NutriFresh-Office-Flutter/${OfficeConfig.appVersion}');
+      final resp = await req.close();
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        throw Exception('Server mengembalikan HTTP ${resp.statusCode}.');
       }
-      final total = res.contentLength ?? -1;
+      final total = resp.contentLength;
       var received = 0;
+      final headerBytes = <int>[];
+      var lastEmitMs = 0;
       sink = tmp.openWrite();
-      await for (final chunk in res.stream) {
+      await for (final chunk in resp) {
         if (isCancelled != null && isCancelled()) {
-          await sink.close();
-          if (tmp.existsSync()) tmp.deleteSync();
           throw Exception('Unduhan dibatalkan.');
+        }
+        if (headerBytes.length < 4) {
+          headerBytes.addAll(chunk.take(4 - headerBytes.length));
         }
         sink.add(chunk);
         received += chunk.length;
-        onProgress(received, total);
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        if (nowMs - lastEmitMs >= 90 || (total > 0 && received >= total)) {
+          lastEmitMs = nowMs;
+          onProgress(received, total);
+        }
       }
       await sink.flush();
       await sink.close();
       sink = null;
-      if (received < 100000) {
-        throw Exception('File APK terlalu kecil atau rusak.');
+
+      if (ext == 'exe') {
+        final validPe = headerBytes.length >= 2 &&
+            headerBytes[0] == 0x4D &&
+            headerBytes[1] == 0x5A;
+        if (!validPe || received < 500000) {
+          if (tmp.existsSync()) tmp.deleteSync();
+          throw Exception('File installer Windows (.exe) tidak valid.');
+        }
+      } else if (received < 100000) {
+        if (tmp.existsSync()) tmp.deleteSync();
+        throw Exception('File pembaruan terlalu kecil atau rusak.');
       }
+
       if (file.existsSync()) file.deleteSync();
       await tmp.rename(file.path);
+      onProgress(received, total > 0 ? total : received);
       return file.path;
-    } finally {
+    } catch (e) {
       try {
         await sink?.close();
       } catch (_) {}
-      client.close();
+      try {
+        if (tmp.existsSync()) tmp.deleteSync();
+      } catch (_) {}
+      rethrow;
+    } finally {
+      client.close(force: true);
     }
   }
 
   Future<void> installApk(String filePath) async {
-    if (!supportsNativeApkInstall) return;
-    await _ch.invokeMethod<void>('installApk', {'path': filePath});
+    if (supportsNativeApkInstall) {
+      await _ch.invokeMethod<void>('installApk', {'path': filePath});
+      return;
+    }
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        await Process.start(
+          filePath,
+          const ['/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+          mode: ProcessStartMode.detached,
+        );
+      } catch (_) {
+        await Process.start(
+          'cmd',
+          ['/c', 'start', '', filePath],
+          mode: ProcessStartMode.detached,
+        );
+      }
+      Future<void>.delayed(const Duration(milliseconds: 500), () => exit(0));
+      return;
+    }
+    if (!kIsWeb && Platform.isMacOS) {
+      await Process.start(
+        'open',
+        [filePath],
+        mode: ProcessStartMode.detached,
+      );
+    }
   }
 }

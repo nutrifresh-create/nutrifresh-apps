@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_office/core/config/office_config.dart';
+import 'package:nutrifresh_office/core/services/office_update_service.dart';
 import 'package:nutrifresh_office/core/utils/terbilang.dart';
 import 'package:nutrifresh_office/domain/models/office_models.dart';
 import 'package:nutrifresh_office/ui/features/beranda/views/office_report_exporter.dart';
@@ -601,6 +602,17 @@ void main() {
       expect(attNoDist.distanceMeters, isNull);
       expect(attNoDist.distanceLabel, '- m');
       expect(formatDateTimeStrId('2026-12-23T07:35:00Z'), contains('14:35 WIB'));
+    });
+  });
+
+  group('Desktop Auto-Update Manifest & Config (Office v2.3.1)', () {
+    test('resolves Windows .exe & MacBook .dmg download URLs cleanly', () {
+      expect(OfficeConfig.desktopUpdateManifestUrl, contains('latest-desktop/update-desktop-office.json'));
+      final m = <String, dynamic>{
+        'downloadUrl': 'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_Office.exe',
+      };
+      expect(OfficeUpdateService.resolveDesktopDownloadUrl(m, isMac: false), endsWith('NutriFresh_Office.exe'));
+      expect(OfficeUpdateService.resolveDesktopDownloadUrl(m, isMac: true), endsWith('NutriFresh_Office_MacBook.dmg'));
     });
   });
 }

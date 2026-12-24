@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/pos_config.dart';
 
+/// Info pembaruan in-app (Android APK, Windows PC .exe & MacBook .dmg) NutriFresh POS.
 class PosUpdateInfo {
   const PosUpdateInfo({
     required this.localVersionName,
@@ -24,6 +25,8 @@ class PosUpdateInfo {
   final int localVersionCode;
   final String remoteVersionName;
   final int remoteVersionCode;
+
+  /// URL berkas installer sesuai platform aktif (APK di Android, `.exe` di Windows, `.dmg` di macOS).
   final String apkUrl;
   final String notes;
   final bool force;
@@ -48,6 +51,10 @@ class PosUpdateService {
   static const String _prefDismissAt = 'nf_pos_upd_dismiss_at';
 
   static bool get supportsNativeApkInstall => !kIsWeb && Platform.isAndroid;
+  static bool get isDesktopPlatform =>
+      !kIsWeb && (Platform.isWindows || Platform.isMacOS);
+  static bool get supportsInAppUpdate =>
+      supportsNativeApkInstall || isDesktopPlatform;
 
   static int compareSemver(String a, String b) {
     final pa = a.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
@@ -58,6 +65,21 @@ class PosUpdateService {
       if (na != nb) return na.compareTo(nb);
     }
     return 0;
+  }
+
+  /// Ekstrak URL installer desktop yang tepat dari manifest `update-desktop-pos.json`.
+  static String resolveDesktopDownloadUrl(
+    Map<String, dynamic> manifest, {
+    required bool isMac,
+  }) {
+    final winUrl = '${manifest['downloadUrl'] ?? manifest['apkUrl'] ?? ''}'.trim();
+    if (!isMac) return winUrl;
+    final macUrl = '${manifest['macDownloadUrl'] ?? ''}'.trim();
+    if (macUrl.isNotEmpty) return macUrl;
+    if (winUrl.toLowerCase().endsWith('.exe')) {
+      return '${winUrl.substring(0, winUrl.length - 4)}_MacBook.dmg';
+    }
+    return 'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_POS_MacBook.dmg';
   }
 
   Future<(String, int)> _readLocalVersion() async {
@@ -80,8 +102,11 @@ class PosUpdateService {
   Future<PosUpdateInfo?> checkForUpdate({bool respectSnooze = true}) async {
     try {
       final (localName, localCode) = await _readLocalVersion();
+      final manifestBase = isDesktopPlatform
+          ? PosConfig.desktopUpdateManifestUrl
+          : PosConfig.updateManifestUrl;
       final uri = Uri.parse(
-        '${PosConfig.updateManifestUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
+        '$manifestBase?t=${DateTime.now().millisecondsSinceEpoch}',
       );
       final res = await http.get(uri).timeout(const Duration(seconds: 12));
       if (res.statusCode < 200 || res.statusCode >= 300) return null;
@@ -92,7 +117,9 @@ class PosUpdateService {
           ? (rel['versionCode'] as num).round()
           : int.tryParse('${rel['versionCode'] ?? 0}') ?? 0;
       final remoteName = '${rel['versionName'] ?? ''}'.trim();
-      final apkUrl = '${rel['apkUrl'] ?? ''}'.trim();
+      final downloadUrl = isDesktopPlatform
+          ? resolveDesktopDownloadUrl(rel, isMac: Platform.isMacOS)
+          : '${rel['apkUrl'] ?? ''}'.trim();
       final notes = '${rel['notes'] ?? ''}'.trim();
       final force = rel['force'] == true;
 
@@ -100,14 +127,14 @@ class PosUpdateService {
       final newerBySemver = remoteName.isNotEmpty &&
           (remoteCode <= 0 || remoteCode >= localCode) &&
           compareSemver(remoteName, localName) > 0;
-      final hasUpdate = (newerByCode || newerBySemver) && apkUrl.isNotEmpty;
+      final hasUpdate = (newerByCode || newerBySemver) && downloadUrl.isNotEmpty;
 
       final info = PosUpdateInfo(
         localVersionName: localName,
         localVersionCode: localCode,
         remoteVersionName: remoteName.isNotEmpty ? remoteName : localName,
         remoteVersionCode: remoteCode > 0 ? remoteCode : localCode,
-        apkUrl: apkUrl,
+        apkUrl: downloadUrl,
         notes: notes,
         force: force,
         hasUpdate: hasUpdate,
@@ -145,6 +172,7 @@ class PosUpdateService {
   }
 
   Future<bool> canRequestPackageInstalls() async {
+    if (isDesktopPlatform) return true;
     if (!supportsNativeApkInstall) return false;
     try {
       return await _ch.invokeMethod<bool>('canRequestPackageInstalls') ?? false;
@@ -182,28 +210,41 @@ class PosUpdateService {
     required void Function(int received, int total) onProgress,
     bool Function()? isCancelled,
   }) async {
-    if (!supportsNativeApkInstall) {
-      throw Exception('Pembaruan APK langsung hanya didukung di Android.');
+    if (!supportsInAppUpdate) {
+      throw Exception('Pembaruan langsung hanya didukung di Android, Windows, dan macOS.');
     }
-    final dirPath = await _ch.invokeMethod<String>('getUpdateCacheDir');
-    if (dirPath == null || dirPath.isEmpty) {
-      throw Exception('Folder cache unduhan tidak tersedia.');
+
+    final String dirPath;
+    final String ext;
+    if (supportsNativeApkInstall) {
+      final p = await _ch.invokeMethod<String>('getUpdateCacheDir');
+      if (p == null || p.isEmpty) {
+        throw Exception('Folder cache unduhan tidak tersedia.');
+      }
+      dirPath = p;
+      ext = 'apk';
+    } else {
+      dirPath = '${Directory.systemTemp.path}${Platform.pathSeparator}nutrifresh_pos_updates';
+      ext = Platform.isWindows ? 'exe' : 'dmg';
     }
+
     final dir = Directory(dirPath);
     if (!await dir.exists()) await dir.create(recursive: true);
     try {
       await for (final entity in dir.list()) {
         if (entity is File &&
-            (entity.path.endsWith('.apk') || entity.path.endsWith('.part'))) {
+            (entity.path.endsWith('.$ext') || entity.path.endsWith('.part'))) {
           await entity.delete();
         }
       }
     } catch (_) {}
-    final safeVer = versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
-    final partFile = File('$dirPath/NutriFresh_POS_$safeVer.apk.part');
-    final file = File('$dirPath/NutriFresh_POS_$safeVer.apk');
 
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final safeVer = versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_');
+    final sep = Platform.pathSeparator;
+    final partFile = File('$dirPath${sep}NutriFresh_POS_$safeVer.$ext.part');
+    final file = File('$dirPath${sep}NutriFresh_POS_$safeVer.$ext');
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 25);
     IOSink? sink;
     try {
       final req = await client.getUrl(Uri.parse(apkUrl));
@@ -212,7 +253,7 @@ class PosUpdateService {
       req.headers.set('User-Agent', 'NutriFresh-POS-Flutter/${PosConfig.appVersion}');
       final resp = await req.close();
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw Exception('Gagal mengunduh APK (HTTP ${resp.statusCode}).');
+        throw Exception('Gagal mengunduh pembaruan (HTTP ${resp.statusCode}).');
       }
       final total = resp.contentLength;
       sink = partFile.openWrite();
@@ -238,15 +279,29 @@ class PosUpdateService {
       await sink.close();
       sink = null;
 
-      final validZip = headerBytes.length >= 4 &&
-          headerBytes[0] == 0x50 &&
-          headerBytes[1] == 0x4B &&
-          headerBytes[2] == 0x03 &&
-          headerBytes[3] == 0x04;
-      if (!validZip || received < 100000) {
+      if (ext == 'apk') {
+        final validZip = headerBytes.length >= 4 &&
+            headerBytes[0] == 0x50 &&
+            headerBytes[1] == 0x4B &&
+            headerBytes[2] == 0x03 &&
+            headerBytes[3] == 0x04;
+        if (!validZip || received < 100000) {
+          if (await partFile.exists()) await partFile.delete();
+          throw Exception('Berkas unduhan bukan paket APK yang valid.');
+        }
+      } else if (ext == 'exe') {
+        final validPe = headerBytes.length >= 2 &&
+            headerBytes[0] == 0x4D &&
+            headerBytes[1] == 0x5A;
+        if (!validPe || received < 500000) {
+          if (await partFile.exists()) await partFile.delete();
+          throw Exception('Berkas unduhan bukan installer Windows (.exe) yang valid.');
+        }
+      } else if (received < 500000) {
         if (await partFile.exists()) await partFile.delete();
-        throw Exception('Berkas unduhan bukan paket APK yang valid.');
+        throw Exception('Berkas installer MacBook (.dmg) tidak lengkap.');
       }
+
       if (await file.exists()) await file.delete();
       await partFile.rename(file.path);
       onProgress(received, total > 0 ? total : received);
@@ -265,7 +320,34 @@ class PosUpdateService {
   }
 
   Future<void> installApk(String filePath) async {
-    if (!supportsNativeApkInstall) return;
-    await _ch.invokeMethod<void>('installApk', {'path': filePath});
+    if (supportsNativeApkInstall) {
+      await _ch.invokeMethod<void>('installApk', {'path': filePath});
+      return;
+    }
+    if (!kIsWeb && Platform.isWindows) {
+      try {
+        await Process.start(
+          filePath,
+          const ['/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+          mode: ProcessStartMode.detached,
+        );
+      } catch (_) {
+        await Process.start(
+          'cmd',
+          ['/c', 'start', '', filePath],
+          mode: ProcessStartMode.detached,
+        );
+      }
+      // Tutup instance POS lama setelah installer berjalan agar file .exe tidak terkunci
+      Future<void>.delayed(const Duration(milliseconds: 500), () => exit(0));
+      return;
+    }
+    if (!kIsWeb && Platform.isMacOS) {
+      await Process.start(
+        'open',
+        [filePath],
+        mode: ProcessStartMode.detached,
+      );
+    }
   }
 }

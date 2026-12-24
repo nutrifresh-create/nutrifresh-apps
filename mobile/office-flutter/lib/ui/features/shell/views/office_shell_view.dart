@@ -106,18 +106,48 @@ class _OfficeShellViewState extends State<OfficeShellView> {
   int _tabIndex = 0;
   String _keuanganSubTab = 'cashbook';
   bool _exportingExcel = false;
+  bool _backingUpGlobal = false;
   DateTime? _lastBackPress;
+  final ValueNotifier<String?> _pengaturanMobilePane = ValueNotifier<String?>(null);
+
+  @override
+  void dispose() {
+    _pengaturanMobilePane.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleGlobalBackupNow() async {
+    if (_backingUpGlobal) return;
+    setState(() => _backingUpGlobal = true);
+    try {
+      final res = await widget.vm.downloadFullBackupJson();
+      if (mounted) {
+        NfMotion.success();
+        await showOfficeDownloadSuccessSheet(
+          context,
+          file: res.file,
+          bytes: res.bytes,
+          shareText: 'Backup Penuh Database NutriFresh (${todayStrWib()} • ${res.tableCount} tabel, ${res.totalRows} baris)',
+          title: 'Backup JSON (${res.tableCount} tabel • ${res.totalRows} baris) Diunduh!',
+        );
+      }
+    } catch (e) {
+      if (mounted) OfficeToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    } finally {
+      if (mounted) setState(() => _backingUpGlobal = false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
     _tabIndex = widget.vm.defaultPillarIndex;
-    // Cek update OTA otomatis 4 detik setelah masuk (Android)
+    // Cek update OTA otomatis 4 detik setelah masuk (Android, Windows & MacBook)
     Timer(const Duration(seconds: 4), _checkOtaQuiet);
   }
 
   Future<void> _checkOtaQuiet() async {
-    if (!mounted || !OfficeUpdateService.supportsNativeApkInstall) return;
+    if (!mounted || !OfficeUpdateService.supportsInAppUpdate) return;
     final info = await OfficeUpdateService.instance.checkForUpdate(respectSnooze: true);
     if (mounted && info != null && info.hasUpdate) {
       await OfficeUpdateDialog.show(context, info: info);
@@ -385,6 +415,10 @@ class _OfficeShellViewState extends State<OfficeShellView> {
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (_tabIndex == 4 && _pengaturanMobilePane.value != null) {
+          _pengaturanMobilePane.value = null;
+          return;
+        }
         final defIdx = vm.defaultPillarIndex;
         if (_tabIndex != defIdx) {
           setState(() => _tabIndex = defIdx);
@@ -494,6 +528,53 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                                 child: const Text(
                                   'Coba Lagi',
                                   style: TextStyle(color: Colors.white, fontSize: 11.2, fontWeight: FontWeight.w900, decoration: TextDecoration.underline),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (vm.shouldShowBackupReminder)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.24 : 0.12),
+                            border: Border(
+                              bottom: BorderSide(color: const Color(0xFFD97706).withValues(alpha: 0.32)),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.backup_rounded, color: Color(0xFFD97706), size: 17),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  vm.lastBackupAt == null
+                                      ? 'Pengingat Backup: Belum pernah mengunduh cadangan JSON database.'
+                                      : 'Backup terakhir ${DateTime.now().difference(vm.lastBackupAt!).inDays} hari lalu (${formatDateStrId(todayStrWib(vm.lastBackupAt))}).',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.2,
+                                    fontWeight: FontWeight.w800,
+                                    color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              OfficePillChip(
+                                label: _backingUpGlobal ? 'Proses...' : 'Backup',
+                                selected: true,
+                                compact: true,
+                                color: const Color(0xFFD97706),
+                                onTap: _handleGlobalBackupNow,
+                              ),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(99),
+                                onTap: vm.dismissBackupBanner,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: Icon(Icons.close_rounded, size: 16, color: isDark ? Colors.white70 : const Color(0xFF92400E)),
                                 ),
                               ),
                             ],
@@ -655,16 +736,17 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                 widget.onToggleTheme,
               ),
               _headerActionBtn(
-                vm.loadingData ? Icons.sync_rounded : Icons.refresh_rounded,
+                Icons.refresh_rounded,
                 vm.loadingData ? 'Menyinkronkan...' : 'Sinkronkan Data',
                 vm.loadingData
                     ? () {}
                     : () async {
                         await vm.refreshAllData();
-                        if (mounted && !vm.isOffline) {
+                        if (context.mounted && !vm.isOffline) {
                           OfficeToast.show(context, 'Data Office tersinkronisasi!', isSuccess: true);
                         }
                       },
+                loading: vm.loadingData,
               ),
             ],
           ),
@@ -752,14 +834,14 @@ class _OfficeShellViewState extends State<OfficeShellView> {
     );
   }
 
-  Widget _headerActionBtn(IconData icon, String tooltip, VoidCallback onTap) {
+  Widget _headerActionBtn(IconData icon, String tooltip, VoidCallback onTap, {bool loading = false}) {
     return Padding(
       padding: const EdgeInsets.only(left: 5),
       child: Tooltip(
         message: tooltip,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: loading ? null : onTap,
           child: Container(
             width: 36,
             height: 36,
@@ -767,7 +849,15 @@ class _OfficeShellViewState extends State<OfficeShellView> {
               color: Colors.white.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: Colors.white, size: 19),
+            child: loading
+                ? const Center(
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    ),
+                  )
+                : Icon(icon, color: Colors.white, size: 19),
           ),
         ),
       ),
@@ -835,6 +925,13 @@ class _OfficeShellViewState extends State<OfficeShellView> {
           ListTile(
             dense: true,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            leading: Icon(widget.darkMode ? Icons.light_mode_rounded : Icons.dark_mode_rounded, size: 19, color: const Color(0xFFD97706)),
+            title: Text(widget.darkMode ? 'Tema Natural' : 'Mode Gelap', style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800)),
+            onTap: widget.onToggleTheme,
+          ),
+          ListTile(
+            dense: true,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             leading: const Icon(Icons.point_of_sale_rounded, size: 19, color: Color(0xFF0F766E)),
             title: const Text('Buka POS Kasir', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800)),
             onTap: () => nfOpenExternalUrl(context, OfficeConfig.posWebUrl),
@@ -875,6 +972,7 @@ class _OfficeShellViewState extends State<OfficeShellView> {
           darkMode: widget.darkMode,
           onToggleTheme: widget.onToggleTheme,
           onLogout: _confirmLogout,
+          mobilePaneNotifier: _pengaturanMobilePane,
         );
       default:
         return OfficeBerandaTabView(

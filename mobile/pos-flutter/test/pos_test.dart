@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nutrifresh_pos/core/utils/pos_image_watermark.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
+import 'package:nutrifresh_pos/core/services/pos_update_service.dart';
 import 'package:nutrifresh_pos/core/services/nf_file_share.dart';
 import 'package:nutrifresh_pos/core/utils/escpos_builder.dart';
 import 'package:nutrifresh_pos/core/utils/pos_input_formatters.dart';
@@ -1446,6 +1447,23 @@ Alamat: Jl. Rinjani 12
       expect(outImg, isNotNull);
       expect(outImg!.width, lessThanOrEqualTo(800));
       expect(outImg.height, lessThanOrEqualTo(800));
+    });
+  });
+
+  group('Desktop Auto-Update Manifest & Config (POS v2.8.7)', () {
+    test('resolves Windows .exe & MacBook .dmg download URLs cleanly', () {
+      expect(PosConfig.desktopUpdateManifestUrl, contains('latest-desktop/update-desktop-pos.json'));
+      final m = <String, dynamic>{
+        'downloadUrl': 'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_POS.exe',
+      };
+      expect(PosUpdateService.resolveDesktopDownloadUrl(m, isMac: false), endsWith('NutriFresh_POS.exe'));
+      expect(PosUpdateService.resolveDesktopDownloadUrl(m, isMac: true), endsWith('NutriFresh_POS_MacBook.dmg'));
+
+      final mExplicit = <String, dynamic>{
+        ...m,
+        'macDownloadUrl': 'https://example.com/custom.dmg',
+      };
+      expect(PosUpdateService.resolveDesktopDownloadUrl(mExplicit, isMac: true), 'https://example.com/custom.dmg');
     });
   });
 }

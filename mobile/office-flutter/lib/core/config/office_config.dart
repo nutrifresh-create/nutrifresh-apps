@@ -15,11 +15,13 @@ class OfficeConfig {
   static const String oauthRedirectUrl =
       'id.my.nutrifresh.office://login-callback';
 
-  static const String appVersion = '2.3.0';
-  static const int buildNumber = 20000003;
+  static const String appVersion = '2.3.1';
+  static const int buildNumber = 20000004;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-office.json';
+  static const String desktopUpdateManifestUrl =
+      'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/update-desktop-office.json';
   static const String downloadPageUrl = 'https://nutrifresh.my.id/download-owner';
   static const String webOrigin = 'https://nutrifresh.my.id';
   static const String posWebUrl = 'https://nutrifresh.my.id/pos/';

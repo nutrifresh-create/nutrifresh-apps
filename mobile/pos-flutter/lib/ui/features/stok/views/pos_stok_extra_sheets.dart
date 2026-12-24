@@ -13,6 +13,7 @@ import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_barcode_label_sheet.dart';
 import 'pos_cut_fruit_sheet.dart';
+import 'pos_opening_stock_sheet.dart';
 import 'pos_product_picker_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
@@ -96,6 +97,15 @@ class PosStockMenuSheet extends StatelessWidget {
 
           // KELOMPOK 1: BARANG MASUK & SUPPLIER
           _GroupLabel(label: '1. BARANG MASUK & SUPPLIER', muted: muted),
+          if (vm.canStoreMgmt)
+            _MenuRowCard(
+              icon: Icons.inventory_rounded,
+              color: const Color(0xFF0F766E),
+              title: 'Saldo Awal Stok Riil (Go-Live / Reset Trial)',
+              subtitle: 'Nolkan stok trial & isi stok fisik massal 1 layar tanpa log susut/kas',
+              badge: 'BARU',
+              onTap: () => open(() => PosOpeningStockSheet.show(context, vm: vm)),
+            ),
           _MenuRowCard(
             icon: Icons.local_shipping_rounded,
             color: const Color(0xFFD97706),

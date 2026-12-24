@@ -126,7 +126,7 @@ class _OfficeUpdateDialogState extends State<OfficeUpdateDialog> {
         await OfficeUpdateService.instance.openUnknownSourcesSettings();
         return;
       }
-      setState(() => _statusText = 'Membuka pemasang pembaruan...');
+      setState(() => _statusText = OfficeUpdateService.isDesktopPlatform ? 'Menjalankan installer desktop...' : 'Membuka pemasang pembaruan...');
       await OfficeUpdateService.instance.installApk(path);
       if (mounted) setState(() => _downloading = false);
     } catch (e) {
@@ -233,7 +233,7 @@ class _OfficeUpdateDialogState extends State<OfficeUpdateDialog> {
             OfficeGradientButton(
               label: 'Unduh & Perbarui Langsung',
               icon: Icons.download_rounded,
-              onTap: OfficeUpdateService.supportsNativeApkInstall
+              onTap: OfficeUpdateService.supportsInAppUpdate
                   ? _startDownloadAndInstall
                   : () => nfOpenExternalUrl(context, OfficeConfig.downloadPageUrl),
             ),

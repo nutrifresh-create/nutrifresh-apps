@@ -187,7 +187,7 @@ class _PosUpdateDialogState extends State<PosUpdateDialog>
   String _fmtMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 
   Future<void> _startUpdate() async {
-    if (!PosUpdateService.supportsNativeApkInstall) {
+    if (!PosUpdateService.supportsInAppUpdate) {
       await nfOpenExternalUrl(context, PosConfig.downloadPageUrl);
       return;
     }
@@ -277,14 +277,14 @@ class _PosUpdateDialogState extends State<PosUpdateDialog>
   Future<void> _triggerNativeInstall(String path) async {
     setState(() {
       _phase = _PosOtaPhase.readyToInstall;
-      _statusText = 'Membuka pemasang Android...';
+      _statusText = PosUpdateService.isDesktopPlatform ? 'Menjalankan installer desktop...' : 'Membuka pemasang Android...';
     });
     try {
       await PosUpdateService.instance.installApk(path);
       if (!mounted) return;
       setState(() {
         _statusText =
-            'Ketuk "Update" / "Pasang" pada popout Android untuk menyelesaikan.';
+            PosUpdateService.isDesktopPlatform ? 'Installer telah dibuka! Ikuti petunjuk singkat untuk menyelesaikan pembaruan.' : 'Ketuk "Update" / "Pasang" pada popout Android untuk menyelesaikan.';
       });
     } catch (e) {
       if (!mounted) return;

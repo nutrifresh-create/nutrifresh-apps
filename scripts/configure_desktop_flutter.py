@@ -321,13 +321,16 @@ def write_desktop_manifest(proj: Path, role: str, out_path: Path) -> int:
     first_line = commit_msg.splitlines()[0].strip() if commit_msg else ""
     notes = input_notes or first_line or f"v{ver_name} - {cfg['display_name']} Native Windows Installer."
     exe_name = f"{cfg['installer_name']}.exe"
+    dmg_name = f"{cfg['installer_name']}_MacBook.dmg"
     payload = {
         "appRole": role,
-        "platform": "windows",
+        "platform": "desktop",
         "versionCode": ver_code,
         "versionName": ver_name,
         "exeFileName": exe_name,
+        "dmgFileName": dmg_name,
         "downloadUrl": f"https://github.com/{repo}/releases/download/latest-desktop/{exe_name}",
+        "macDownloadUrl": f"https://github.com/{repo}/releases/download/latest-desktop/{dmg_name}",
         "notes": notes,
         "publishedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     }

@@ -31,6 +31,8 @@ class OfficeUpdateService {
   static final OfficeUpdateService instance = OfficeUpdateService._();
 
   static bool get supportsNativeApkInstall => false;
+  static bool get isDesktopPlatform => false;
+  static bool get supportsInAppUpdate => false;
 
   Future<OfficeUpdateInfo?> checkForUpdate({bool respectSnooze = true}) async => null;
   Future<void> markDismissed(int versionCode) async {}
