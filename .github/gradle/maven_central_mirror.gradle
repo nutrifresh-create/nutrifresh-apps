@@ -1,0 +1,76 @@
+// NutriFresh CI Gradle Init Script:
+// Menghindari error `plugins.gradle.org` / Maven Central 403/429 pada runner GitHub Actions
+// (termasuk included build Flutter `:gradle` untuk Kotlin 2.3.20 BOM & plugin-api)
+// dengan memprioritaskan mirror resmi Google Maven Central sebelum fallback ke Maven Central.
+
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def centralHost = 'repo.maven.apache.org'
+def mirrorName = 'GoogleMavenCentralMirror'
+def fallbackName = 'MavenCentralFallback'
+
+def rewriteCentralToMirror = { repos ->
+    repos.all { repo ->
+        if (repo instanceof MavenArtifactRepository && repo.name != fallbackName) {
+            def u = repo.url?.toString() ?: ''
+            if (u.contains(centralHost)) {
+                repo.setUrl(mirrorUrl)
+            }
+        }
+    }
+}
+
+def appendCentralFallbackIfMirrored = { repos ->
+    def hasMirror = repos.any { repo ->
+        repo instanceof MavenArtifactRepository &&
+            (repo.url?.toString() ?: '').startsWith(mirrorUrl)
+    }
+    if (hasMirror && repos.findByName(fallbackName) == null) {
+        repos.maven { repo ->
+            repo.name = fallbackName
+            repo.url = 'https://repo.maven.apache.org/maven2/'
+            try {
+                if (repo.metaClass.respondsTo(repo, 'setAllowInsecureContinueWhenDisabled', Boolean)) {
+                    repo.allowInsecureContinueWhenDisabled = true
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    rewriteCentralToMirror(settings.pluginManagement.repositories)
+    rewriteCentralToMirror(settings.buildscript.repositories)
+    try {
+        rewriteCentralToMirror(settings.dependencyResolutionManagement.repositories)
+    } catch (Throwable ignored) {}
+}
+
+gradle.settingsEvaluated { settings ->
+    def pmRepos = settings.pluginManagement.repositories
+    if (pmRepos.isEmpty()) {
+        // Included build Flutter (`:gradle`) tidak mendeklarasikan pluginManagement.repositories,
+        // sehingga Gradle default hanya mencari di plugins.gradle.org. Pasang Google Mirror duluan!
+        pmRepos.maven { repo ->
+            repo.name = mirrorName
+            repo.url = mirrorUrl
+        }
+        pmRepos.gradlePluginPortal()
+    }
+    appendCentralFallbackIfMirrored(pmRepos)
+    appendCentralFallbackIfMirrored(settings.buildscript.repositories)
+    try {
+        appendCentralFallbackIfMirrored(settings.dependencyResolutionManagement.repositories)
+    } catch (Throwable ignored) {}
+}
+
+gradle.beforeProject { proj ->
+    rewriteCentralToMirror(proj.buildscript.repositories)
+    rewriteCentralToMirror(proj.repositories)
+}
+
+gradle.afterProject { proj ->
+    appendCentralFallbackIfMirrored(proj.buildscript.repositories)
+    appendCentralFallbackIfMirrored(proj.repositories)
+}

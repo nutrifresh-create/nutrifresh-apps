@@ -186,6 +186,11 @@ jobs:
           python3 scripts/configure_android_signing.py .
           python3 scripts/configure_android_fcm.py .
         
+      - name: Configure Gradle Maven Central Mirror (anti 403/429 & Kotlin BOM error)
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp .github/gradle/maven_central_mirror.gradle "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/maven_central_mirror.gradle"
+
       - name: Build Android Preview APK
         working-directory: mobile/customer-flutter
         run: |
