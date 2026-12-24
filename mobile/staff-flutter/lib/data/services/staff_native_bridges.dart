@@ -366,7 +366,7 @@ class StaffPhotoWatermark {
       img.dispose();
       outImg.dispose();
       if (byteData != null) {
-        return StaffImageCompressor.compressToJpeg(
+        return await StaffImageCompressor.compressToJpeg(
           byteData.buffer.asUint8List(),
           maxDimension: 640,
           initialQuality: 76,

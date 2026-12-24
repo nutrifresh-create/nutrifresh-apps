@@ -310,7 +310,7 @@ class PosImageWatermark {
       final logo = await _loadLogo();
       if (logo == null) {
         src.dispose();
-        return compressProductPhoto(
+        return await compressProductPhoto(
           sourceBytes,
           maxDimension: maxDimension,
           maxBytes: maxBytes,
@@ -396,7 +396,7 @@ class PosImageWatermark {
       outImage.dispose();
 
       if (rgbaData == null) {
-        return compressProductPhoto(
+        return await compressProductPhoto(
           sourceBytes,
           maxDimension: maxDimension,
           maxBytes: maxBytes,
