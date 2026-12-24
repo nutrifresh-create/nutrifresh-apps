@@ -87,7 +87,7 @@ void main() {
       expect(calculateLineAmount(price: 40000, unit: 'Butir', qty: 3, bundleQty: 3, bundlePrice: 100000), 100000);
       expect(calculateLineAmount(price: 50000, unit: 'Butir', qty: 2, bundleQty: 2, bundlePrice: 100000), 100000);
 
-      final tierSku = PosProduct.fromMap({
+      final tierSku = PosProduct.fromRow({
         'id': 'NF-PARCEL-KERANJANG-200K',
         'name': 'Parcel Keranjang 200rb',
         'category': 'Parsel & Gift',
