@@ -1338,6 +1338,7 @@ class _ShopShellViewState extends State<ShopShellView>
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
+                        key: const ValueKey('home_search_field'),
                         controller: _searchCtrl,
                         focusNode: _searchFocus,
                         onChanged: (q) {
@@ -1395,6 +1396,7 @@ class _ShopShellViewState extends State<ShopShellView>
         children: [
           CustomScrollView(
             controller: _homeScrollCtrl,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
@@ -1796,17 +1798,27 @@ class _ShopShellViewState extends State<ShopShellView>
                     )
                   : null,
             ),
-            child: isPinned && !NfMotion.reducedMotion
-                ? ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: 14 * pinProgress,
-                        sigmaY: 14 * pinProgress,
-                      ),
-                      child: inner,
-                    ),
-                  )
-                : inner,
+            // Pertahankan `inner` di posisi tree yang TETAP (index 1 Stack) agar saat huruf pertama
+            // diketik (`isSearching`: false -> true) atau bar menempel (`isPinned` berubah),
+            // TextField TIDAK ter-unmount & keyboard tetap terbuka mulus!
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: (isPinned && !NfMotion.reducedMotion)
+                      ? ClipRect(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(
+                              sigmaX: 14 * pinProgress,
+                              sigmaY: 14 * pinProgress,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                inner,
+              ],
+            ),
           ),
         );
       },
