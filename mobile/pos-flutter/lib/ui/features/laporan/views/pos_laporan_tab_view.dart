@@ -42,6 +42,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
 
   // Sub-Tab 1 filters
   String _txSearch = '';
+  final _txSearchCtrl = TextEditingController();
   String _txQuickFilter = 'all'; // all | qris_unverified | piutang | durian
   String _buyerFilter = 'all'; // all | member | reseller | karyawan | reguler
   String _busyQrisTxId = '';
@@ -52,6 +53,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
   // Sub-Tab 4 filters
   String _sfFilter = 'moved'; // moved | minus | in | all
   String _sfSearch = '';
+  final _sfSearchCtrl = TextEditingController();
 
   // Server range state (akurat 100%, tidak terpotong cache 250 item)
   bool _loadingRange = false;
@@ -81,6 +83,13 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ensureServerRange();
     });
+  }
+
+  @override
+  void dispose() {
+    _txSearchCtrl.dispose();
+    _sfSearchCtrl.dispose();
+    super.dispose();
   }
 
   PosReportPeriod get _period => PosReportPeriod.fromKey(
@@ -379,6 +388,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
         ]);
       },
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 118),
         children: [
           // 1. Baris Periode + Status PIN Owner
@@ -681,6 +691,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
               allRows: stockFlowRows,
               filter: _sfFilter,
               search: _sfSearch,
+              searchController: _sfSearchCtrl,
               onFilterChanged: (v) => setState(() => _sfFilter = v),
               onSearchChanged: (v) => setState(() => _sfSearch = v),
               loadingServerLogs: _loadingServerLogs,
@@ -955,10 +966,21 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
             Expanded(
               flex: 3,
               child: TextField(
+                controller: _txSearchCtrl,
                 onChanged: (v) => setState(() => _txSearch = v),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Cari nota, pembeli, kasir, buah...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  suffixIcon: _txSearch.isNotEmpty
+                      ? IconButton(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () {
+                            _txSearchCtrl.clear();
+                            setState(() => _txSearch = '');
+                          },
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                        )
+                      : null,
                   isDense: true,
                 ),
               ),

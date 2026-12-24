@@ -35,7 +35,7 @@ class PosStokTabView extends StatefulWidget {
 class _PosStokTabViewState extends State<PosStokTabView> {
   // Filter Status persis Web POS + filter operasional cepat:
   // 'SEMUA' | 'AKTIF' | 'KRITIS' | 'MINUS' | 'MINTA' | 'NONAKTIF'
-  String _statusFilter = 'SEMUA';
+  String _statusFilter = 'AKTIF';
   // Filter Kategori persis Web POS: 'SEMUA' atau nama kategori
   String _categoryFilter = 'SEMUA';
   String _q = '';
@@ -1353,6 +1353,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
     return NfFruitPullRefresh(
       onRefresh: () => vm.refreshAllData(),
       child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
@@ -1647,10 +1648,10 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               const SizedBox(width: 6),
               PosStatusBadge(label: '${shown.length}', color: accent, compact: true),
               const Spacer(),
-              if (_statusFilter != 'SEMUA' || _categoryFilter != 'SEMUA')
+              if (_statusFilter != 'AKTIF' || _categoryFilter != 'SEMUA')
                 InkWell(
                   onTap: () => setState(() {
-                    _statusFilter = 'SEMUA';
+                    _statusFilter = 'AKTIF';
                     _categoryFilter = 'SEMUA';
                   }),
                   borderRadius: BorderRadius.circular(99),

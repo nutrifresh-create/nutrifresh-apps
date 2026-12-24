@@ -383,6 +383,7 @@ class _KasirTabViewState extends State<KasirTabView> {
     return NfFruitPullRefresh(
       onRefresh: () => vm.refreshAllData(),
       child: CustomScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
         slivers: [
           SliverPadding(
@@ -755,16 +756,13 @@ class _KasirTabViewState extends State<KasirTabView> {
                     final inCartCount = vm.cart
                         .where((c) => c.productId == p.id)
                         .length;
-                    return NfStaggeredEntrance(
-                      index: i.clamp(0, 8),
-                      child: _buildProductGridCard(
-                        ctx,
-                        p,
-                        rank: rank,
-                        inCartCount: inCartCount,
-                        isDark: isDark,
-                        muted: muted,
-                      ),
+                    return _buildProductGridCard(
+                      ctx,
+                      p,
+                      rank: rank,
+                      inCartCount: inCartCount,
+                      isDark: isDark,
+                      muted: muted,
                     );
                   },
                   childCount: products.length,
@@ -785,15 +783,12 @@ class _KasirTabViewState extends State<KasirTabView> {
                 itemBuilder: (ctx, i) {
                   final p = products[i];
                   final rank = vm.searchQuery.isEmpty ? top15[p.id] : null;
-                  return NfStaggeredEntrance(
-                    index: i.clamp(0, 8),
-                    child: _buildProductListTile(
-                      ctx,
-                      p,
-                      rank: rank,
-                      isDark: isDark,
-                      muted: muted,
-                    ),
+                  return _buildProductListTile(
+                    ctx,
+                    p,
+                    rank: rank,
+                    isDark: isDark,
+                    muted: muted,
                   );
                 },
               ),
@@ -948,6 +943,8 @@ class _KasirTabViewState extends State<KasirTabView> {
     final accent = p.isDurian ? const Color(0xFFD97706) : widget.accentColor;
     final isMinus = p.stock < 0;
     final price = widget.vm.defaultPriceForCurrentBuyer(p);
+    final parcelVariants = widget.vm.parcelTierVariantsFor(p);
+    final hasParcelTiers = parcelVariants.isNotEmpty;
 
     return NfPressScale(
       scale: 0.96,
@@ -1036,6 +1033,26 @@ class _KasirTabViewState extends State<KasirTabView> {
                         ),
                       ),
                     )
+                  else if (hasParcelTiers)
+                    Positioned(
+                      right: 8,
+                      top: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF7C3AED),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${parcelVariants.length} Harga',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    )
                   else if (p.isManualPrice)
                     Positioned(
                       right: 8,
@@ -1107,11 +1124,13 @@ class _KasirTabViewState extends State<KasirTabView> {
                     children: [
                       Expanded(
                         child: Text(
-                          p.isDurian
-                              ? 'Harga Manual'
-                              : (p.isDynamicPrice
-                                  ? 'Mulai ${formatShortRupiah(price)}'
-                                  : '${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)}'),
+                          hasParcelTiers
+                              ? 'Mulai ${formatShortRupiah(parcelVariants.first.price)}'
+                              : (p.isDurian && price <= 0)
+                                  ? 'Harga Manual'
+                                  : (p.isDynamicPrice && !p.isDurian)
+                                      ? 'Mulai ${formatShortRupiah(price)}'
+                                      : '${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -1155,6 +1174,8 @@ class _KasirTabViewState extends State<KasirTabView> {
     final accent = p.isDurian ? const Color(0xFFD97706) : widget.accentColor;
     final price = widget.vm.defaultPriceForCurrentBuyer(p);
     final isMinus = p.stock < 0;
+    final parcelVariants = widget.vm.parcelTierVariantsFor(p);
+    final hasParcelTiers = parcelVariants.isNotEmpty;
 
     return NfPressScale(
       scale: 0.98,
@@ -1202,9 +1223,11 @@ class _KasirTabViewState extends State<KasirTabView> {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    p.isDurian
-                        ? 'Harga Manual (Berat / Butir) • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}'
-                        : '${p.isDynamicPrice ? 'Mulai ' : ''}${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)} • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}',
+                    hasParcelTiers
+                        ? 'Mulai ${formatRupiah(parcelVariants.first.price)} (${parcelVariants.length} Harga) • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}'
+                        : (p.isDurian && price <= 0)
+                            ? 'Harga Manual (Berat / Butir) • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}'
+                            : '${(p.isDynamicPrice && !p.isDurian) ? 'Mulai ' : ''}${formatRupiah(price)}/${formatPriceUnitLabel(p.unit)} • ${isMinus ? 'Minus ${formatQtyUnit(p.stock, p.unit)}' : formatQtyUnit(p.stock, p.unit)}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,

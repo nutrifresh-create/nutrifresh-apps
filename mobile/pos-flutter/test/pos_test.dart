@@ -1466,4 +1466,72 @@ Alamat: Jl. Rinjani 12
       expect(PosUpdateService.resolveDesktopDownloadUrl(mExplicit, isMac: true), 'https://example.com/custom.dmg');
     });
   });
+
+  group('v2.8.8 — Parcel Tier Folding on Search & Version', () {
+    test('keeps 14 parcel tier SKUs folded on text search ("par") and reveals on price/barcode', () {
+      SharedPreferences.setMockInitialValues({});
+      final vm = PosViewModel();
+      vm.products = [
+        PosProduct.fromRow({
+          'id': 'NF-PARCEL-PIRINGAN',
+          'name': 'Parcel Piringan',
+          'category': 'Parsel & Gift',
+          'unit': 'Pcs',
+          'price': 50000,
+          'barcode': '40002',
+          'data': {'parcelTierVariant': false, 'parcelParentKey': 'Parcel Piringan'},
+        }),
+        PosProduct.fromRow({
+          'id': 'NF-PARCEL-PIRINGAN-50K',
+          'name': 'Parcel Piringan 50rb',
+          'category': 'Parsel & Gift',
+          'unit': 'Pcs',
+          'price': 50000,
+          'barcode': '40101',
+          'data': {'parcelTierVariant': true, 'parcelParentKey': 'Parcel Piringan'},
+        }),
+        PosProduct.fromRow({
+          'id': 'NF-PARCEL-KERANJANG',
+          'name': 'Parcel Keranjang',
+          'category': 'Parsel & Gift',
+          'unit': 'Pcs',
+          'price': 120000,
+          'barcode': '40001',
+          'data': {'parcelTierVariant': false, 'parcelParentKey': 'Parcel Keranjang'},
+        }),
+        PosProduct.fromRow({
+          'id': 'NF-PARCEL-KERANJANG-200K',
+          'name': 'Parcel Keranjang 200rb',
+          'category': 'Parsel & Gift',
+          'unit': 'Pcs',
+          'price': 200000,
+          'barcode': '40203',
+          'data': {'parcelTierVariant': true, 'parcelParentKey': 'Parcel Keranjang'},
+        }),
+      ];
+
+      // Empty query -> only 2 parent cards
+      vm.searchQuery = '';
+      expect(vm.filteredCatalogProducts.map((e) => e.id).toSet(),
+          {'NF-PARCEL-PIRINGAN', 'NF-PARCEL-KERANJANG'});
+
+      // Text search "par" -> still only 2 parent cards (no duplicate Piringan 50rb!)
+      vm.searchQuery = 'par';
+      expect(vm.filteredCatalogProducts.map((e) => e.id).toSet(),
+          {'NF-PARCEL-PIRINGAN', 'NF-PARCEL-KERANJANG'});
+
+      // Specific price search "200" -> reveals Parcel Keranjang 200rb
+      vm.searchQuery = '200';
+      expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
+          ['NF-PARCEL-KERANJANG-200K']);
+
+      // Exact variant barcode "40101" -> reveals Parcel Piringan 50rb
+      vm.searchQuery = '40101';
+      expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
+          ['NF-PARCEL-PIRINGAN-50K']);
+
+      expect(PosConfig.appVersion, '2.8.8');
+      expect(PosConfig.buildNumber, 20000029);
+    });
+  });
 }

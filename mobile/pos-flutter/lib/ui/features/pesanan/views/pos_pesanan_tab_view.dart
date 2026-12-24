@@ -45,7 +45,14 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
   String _onlineFilter = 'AKTIF'; // AKTIF | TIMBANG | BAYAR | ANTAR | SELESAI | BATAL
   String _poFilter = 'AKTIF'; // AKTIF | SELESAI | BATAL
   String _q = '';
+  final _searchCtrl = TextEditingController();
   final _picker = ImagePicker();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _takeOrderPhoto(PosOnlineOrder ord, {bool isParcel = false}) async {
     final src = await showModalBottomSheet<ImageSource>(
@@ -370,10 +377,21 @@ class _PosPesananTabViewState extends State<PosPesananTabView> {
             ),
             const SizedBox(height: 10),
             TextField(
+              controller: _searchCtrl,
               onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Cari kode order, nama pelanggan, atau HP...',
-                prefixIcon: Icon(Icons.search_rounded, size: 20),
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _q.isNotEmpty
+                    ? IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          _searchCtrl.clear();
+                          setState(() => _q = '');
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                      )
+                    : null,
                 isDense: true,
               ),
             ),

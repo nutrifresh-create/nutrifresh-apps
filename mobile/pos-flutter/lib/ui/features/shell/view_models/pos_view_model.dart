@@ -168,10 +168,17 @@ class PosViewModel extends ChangeNotifier {
           x.parcelParentKey,
     };
 
+    // Hanya tampilkan langsung SKU varian harga parsel (mis. 50rb, 200rb) bila kasir mengetik angka harga atau barcode spesifik.
+    // Saat kosong atau mengetik teks umum ("par", "parcel", "piring", "keranjang", "box"), tetap lipat rapi di balik 3 kartu induk!
+    final isSpecificTierQuery = q.isNotEmpty &&
+        (RegExp(r'\d').hasMatch(q) ||
+            products.any(
+              (x) => x.active && x.isParcelTierVariant && x.barcode.toLowerCase() == q,
+            ));
+
     final list = products.where((p) {
       if (!p.active || p.isHiddenInternal) return false;
-      // Sembunyikan 14 SKU varian harga parsel di grid utama Kasir bila kartu induknya ada (ketuk induk -> pilih harga!)
-      if (q.isEmpty &&
+      if (!isSpecificTierQuery &&
           p.isParcelTierVariant &&
           p.parcelParentKey.isNotEmpty &&
           parentKeysPresent.contains(p.parcelParentKey)) {

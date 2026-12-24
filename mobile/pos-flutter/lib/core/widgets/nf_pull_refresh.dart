@@ -30,12 +30,14 @@ class _NfFruitPullRefreshState extends State<NfFruitPullRefresh> {
   double _pull = 0.0;
   bool _refreshing = false;
   bool _isDragging = false;
+  bool _startedAtTop = false;
   bool _armed = false;
   static const double _trigger = 70.0;
 
   Future<void> _startRefresh() async {
     if (_refreshing) return;
     _isDragging = false;
+    _startedAtTop = false;
     _armed = false;
     NfMotion.light();
     setState(() {
@@ -73,6 +75,7 @@ class _NfFruitPullRefreshState extends State<NfFruitPullRefresh> {
   void _finishDrag() {
     if (!_isDragging && _pull <= 0) return;
     _isDragging = false;
+    _startedAtTop = false;
     if (_armed || _pull >= _trigger) {
       _startRefresh();
     } else if (_pull > 0) {
@@ -89,20 +92,27 @@ class _NfFruitPullRefreshState extends State<NfFruitPullRefresh> {
     if (n is ScrollStartNotification) {
       if (n.dragDetails != null) {
         _isDragging = true;
+        // Hanya izinkan tarik-refresh jika geseran jari dimulai saat posisi sudah di paling atas
+        // agar scroll cepat kembali ke atas (bounce/overscroll) tidak pernah memicu reload sendiri!
+        _startedAtTop = n.metrics.pixels <= 1.0;
         _armed = false;
       }
     } else if (n is OverscrollNotification && n.overscroll < 0) {
-      if (n.dragDetails != null || _isDragging) {
-        _isDragging = true;
+      if (_isDragging && _startedAtTop) {
         _updatePullDuringDrag(_pull + (-n.overscroll * 0.65));
       }
     } else if (n is ScrollUpdateNotification) {
       if (n.dragDetails != null) {
-        _isDragging = true;
-        if (n.metrics.pixels < 0) {
-          _updatePullDuringDrag(-n.metrics.pixels * 0.92);
-        } else if (_pull > 0) {
-          _updatePullDuringDrag(0.0);
+        if (!_isDragging) {
+          _isDragging = true;
+          _startedAtTop = n.metrics.pixels <= 1.0;
+        }
+        if (_startedAtTop) {
+          if (n.metrics.pixels < 0) {
+            _updatePullDuringDrag(-n.metrics.pixels * 0.92);
+          } else if (_pull > 0) {
+            _updatePullDuringDrag(0.0);
+          }
         }
       } else if (_isDragging) {
         // Pengguna baru saja melepas jari pada BouncingScrollPhysics (sebelum spring-back mengembalikan pixels ke 0).

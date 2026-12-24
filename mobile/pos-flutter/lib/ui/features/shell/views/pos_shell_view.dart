@@ -177,6 +177,8 @@ class _PosShellViewState extends State<PosShellView>
           return LayoutBuilder(
             builder: (context, constraints) {
               final isTablet = constraints.maxWidth >= 900;
+              // Ambil viewInsets DI ATAS Scaffold (karena Scaffold mengonsumsi inset saat keyboard naik)
+              final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
               return Scaffold(
                 backgroundColor: bgCanvas,
                 body: AnimatedContainer(
@@ -216,7 +218,7 @@ class _PosShellViewState extends State<PosShellView>
                                       ),
                                     ),
                                   ),
-                                  if (!isTablet)
+                                  if (!isTablet && !keyboardOpen)
                                     Positioned(
                                       left: 0,
                                       right: 0,

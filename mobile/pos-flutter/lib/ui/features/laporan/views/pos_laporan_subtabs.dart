@@ -835,6 +835,7 @@ class PosLaporanSubTabs {
     required List<PosStockFlowRow> allRows,
     required String filter,
     required String search,
+    TextEditingController? searchController,
     required ValueChanged<String> onFilterChanged,
     required ValueChanged<String> onSearchChanged,
     required bool loadingServerLogs,
@@ -899,10 +900,21 @@ class PosLaporanSubTabs {
         ),
         const SizedBox(height: 10),
         TextField(
+          controller: searchController,
           onChanged: onSearchChanged,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Cari nama buah atau kategori...',
-            prefixIcon: Icon(Icons.search_rounded, size: 19),
+            prefixIcon: const Icon(Icons.search_rounded, size: 19),
+            suffixIcon: search.isNotEmpty
+                ? IconButton(
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      searchController?.clear();
+                      onSearchChanged('');
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                  )
+                : null,
             isDense: true,
           ),
         ),
