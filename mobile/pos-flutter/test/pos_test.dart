@@ -87,7 +87,7 @@ void main() {
       expect(calculateLineAmount(price: 40000, unit: 'Butir', qty: 3, bundleQty: 3, bundlePrice: 100000), 100000);
       expect(calculateLineAmount(price: 50000, unit: 'Butir', qty: 2, bundleQty: 2, bundlePrice: 100000), 100000);
 
-      final tierSku = PosProduct.fromMap({
+      final tierSku = PosProduct.fromRow({
         'id': 'NF-PARCEL-KERANJANG-200K',
         'name': 'Parcel Keranjang 200rb',
         'category': 'Parsel & Gift',
@@ -98,6 +98,39 @@ void main() {
       expect(tierSku.isParcel, isTrue);
       expect(tierSku.isParcelTierVariant, isTrue);
       expect(tierSku.parcelParentKey, 'Parcel Keranjang');
+
+      // Resolver URL foto katalog & visibilitas Thinwall vs Set Keranjang Parsel
+      expect(
+        resolvePosMediaUrl('assets/catalog/apel-candy.jpg'),
+        'https://nutrifresh.my.id/assets/catalog/apel-candy.jpg',
+      );
+      expect(
+        resolvePosMediaUrl('https://nutrifresh.my.id/assets/catalog/manggis.jpg?v=167'),
+        'https://nutrifresh.my.id/assets/catalog/manggis.jpg?v=167',
+      );
+      final thinwall = PosProduct.fromRow({
+        'id': 'BHN-THINWALL-3K',
+        'name': 'Thinwall 3rb',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Pcs',
+        'price': 3000,
+        'cost': 2000,
+        'img_url': 'assets/catalog/buah-potong-10k.jpg',
+      });
+      expect(thinwall.isSupply, isTrue);
+      expect(thinwall.isHiddenInternal, isFalse);
+      expect(thinwall.imgUrl, 'https://nutrifresh.my.id/assets/catalog/buah-potong-10k.jpg');
+
+      final parcelSet = PosProduct.fromRow({
+        'id': 'BHN-PARCEL-SET-25K',
+        'name': 'Keranjang + Bunga & Wrap 25rb',
+        'category': '📦 Bahan & Perlengkapan',
+        'unit': 'Pcs',
+        'price': 0,
+        'cost': 25000,
+      });
+      expect(parcelSet.isSupply, isTrue);
+      expect(parcelSet.isHiddenInternal, isTrue);
     });
 
     test('isolates Durian portion inside mixed-fruit receipts', () {

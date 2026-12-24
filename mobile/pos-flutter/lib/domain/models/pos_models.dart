@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../core/config/pos_config.dart';
 import '../../core/utils/qris_engine.dart';
 import '../../core/utils/terbilang.dart';
 
@@ -25,6 +26,25 @@ String asStr(dynamic v, [String fallback = '']) {
   if (v == null) return fallback;
   final s = '$v'.trim();
   return s.isEmpty ? fallback : s;
+}
+
+/// Pastikan path relatif foto katalog (`assets/catalog/...` atau `/assets/...`) selalu menjadi URL penuh
+/// agar tampil sempurna di Android APK, Windows PC (.exe), MacBook (.dmg), dan Flutter Web (`/pos/`).
+String resolvePosMediaUrl(String raw) {
+  final clean = raw.trim();
+  if (clean.isEmpty) return '';
+  if (clean.startsWith('http://') ||
+      clean.startsWith('https://') ||
+      clean.startsWith('data:image/')) {
+    return clean;
+  }
+  if (clean.startsWith('/')) {
+    return '${PosConfig.webOrigin}$clean';
+  }
+  if (clean.startsWith('assets/') || clean.startsWith('images/')) {
+    return '${PosConfig.webOrigin}/$clean';
+  }
+  return clean;
 }
 
 bool asBool(dynamic v, [bool fallback = false]) {
@@ -435,7 +455,7 @@ class PosProduct {
       return list;
     }
 
-    final img = asStr(m['img_url'], asStr(m['imgUrl'], asStr(m['img'])));
+    final img = resolvePosMediaUrl(asStr(m['img_url'], asStr(m['imgUrl'], asStr(m['img']))));
     return PosProduct(
       id: asStr(m['id']),
       name: asStr(m['name'], 'Produk'),
@@ -649,7 +669,7 @@ class PosCartItem {
       normalPrice: asDouble(m['normalPrice'], asDouble(m['price'])),
       cost: asDouble(m['cost']),
       qty: asDouble(m['qty'], 1),
-      imgUrl: asStr(m['imgUrl']),
+      imgUrl: resolvePosMediaUrl(asStr(m['imgUrl'])),
       isCustomPrice: asBool(m['isCustomPrice']),
       isDynamicPrice: asBool(m['isDynamicPrice']),
       bundleQty: asInt(m['bundleQty']),
@@ -1278,7 +1298,7 @@ class PosStoreSettings {
       qrisActiveBank: asStr(m['qrisActiveBank'], 'mandiri').toLowerCase() == 'bri' ? 'bri' : 'mandiri',
       qrisMandiriPayload: asStr(m['qrisMandiriPayload'], QrisEngine.defaultMandiriPayload),
       qrisBriPayload: asStr(m['qrisBriPayload'], QrisEngine.defaultBriPayload),
-      qrisStaticImg: asStr(m['qrisImg'], asStr(m['qrisStaticImg'])),
+      qrisStaticImg: resolvePosMediaUrl(asStr(m['qrisImg'], asStr(m['qrisStaticImg']))),
       transferActiveBank: asStr(m['transferActiveBank'], 'bri').toLowerCase() == 'mandiri' ? 'mandiri' : 'bri',
       bankTransferInfo: asStr(m['bankTransferInfo']),
       defaultDeliveryChannel: asStr(m['defaultDeliveryChannel'], 'ojol') == 'staff' ? 'staff' : 'ojol',

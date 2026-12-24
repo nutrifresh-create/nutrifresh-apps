@@ -869,19 +869,22 @@ class _KasirTabViewState extends State<KasirTabView> {
               ],
             ),
             const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final v in variants)
-                  NfPressScale(
-                    scale: 0.96,
-                    onTap: () {
-                      NfMotion.tap();
-                      Navigator.of(ctx).pop(v);
-                    },
-                    child: Container(
-                      width: (MediaQuery.sizeOf(ctx).width - 52) / 2,
+            LayoutBuilder(
+              builder: (bCtx, box) {
+                final cardW = ((box.maxWidth - 8) / 2).clamp(130.0, 290.0);
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final v in variants)
+                      NfPressScale(
+                        scale: 0.96,
+                        onTap: () {
+                          NfMotion.tap();
+                          Navigator.of(ctx).pop(v);
+                        },
+                        child: Container(
+                          width: cardW,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 11,
@@ -921,7 +924,9 @@ class _KasirTabViewState extends State<KasirTabView> {
                       ),
                     ),
                   ),
-              ],
+                  ],
+                );
+              },
             ),
           ],
         ),

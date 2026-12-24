@@ -28,7 +28,7 @@ Widget _buildBannerSmartImage(
   Alignment alignment = Alignment.center,
   Widget? errorWidget,
 }) {
-  final s = src.trim();
+  final s = resolvePosMediaUrl(src);
   if (s.startsWith('data:image/')) {
     final comma = s.indexOf(',');
     if (comma > 0 && comma < s.length - 1) {

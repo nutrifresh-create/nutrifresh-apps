@@ -101,7 +101,7 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
 
   List<PosProduct> get _filteredMaterials {
     return widget.vm.products.where((p) {
-      if (!p.active || p.id == _target?.id || p.isHiddenInternal) return false;
+      if (!p.active || p.id == _target?.id) return false;
       if (_mode == 0 && p.isParcel) return false;
       if (_ingCategoryFilter == 'FRUIT') {
         return !p.isSupply && !p.isMadeToOrderJuice && !p.isParcel;
