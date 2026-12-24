@@ -803,6 +803,135 @@ class _KasirTabViewState extends State<KasirTabView> {
     );
   }
 
+  Future<void> _onTapCatalogProduct(BuildContext context, PosProduct p) async {
+    final variants = widget.vm.parcelTierVariantsFor(p);
+    if (variants.isEmpty) {
+      await PosItemInputModal.show(context, vm: widget.vm, product: p);
+      return;
+    }
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    final picked = await NfMotion.showSmoothSheet<PosProduct>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          12,
+          18,
+          MediaQuery.viewInsetsOf(ctx).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const PosSquircleIcon(
+                  icon: Icons.card_giftcard_rounded,
+                  color: Color(0xFF7C3AED),
+                  size: 40,
+                  iconSize: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pilih Harga ${p.name}',
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        'Ketuk kelas harga — langsung masuk nota atau terpotong dari stok rakitan',
+                        style: TextStyle(fontSize: 11.2, color: muted),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in variants)
+                  NfPressScale(
+                    scale: 0.96,
+                    onTap: () {
+                      NfMotion.tap();
+                      Navigator.of(ctx).pop(v);
+                    },
+                    child: Container(
+                      width: (MediaQuery.sizeOf(ctx).width - 52) / 2,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 11,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark ? NfColors.elevatedDark : const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: v.stock > 0
+                              ? const Color(0xFF15803D).withValues(alpha: 0.45)
+                              : const Color(0xFF7C3AED).withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            formatRupiah(v.price),
+                            style: const TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF7C3AED),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            v.stock > 0
+                                ? 'Ready ${v.stock.round()} ${v.unit}'
+                                : 'Stok 0 • Jual Langsung',
+                            style: TextStyle(
+                              fontSize: 10.6,
+                              fontWeight: FontWeight.w800,
+                              color: v.stock > 0 ? const Color(0xFF15803D) : muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && context.mounted) {
+      await PosItemInputModal.show(context, vm: widget.vm, product: picked);
+    }
+  }
+
   Widget _buildProductGridCard(
     BuildContext context,
     PosProduct p, {
@@ -817,7 +946,7 @@ class _KasirTabViewState extends State<KasirTabView> {
 
     return NfPressScale(
       scale: 0.96,
-      onTap: () => PosItemInputModal.show(context, vm: widget.vm, product: p),
+      onTap: () => _onTapCatalogProduct(context, p),
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? NfColors.cardDark : Colors.white,
@@ -1024,7 +1153,7 @@ class _KasirTabViewState extends State<KasirTabView> {
 
     return NfPressScale(
       scale: 0.98,
-      onTap: () => PosItemInputModal.show(context, vm: widget.vm, product: p),
+      onTap: () => _onTapCatalogProduct(context, p),
       child: PosCard(
         padding: const EdgeInsets.all(10),
         radius: 18,

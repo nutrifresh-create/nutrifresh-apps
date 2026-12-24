@@ -125,12 +125,13 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     );
 
     if (p.isDurian) {
-      // Untuk Durian baru: kosongkan harga agar kasir langsung ketik harga manual tanpa hapus angka lama.
-      // Saat edit item keranjang: isi ulang harga manual yang sudah disimpan.
+      // Bila produk Durian punya harga patokan resmi (Musangking 190k, Bawor 100k, Duri Hitam 220k, Lokal 25k..50k),
+      // langsung isi otomatis agar kasir tinggal masukkan berat/jumlah (tetap bebas diubah manual / Total Deal!).
+      final initDurPrice = (ex != null && ex.price > 0 && ex.customNominal <= 0)
+          ? ex.price
+          : (p.price > 0 ? p.price : 0.0);
       _priceCtrl = TextEditingController(
-        text: (ex != null && ex.price > 0 && ex.customNominal <= 0)
-            ? formatIntThousands(ex.price.round())
-            : '',
+        text: initDurPrice > 0 ? formatIntThousands(initDurPrice.round()) : '',
       );
       _lumpSumCtrl = TextEditingController(
         text: (ex != null && ex.customNominal > 0)
@@ -247,8 +248,10 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
     }
     final unitPrice = _effectiveUnitPrice;
     if (unitPrice <= 0) return 0;
-    final isCustom = _isDurian ||
-        (_allowCustomPrice && (unitPrice - widget.product.price).abs() > 0.5);
+    final isPriceOverridden =
+        widget.product.price <= 0 || (unitPrice - widget.product.price).abs() > 0.5 || !_isSameUnitFamily;
+    final isCustom = (_isDurian && isPriceOverridden) ||
+        (_allowCustomPrice && isPriceOverridden);
     return calculateLineAmount(
       price: unitPrice,
       unit: _activeUnit,
@@ -316,8 +319,10 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
 
     var finalPrice = _effectiveUnitPrice;
     var customNom = 0;
-    var isCustom = _isDurian ||
-        (_allowCustomPrice && (finalPrice - p.price).abs() > 0.5);
+    final isPriceOverridden =
+        p.price <= 0 || (finalPrice - p.price).abs() > 0.5 || !_isSameUnitFamily;
+    var isCustom = (_isDurian && isPriceOverridden) ||
+        (_allowCustomPrice && isPriceOverridden);
 
     if (_dealTotal > 0) {
       customNom = roundToThousand(_dealTotal);
@@ -757,6 +762,16 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
+                              if (_isSameUnitFamily && p.hasBundlePromo) ...[
+                                const SizedBox(height: 8),
+                                PosStatusBadge(
+                                  label:
+                                      'Promo Paket Otomatis: ${p.bundleQty} ${formatPriceUnitLabel(_activeUnit)} = ${formatRupiah(p.bundlePrice)}',
+                                  icon: Icons.local_offer_rounded,
+                                  color: const Color(0xFF15803D),
+                                  compact: true,
+                                ),
+                              ],
                               if (_isSameUnitFamily && p.price > 0) ...[
                                 const SizedBox(height: 8),
                                 PosPillChip(

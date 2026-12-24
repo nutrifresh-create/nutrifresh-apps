@@ -1,7 +1,7 @@
 name: nutrifresh_customer
 description: NutriFresh Customer native app (Android & iOS) powered by Flutter Impeller & Supabase.
 publish_to: "none"
-version: 2.6.8+20000009
+version: 2.6.9+20000010
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

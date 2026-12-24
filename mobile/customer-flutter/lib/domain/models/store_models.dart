@@ -176,6 +176,7 @@ class ParcelTypeConfig {
     required this.minBudget,
     required this.defaultBudget,
     required this.presets,
+    this.fixedTierOnly = false,
   });
 
   final String typeKey;
@@ -184,27 +185,41 @@ class ParcelTypeConfig {
   final int defaultBudget;
   final List<int> presets;
 
+  /// Bila `true`, pelanggan memilih harga dari tombol kelas harga resmi saja (tanpa ketik bebas).
+  final bool fixedTierOnly;
+
+  int snapBudget(int raw) {
+    if (fixedTierOnly && presets.isNotEmpty) {
+      if (presets.contains(raw)) return raw;
+      return defaultBudget;
+    }
+    return raw >= minBudget ? raw : defaultBudget;
+  }
+
   static const List<ParcelTypeConfig> all = [
     ParcelTypeConfig(
       typeKey: 'Parcel Keranjang',
       label: 'Keranjang',
-      minBudget: 100000,
-      defaultBudget: 100000,
-      presets: [100000, 150000, 200000, 250000, 300000, 500000],
+      minBudget: 120000,
+      defaultBudget: 120000,
+      presets: [120000, 150000, 200000, 250000, 300000, 350000, 400000],
+      fixedTierOnly: true,
     ),
     ParcelTypeConfig(
       typeKey: 'Parcel Piringan',
       label: 'Piringan',
       minBudget: 50000,
-      defaultBudget: 75000,
-      presets: [50000, 75000, 100000, 150000, 200000, 250000],
+      defaultBudget: 50000,
+      presets: [50000, 75000, 100000],
+      fixedTierOnly: true,
     ),
     ParcelTypeConfig(
       typeKey: 'Parcel Box',
       label: 'Box',
-      minBudget: 100000,
-      defaultBudget: 150000,
-      presets: [100000, 150000, 200000, 250000, 300000],
+      minBudget: 120000,
+      defaultBudget: 120000,
+      presets: [120000, 150000, 200000, 250000],
+      fixedTierOnly: true,
     ),
     ParcelTypeConfig(
       typeKey: 'Buket Buah',
@@ -230,9 +245,15 @@ class ParcelTypeConfig {
   ];
 
   static ParcelTypeConfig forKey(String key) {
+    final clean = key.trim().toLowerCase();
     for (final c in all) {
-      if (c.typeKey == key) return c;
+      if (c.typeKey.toLowerCase() == clean) return c;
     }
+    if (clean.contains('piringan') || clean.contains('piring')) return all[1];
+    if (clean.contains('box') || clean.contains('kotak')) return all[2];
+    if (clean.contains('keranjang')) return all[0];
+    if (clean.contains('buket')) return all[3];
+    if (clean.contains('acara')) return all[4];
     return all.first;
   }
 }

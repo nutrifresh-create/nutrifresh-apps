@@ -71,14 +71,31 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
 
   List<PosProduct> get _targets {
     final ql = _menuSearch.trim().toLowerCase();
+    final tierParents = <String>{
+      for (final x in widget.vm.products)
+        if (x.active && x.isParcelTierVariant && x.parcelParentKey.isNotEmpty)
+          x.parcelParentKey,
+    };
     final list = widget.vm.products.where((p) {
       if (!p.active) return false;
       if (_mode == 0 && !p.isMadeToOrderJuice) return false;
       if (_mode != 0 && !p.isParcel) return false;
+      // Di Rakit/Bongkar Parsel, pilih langsung SKU kelas harga (mis. Parcel Keranjang 200rb), bukan kartu induk generik!
+      if (_mode != 0 &&
+          !p.isParcelTierVariant &&
+          p.parcelParentKey.isNotEmpty &&
+          tierParents.contains(p.parcelParentKey)) {
+        return false;
+      }
       if (ql.isNotEmpty && !p.name.toLowerCase().contains(ql)) return false;
       return true;
     }).toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      ..sort((a, b) {
+        final pc = a.parcelParentKey.compareTo(b.parcelParentKey);
+        if (pc != 0) return pc;
+        if (a.price != b.price) return a.price.compareTo(b.price);
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
     return list;
   }
 
@@ -105,11 +122,7 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
   }
 
   void _initForMode({PosProduct? preferred}) {
-    final all = widget.vm.products.where((p) {
-      if (!p.active) return false;
-      return _mode == 0 ? p.isMadeToOrderJuice : p.isParcel;
-    }).toList()
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final all = _targets;
 
     PosProduct? t;
     if (preferred != null) {

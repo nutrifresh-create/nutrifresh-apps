@@ -96,7 +96,7 @@ class ProductDetailPage extends StatefulWidget {
   final double averageRating;
   final int cartCount;
   final VoidCallback? onOpenCart;
-  final VoidCallback? onOpenParcel;
+  final ValueChanged<int?>? onOpenParcel;
   final ValueChanged<CatalogProduct>? onOpenWa;
   final ValueChanged<CatalogProduct>? onSelectRelated;
   final ValueChanged<CartItem> onSaveToCart;
@@ -131,13 +131,28 @@ class ProductDetailPage extends StatefulWidget {
 class _ProductDetailPageState extends State<ProductDetailPage> {
   late double _qty;
   late String _weightPref;
+  int? _selectedParcelBudget;
   late final TextEditingController _qtyCtrl;
   late final TextEditingController _noteCtrl;
+
+  ParcelTypeConfig? get _parcelConfig {
+    final p = widget.product;
+    if (!p.isPreOrderParcel) return null;
+    final low = p.cleanName.toLowerCase();
+    if (low.contains('piring') || low.contains('keranjang') || low.contains('box')) {
+      return ParcelTypeConfig.forKey(p.cleanName);
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
     _qty = _clampQty(widget.existingItem?.qty ?? widget.product.defaultOrderQty);
+    final pCfg = _parcelConfig;
+    if (pCfg != null) {
+      _selectedParcelBudget = pCfg.snapBudget(widget.product.effectiveDisplayPrice.round());
+    }
     _weightPref = widget.existingItem?.weightPref ?? kWeightPrefs.first;
     _qtyCtrl = TextEditingController(text: _qty.round().toString());
     _noteCtrl = TextEditingController(text: widget.existingItem?.itemNote ?? '');
@@ -432,15 +447,74 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ],
                     const SizedBox(height: 16),
 
-                    if (p.isPreOrderParcel)
+                    if (p.isPreOrderParcel) ...[
+                      if (_parcelConfig != null) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: cardBg,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: const Color(0xFFB45309).withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Pilih Harga Parsel',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_parcelConfig!.presets.length} kelas harga',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final b in _parcelConfig!.presets)
+                                    ChoiceChip(
+                                      label: Text(
+                                        '${(b / 1000).round()}rb',
+                                        style: const TextStyle(fontWeight: FontWeight.w800),
+                                      ),
+                                      selected: _selectedParcelBudget == b,
+                                      onSelected: (_) {
+                                        NfMotion.tap();
+                                        setState(() => _selectedParcelBudget = b);
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       _SpecialOrderInfoCard(
                         isDark: isDark,
                         accent: const Color(0xFFB45309),
                         icon: Icons.card_giftcard_rounded,
                         title: 'Pesanan Pre-Order Parsel',
                         body:
-                            'Bentuk, budget, pilihan isi buah, pita/kartu ucapan, serta jadwal antar dapat diatur lengkap lewat formulir Pesan Parsel.',
-                      )
+                            'Dirakit segar sesuai pesanan. Pilih kelas harga di atas lalu atur pilihan buah, kartu ucapan, serta jadwal antar pada langkah berikutnya.',
+                      ),
+                    ]
                     else if (p.isDynamicPrice)
                       _SpecialOrderInfoCard(
                         isDark: isDark,
@@ -794,7 +868,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       children: [
                         Text(
                           p.isPreOrderParcel
-                              ? 'Mulai Dari'
+                              ? (_selectedParcelBudget != null ? 'Harga Dipilih' : 'Mulai Dari')
                               : (p.isDynamicPrice
                                   ? 'Harga Mulai'
                                   : 'Estimasi Subtotal'),
@@ -807,9 +881,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           ),
                         ),
                         NfRollingPrice(
-                          amount: p.isPreOrderParcel || p.isDynamicPrice
-                              ? p.effectiveDisplayPrice.round()
-                              : _subtotal,
+                          amount: p.isPreOrderParcel
+                              ? (_selectedParcelBudget ?? p.effectiveDisplayPrice.round())
+                              : (p.isDynamicPrice
+                                  ? p.effectiveDisplayPrice.round()
+                                  : _subtotal),
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w800,
@@ -828,7 +904,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               onPressed: () {
                                 NfMotion.tap();
                                 Navigator.of(context).pop();
-                                widget.onOpenParcel?.call();
+                                widget.onOpenParcel?.call(_selectedParcelBudget);
                               },
                             )
                           : p.isDynamicPrice

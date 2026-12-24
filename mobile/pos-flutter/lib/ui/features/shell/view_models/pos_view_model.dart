@@ -162,8 +162,21 @@ class PosViewModel extends ChangeNotifier {
     final q = searchQuery.trim().toLowerCase();
     final rankMap = productSalesRankCount;
 
+    final parentKeysPresent = <String>{
+      for (final x in products)
+        if (x.active && x.isParcel && !x.isParcelTierVariant && x.parcelParentKey.isNotEmpty)
+          x.parcelParentKey,
+    };
+
     final list = products.where((p) {
       if (!p.active || p.isHiddenInternal) return false;
+      // Sembunyikan 14 SKU varian harga parsel di grid utama Kasir bila kartu induknya ada (ketuk induk -> pilih harga!)
+      if (q.isEmpty &&
+          p.isParcelTierVariant &&
+          p.parcelParentKey.isNotEmpty &&
+          parentKeysPresent.contains(p.parcelParentKey)) {
+        return false;
+      }
       if (q.isNotEmpty) {
         final matchName = p.name.toLowerCase().contains(q);
         final matchCode = p.barcode.toLowerCase().contains(q);
@@ -198,6 +211,18 @@ class PosViewModel extends ChangeNotifier {
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
     return list;
+  }
+
+  /// Daftar SKU varian kelas harga untuk kartu induk Parsel (`Parcel Piringan` / `Keranjang` / `Box`).
+  List<PosProduct> parcelTierVariantsFor(PosProduct parent) {
+    if (!parent.isParcel || parent.isParcelTierVariant) return const [];
+    final key = parent.parcelParentKey;
+    if (key.isEmpty) return const [];
+    final variants = products
+        .where((x) => x.active && x.isParcelTierVariant && x.parcelParentKey == key)
+        .toList()
+      ..sort((a, b) => a.price.compareTo(b.price));
+    return variants;
   }
 
   /// Top 15 ID produk terlaris untuk badge emas `#1..#15`.

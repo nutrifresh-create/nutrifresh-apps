@@ -220,6 +220,8 @@ class CatalogProduct {
     this.isObralFlag = false,
     this.explicitDiscountPercent = 0,
     this.description = '',
+    this.isParcelTierVariant = false,
+    this.parcelParentKey = '',
   });
 
   final String id;
@@ -236,6 +238,8 @@ class CatalogProduct {
   final bool isObralFlag;
   final int explicitDiscountPercent;
   final String description;
+  final bool isParcelTierVariant;
+  final String parcelParentKey;
 
   static final RegExp _durianRe = RegExp(
     r'durian|duren|bawor|musang\s*king|duri\s*hitam|montong|manohara|ochee|black\s*thorn',
@@ -272,6 +276,11 @@ class CatalogProduct {
       description: (map['desc'] ?? nested['desc'] ?? nested['description'] ?? '')
           .toString()
           .trim(),
+      isParcelTierVariant: map['parcelTierVariant'] == true ||
+          nested['parcelTierVariant'] == true,
+      parcelParentKey: (map['parcelParentKey'] ?? nested['parcelParentKey'] ?? '')
+          .toString()
+          .trim(),
     );
   }
 
@@ -290,6 +299,8 @@ class CatalogProduct {
         'isObral': isObralFlag,
         'discountPercent': explicitDiscountPercent,
         'desc': description,
+        'parcelTierVariant': isParcelTierVariant,
+        'parcelParentKey': parcelParentKey,
       };
 
   String get cleanName => name.replaceAll('[OBRAL]', '').trim();
@@ -353,6 +364,8 @@ class CatalogProduct {
       isObralFlag: isObralFlag || (promoPriceOverride != null && promoPriceOverride > 0),
       explicitDiscountPercent: explicitDiscountPercent,
       description: description,
+      isParcelTierVariant: isParcelTierVariant,
+      parcelParentKey: parcelParentKey,
     );
   }
 
@@ -385,7 +398,9 @@ class CatalogProduct {
   }
 
   bool get isVisibleInCatalog =>
-      !isSupplyOrPackaging && (stock > 0 || isParcel || isJuice);
+      !isSupplyOrPackaging &&
+      (!isParcelTierVariant || stock > 0) &&
+      (stock > 0 || isParcel || isJuice);
 
   String get moodKey {
     if (isPromo) return 'promo';
@@ -415,7 +430,7 @@ class CatalogProduct {
 
   String get displayStock {
     if (isJuice) return 'Made to Order';
-    if (isParcel) return 'Pre-Order';
+    if (isParcel) return stock > 0 ? 'Ready ${stock.round()} $unit' : 'Pre-Order';
     if (stock <= 0) return 'Stok Habis';
     final u = unit.toLowerCase();
     if (u == 'gram') {

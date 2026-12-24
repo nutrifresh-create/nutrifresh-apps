@@ -1077,11 +1077,28 @@ void main() {
       expect(qOjol.fee, 0);
     });
 
-    test('ParcelTypeConfig matches per-type minimum budgets', () {
-      expect(ParcelTypeConfig.forKey('Parcel Piringan').minBudget, 50000);
-      expect(ParcelTypeConfig.forKey('Parcel Keranjang').minBudget, 100000);
+    test('ParcelTypeConfig matches fixed-tier presets and minimum budgets', () {
+      final pir = ParcelTypeConfig.forKey('Parcel Piringan');
+      expect(pir.minBudget, 50000);
+      expect(pir.fixedTierOnly, isTrue);
+      expect(pir.presets, [50000, 75000, 100000]);
+      expect(pir.snapBudget(63000), 50000);
+      expect(pir.snapBudget(75000), 75000);
+
+      final ker = ParcelTypeConfig.forKey('Parcel Keranjang');
+      expect(ker.minBudget, 120000);
+      expect(ker.fixedTierOnly, isTrue);
+      expect(ker.presets, [120000, 150000, 200000, 250000, 300000, 350000, 400000]);
+
+      final box = ParcelTypeConfig.forKey('Parcel Box');
+      expect(box.minBudget, 120000);
+      expect(box.fixedTierOnly, isTrue);
+      expect(box.presets, [120000, 150000, 200000, 250000]);
+
       expect(ParcelTypeConfig.forKey('Buket Buah').minBudget, 200000);
+      expect(ParcelTypeConfig.forKey('Buket Buah').fixedTierOnly, isFalse);
       expect(ParcelTypeConfig.forKey('Custom').minBudget, 50000);
+      expect(ParcelTypeConfig.forKey('Custom').fixedTierOnly, isFalse);
     });
 
     test('MemberVoucher.minSpend is enforced in ShopViewModel', () async {

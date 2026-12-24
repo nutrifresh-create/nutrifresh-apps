@@ -80,6 +80,24 @@ void main() {
         ),
         135000,
       );
+      // Paket Durian Lokal resmi NutriFresh (25k->5=100k, 30k->4=100k, 40k->3=100k, 50k->2=100k)
+      expect(calculateLineAmount(price: 25000, unit: 'Butir', qty: 5, bundleQty: 5, bundlePrice: 100000), 100000);
+      expect(calculateLineAmount(price: 25000, unit: 'Butir', qty: 6, bundleQty: 5, bundlePrice: 100000), 125000);
+      expect(calculateLineAmount(price: 30000, unit: 'Butir', qty: 4, bundleQty: 4, bundlePrice: 100000), 100000);
+      expect(calculateLineAmount(price: 40000, unit: 'Butir', qty: 3, bundleQty: 3, bundlePrice: 100000), 100000);
+      expect(calculateLineAmount(price: 50000, unit: 'Butir', qty: 2, bundleQty: 2, bundlePrice: 100000), 100000);
+
+      final tierSku = PosProduct.fromMap({
+        'id': 'NF-PARCEL-KERANJANG-200K',
+        'name': 'Parcel Keranjang 200rb',
+        'category': 'Parsel & Gift',
+        'unit': 'Pcs',
+        'price': 200000,
+        'data': {'parcelTierVariant': true, 'parcelParentKey': 'Parcel Keranjang'},
+      });
+      expect(tierSku.isParcel, isTrue);
+      expect(tierSku.isParcelTierVariant, isTrue);
+      expect(tierSku.parcelParentKey, 'Parcel Keranjang');
     });
 
     test('isolates Durian portion inside mixed-fruit receipts', () {

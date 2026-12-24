@@ -331,7 +331,25 @@ class PosProduct {
   bool get isManualPrice => isDynamicPrice || isDurian;
   bool get isSupply => category.toLowerCase().contains('bahan & perlengkapan');
   bool get isMadeToOrderJuice => category.toLowerCase().contains('jus');
-  bool get isParcel => category.toLowerCase().contains('parsel');
+  bool get isParcel =>
+      category.toLowerCase().contains('parsel') ||
+      category.toLowerCase().contains('parcel');
+
+  /// True jika produk ini adalah SKU varian kelas harga parsel (mis. `Parcel Keranjang 200rb`).
+  bool get isParcelTierVariant => rawData['parcelTierVariant'] == true;
+
+  /// Kunci induk wadah parsel (`Parcel Piringan` | `Parcel Keranjang` | `Parcel Box`).
+  String get parcelParentKey {
+    final raw = asStr(rawData['parcelParentKey']).trim();
+    if (raw.isNotEmpty) return raw;
+    if (!isParcel) return '';
+    final low = name.toLowerCase();
+    if (low.contains('piring')) return 'Parcel Piringan';
+    if (low.contains('keranjang')) return 'Parcel Keranjang';
+    if (low.contains('box') || low.contains('kotak')) return 'Parcel Box';
+    return '';
+  }
+
   bool get canSellMinus => !isSupply;
   bool get hasBundlePromo => !isDynamicPrice && bundleQty >= 2 && bundlePrice > 0;
   bool get isHiddenInternal => isSupply && price <= 0;

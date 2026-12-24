@@ -85,7 +85,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   int _prevStep = 0;
   String _parcelType = 'Parcel Keranjang';
   final _customTypeCtrl = TextEditingController();
-  int _unitPrice = 100000;
+  int _unitPrice = 120000;
   int _qty = 1;
   String _fruitMode = 'store_pick';
   bool _allowAutoReplace = true;
@@ -202,7 +202,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
         _customTypeCtrl.text = isKnown ? '' : pType;
         final cfg = _activeCfg;
         final pBudget = ((first['unitPrice'] ?? first['budget']) as num?)?.round() ?? cfg.defaultBudget;
-        _unitPrice = pBudget >= cfg.minBudget ? pBudget : cfg.defaultBudget;
+        _unitPrice = cfg.snapBudget(pBudget);
         _priceCtrl.text = '$_unitPrice';
         _qty = ((first['qty'] as num?)?.round() ?? 1).clamp(1, 999);
         _noteCtrl.text = '${first['note'] ?? pre['note'] ?? ''}'.trim();
@@ -224,7 +224,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
         _customTypeCtrl.text = isKnown ? '' : pType;
         final cfg = _activeCfg;
         final pBudget = (pre['unitPrice'] as num?)?.round() ?? cfg.defaultBudget;
-        _unitPrice = pBudget >= cfg.minBudget ? pBudget : cfg.defaultBudget;
+        _unitPrice = cfg.snapBudget(pBudget);
         _priceCtrl.text = '$_unitPrice';
       }
       _prevStep = _step;
@@ -391,9 +391,14 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
       return false;
     }
     final minB = _activeCfg.minBudget;
-    final parsedPrice = int.tryParse(_priceCtrl.text.trim()) ?? 0;
-    if (parsedPrice != _unitPrice) {
-      _unitPrice = parsedPrice;
+    if (_activeCfg.fixedTierOnly) {
+      _unitPrice = _activeCfg.snapBudget(_unitPrice);
+      _priceCtrl.text = '$_unitPrice';
+    } else {
+      final parsedPrice = int.tryParse(_priceCtrl.text.trim()) ?? 0;
+      if (parsedPrice != _unitPrice) {
+        _unitPrice = parsedPrice;
+      }
     }
     if (_unitPrice < minB) {
       NfToast.show(
@@ -1114,10 +1119,8 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                     final cfg = ParcelTypeConfig.forKey(sh.$1);
                     setState(() {
                       _parcelType = sh.$1;
-                      if (_unitPrice < cfg.minBudget) {
-                        _unitPrice = cfg.defaultBudget;
-                        _priceCtrl.text = '${cfg.defaultBudget}';
-                      }
+                      _unitPrice = cfg.snapBudget(_unitPrice);
+                      _priceCtrl.text = '$_unitPrice';
                     });
                     _scheduleSaveDraft();
                   },
@@ -1200,7 +1203,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  'Min. ${formatRupiah(_activeCfg.minBudget)}',
+                  _activeCfg.fixedTierOnly ? '${_activeCfg.presets.length} Pilihan Harga' : 'Min. ${formatRupiah(_activeCfg.minBudget)}',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
@@ -1234,18 +1237,58 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
           Row(
             children: [
               Expanded(
-                child: _LabeledParcelField(
-                  label: 'Harga Satuan (Rp)',
-                  controller: _priceCtrl,
-                  hint: '100000',
-                  isDark: isDark,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  onChanged: (v) {
-                    final parsed = int.tryParse(v) ?? 0;
-                    setState(() => _unitPrice = parsed < 0 ? 0 : parsed);
-                  },
-                ),
+                child: _activeCfg.fixedTierOnly
+                    ? Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? NfColors.elevatedDark
+                              : const Color(0xFFF6F8F5),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: solidAccent.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Harga Pilihan',
+                              style: TextStyle(
+                                fontSize: 10.6,
+                                fontWeight: FontWeight.w700,
+                                color: isDark
+                                    ? NfColors.mutedDark
+                                    : NfColors.mutedLight,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              formatRupiah(_unitPrice),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : _LabeledParcelField(
+                        label: 'Harga Satuan (Rp)',
+                        controller: _priceCtrl,
+                        hint: '100000',
+                        isDark: isDark,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        onChanged: (v) {
+                          final parsed = int.tryParse(v) ?? 0;
+                          setState(() => _unitPrice = parsed < 0 ? 0 : parsed);
+                        },
+                      ),
               ),
               const SizedBox(width: 14),
               Column(

@@ -747,10 +747,14 @@ class _ShopShellViewState extends State<ShopShellView>
     );
   }
 
-  void _openParcelForProduct(CatalogProduct product) {
+  void _openParcelForProduct(CatalogProduct product, {int? selectedBudget}) {
+    final cfg = ParcelTypeConfig.forKey(
+      product.parcelParentKey.isNotEmpty ? product.parcelParentKey : product.cleanName,
+    );
+    final rawPrice = selectedBudget ?? product.effectiveDisplayPrice.round();
     widget.shopViewModel.setParcelPrefill({
-      'parcelType': product.cleanName,
-      'unitPrice': product.effectiveDisplayPrice.round(),
+      'parcelType': cfg.typeKey,
+      'unitPrice': cfg.snapBudget(rawPrice),
     });
     _selectTab(1);
   }
@@ -779,7 +783,7 @@ class _ShopShellViewState extends State<ShopShellView>
                     widget.shopViewModel.averageRatingForProduct(product.cleanName),
                 cartCount: widget.shopViewModel.cartItemCount,
                 onOpenCart: _openCartSheet,
-                onOpenParcel: () => _openParcelForProduct(product),
+                onOpenParcel: (budget) => _openParcelForProduct(product, selectedBudget: budget),
                 onOpenWa: (p) => _openProductWa(p, widget.shopViewModel),
                 onSelectRelated: (rp) => _openProductDetail(rp, heroPrefix: 'rel'),
                 onSaveToCart: (item) {
