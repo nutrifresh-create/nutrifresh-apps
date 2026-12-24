@@ -36,7 +36,6 @@ class OfficeBerandaTabView extends StatefulWidget {
 class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
   String? _busyQueueId;
   bool _exportingDurian = false;
-  bool _backingUp = false;
 
   Future<void> _handleDisburse(OfficeApprovalQueueItem item) async {
     final transferRef = await showOfficeInputSheet(
@@ -100,28 +99,6 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
     }
   }
 
-  Future<void> _handleBackupNow() async {
-    if (_backingUp) return;
-    setState(() => _backingUp = true);
-    try {
-      final res = await widget.vm.downloadFullBackupJson();
-      if (mounted) {
-        NfMotion.success();
-        await showOfficeDownloadSuccessSheet(
-          context,
-          file: res.file,
-          bytes: res.bytes,
-          shareText: 'Backup Penuh Database NutriFresh (${todayStrWib()} • ${res.tableCount} tabel, ${res.totalRows} baris)',
-          title: 'Backup JSON (${res.tableCount} tabel • ${res.totalRows} baris) Diunduh!',
-        );
-      }
-    } catch (e) {
-      if (mounted) OfficeToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
-    } finally {
-      if (mounted) setState(() => _backingUp = false);
-    }
-  }
-
   void _copyRestockWa(List<OfficePosProduct> items) {
     final buf = StringBuffer('📦 *DAFTAR MINTA KULAKAN NUTRIFRESH*\n');
     buf.writeln('Tanggal: ${formatShortDateId(DateTime.now())}\n');
@@ -174,58 +151,6 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             padding: EdgeInsets.fromLTRB(16, 12, 16, isWide ? 36 : 120),
             children: [
-              // 1. BANNER PENGINGAT BACKUP 7 HARI (STRICT OWNER)
-              if (vm.shouldShowBackupReminder) ...[
-                OfficeCard(
-                  padding: const EdgeInsets.all(13),
-                  radius: 18,
-                  tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderColor: const Color(0xFFD97706).withValues(alpha: 0.35),
-                  child: Row(
-                    children: [
-                      const OfficeSquircleIcon(
-                        icon: Icons.backup_rounded,
-                        color: Color(0xFFD97706),
-                        size: 38,
-                        iconSize: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Pengingat Backup Mingguan',
-                              style: TextStyle(fontSize: 12.6, fontWeight: FontWeight.w900),
-                            ),
-                            Text(
-                              vm.lastBackupAt == null
-                                  ? 'Belum pernah mengunduh cadangan database JSON. Segera backup data toko Anda.'
-                                  : 'Terakhir backup ${DateTime.now().difference(vm.lastBackupAt!).inDays} hari lalu (${formatDateStrId(todayStrWib(vm.lastBackupAt))}).',
-                              style: TextStyle(fontSize: 11.2, color: muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      OfficePillChip(
-                        label: _backingUp ? 'Proses...' : 'Backup',
-                        selected: true,
-                        compact: true,
-                        color: const Color(0xFFD97706),
-                        onTap: _handleBackupNow,
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        onPressed: vm.dismissBackupBanner,
-                        icon: Icon(Icons.close_rounded, size: 17, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-
               // 2. 3 KARTU HERO EKSEKUTIF (ODOMETER ANIMATED)
               NfStaggeredEntrance(
                 index: 0,

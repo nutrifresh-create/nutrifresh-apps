@@ -34,6 +34,31 @@ class OfficeUpdateService {
   static bool get isDesktopPlatform => false;
   static bool get supportsInAppUpdate => false;
 
+  static int compareSemver(String a, String b) {
+    final pa = a.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
+    final pb = b.replaceFirst(RegExp(r'^v', caseSensitive: false), '').split('.');
+    for (var i = 0; i < 3; i++) {
+      final na = i < pa.length ? int.tryParse(pa[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
+      final nb = i < pb.length ? int.tryParse(pb[i].replaceAll(RegExp(r'\D'), '')) ?? 0 : 0;
+      if (na != nb) return na.compareTo(nb);
+    }
+    return 0;
+  }
+
+  static String resolveDesktopDownloadUrl(
+    Map<String, dynamic> manifest, {
+    required bool isMac,
+  }) {
+    final winUrl = '${manifest['downloadUrl'] ?? manifest['apkUrl'] ?? ''}'.trim();
+    if (!isMac) return winUrl;
+    final macUrl = '${manifest['macDownloadUrl'] ?? ''}'.trim();
+    if (macUrl.isNotEmpty) return macUrl;
+    if (winUrl.toLowerCase().endsWith('.exe')) {
+      return '${winUrl.substring(0, winUrl.length - 4)}_MacBook.dmg';
+    }
+    return 'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-desktop/NutriFresh_Office_MacBook.dmg';
+  }
+
   Future<OfficeUpdateInfo?> checkForUpdate({bool respectSnooze = true}) async => null;
   Future<void> markDismissed(int versionCode) async {}
   Future<bool> canRequestPackageInstalls() async => false;

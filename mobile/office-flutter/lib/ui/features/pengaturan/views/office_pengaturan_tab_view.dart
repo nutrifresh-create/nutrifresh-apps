@@ -30,12 +30,14 @@ class OfficePengaturanTabView extends StatefulWidget {
     required this.darkMode,
     required this.onToggleTheme,
     required this.onLogout,
+    this.mobilePaneNotifier,
   });
 
   final OfficeViewModel vm;
   final bool darkMode;
   final VoidCallback onToggleTheme;
   final Future<void> Function() onLogout;
+  final ValueNotifier<String?>? mobilePaneNotifier;
 
   @override
   State<OfficePengaturanTabView> createState() => _OfficePengaturanTabViewState();
@@ -45,6 +47,8 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
   static const Color _accent = Color(0xFF0F172A);
 
   String _activePane = 'aplikasi';
+  String? _mobileSelectedPane; // null = daftar 5 kartu vertikal di HP
+  String _lastSettingsSig = '';
   bool _saving = false;
   bool _checkingUpd = false;
   bool _capturingGps = false;
@@ -104,7 +108,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
     _mapsUrlCtrl = TextEditingController(text: s.gmapsUrl);
     _freeShipCtrl = TextEditingController(text: formatIntThousands(s.freeShippingMinOrder));
     _bankCtrl = TextEditingController(text: s.bankTransferInfo);
-    _deliveryChannel = s.defaultDeliveryChannel.isNotEmpty ? s.defaultDeliveryChannel : 'ojol';
+    _deliveryChannel = OfficeStoreSettings.normalizeDeliveryChannel(s.defaultDeliveryChannel);
 
     _latCtrl = TextEditingController(text: s.storeLat.toStringAsFixed(6));
     _lngCtrl = TextEditingController(text: s.storeLng.toStringAsFixed(6));
@@ -123,8 +127,125 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
     _ownerEmailCtrl = TextEditingController(text: s.ownerEmail.isNotEmpty ? s.ownerEmail : (vm.profile?.email ?? ''));
     _gmapsKeyCtrl = TextEditingController(text: s.googleMapsApiKey);
     _tomtomKeyCtrl = TextEditingController(text: s.tomtomApiKey);
+    _lastSettingsSig = _buildSettingsSig(vm);
+    vm.addListener(_onVmChanged);
+    widget.mobilePaneNotifier?.addListener(_onExternalMobilePaneChanged);
 
     _checkBatteryStatus();
+  }
+
+  void _onExternalMobilePaneChanged() {
+    final ext = widget.mobilePaneNotifier?.value;
+    if (mounted && ext != _mobileSelectedPane) {
+      setState(() => _mobileSelectedPane = ext);
+    }
+  }
+
+  void _setMobileSelectedPane(String? key) {
+    setState(() {
+      _mobileSelectedPane = key;
+      if (key != null) _activePane = key;
+    });
+    if (widget.mobilePaneNotifier != null && widget.mobilePaneNotifier!.value != key) {
+      widget.mobilePaneNotifier!.value = key;
+    }
+  }
+
+  String _buildSettingsSig(OfficeViewModel vm) {
+    final s = vm.settings;
+    final b = (vm.config.menuAccess['bendahara'] ?? const <String>[]).join(',');
+    final h = (vm.config.menuAccess['hr'] ?? const <String>[]).join(',');
+    return '${s.waNumber}|${s.shopHours}|${s.shopAddress}|${s.gmapsUrl}|${s.freeShippingMinOrder}|${s.bankTransferInfo}|${s.defaultDeliveryChannel}|${s.storeLat}|${s.storeLng}|${s.storeRadiusMeters}|${s.shift1Start}|${s.shift1End}|${s.shift2Start}|${s.shift2End}|${s.lateToleranceMinutes}|${s.ownerEmail}|${s.googleMapsApiKey}|${s.tomtomApiKey}|$b|$h';
+  }
+
+  void _onVmChanged() {
+    if (!mounted || _saving) return;
+    final vm = widget.vm;
+    final nextSig = _buildSettingsSig(vm);
+    if (nextSig == _lastSettingsSig) return;
+    _lastSettingsSig = nextSig;
+    final s = vm.settings;
+    setState(() {
+      _waCtrl.text = s.waNumber;
+      _hoursCtrl.text = s.shopHours;
+      _addrCtrl.text = s.shopAddress;
+      _mapsUrlCtrl.text = s.gmapsUrl;
+      _freeShipCtrl.text = formatIntThousands(s.freeShippingMinOrder);
+      _bankCtrl.text = s.bankTransferInfo;
+      _deliveryChannel = OfficeStoreSettings.normalizeDeliveryChannel(s.defaultDeliveryChannel);
+      _latCtrl.text = s.storeLat.toStringAsFixed(6);
+      _lngCtrl.text = s.storeLng.toStringAsFixed(6);
+      _radCtrl.text = '${s.storeRadiusMeters}';
+      _s1StartCtrl.text = s.shift1Start;
+      _s1EndCtrl.text = s.shift1End;
+      _s2StartCtrl.text = s.shift2Start;
+      _s2EndCtrl.text = s.shift2End;
+      _lateTolCtrl.text = '${s.lateToleranceMinutes}';
+      _matrixDraft = {
+        'bendahara': Set<String>.from(vm.config.menuAccess['bendahara'] ?? kDefaultOfficeMenuAccess['bendahara']!),
+        'hr': Set<String>.from(vm.config.menuAccess['hr'] ?? kDefaultOfficeMenuAccess['hr']!),
+      };
+      _ownerEmailCtrl.text = s.ownerEmail.isNotEmpty ? s.ownerEmail : (vm.profile?.email ?? '');
+      _gmapsKeyCtrl.text = s.googleMapsApiKey;
+      _tomtomKeyCtrl.text = s.tomtomApiKey;
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant OfficePengaturanTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.vm != widget.vm) {
+      oldWidget.vm.removeListener(_onVmChanged);
+      widget.vm.addListener(_onVmChanged);
+      _onVmChanged();
+    }
+    if (oldWidget.mobilePaneNotifier != widget.mobilePaneNotifier) {
+      oldWidget.mobilePaneNotifier?.removeListener(_onExternalMobilePaneChanged);
+      widget.mobilePaneNotifier?.addListener(_onExternalMobilePaneChanged);
+    }
+  }
+
+  static String _humanPosTabLabel(String key) {
+    switch (key.trim().toLowerCase()) {
+      case 'absensi':
+        return 'Absensi';
+      case 'kasir':
+        return 'Kasir';
+      case 'pesanan':
+        return 'Pesanan';
+      case 'stok':
+        return 'Stok';
+      case 'laporan':
+        return 'Laporan';
+      case 'karyawan_absensi':
+        return 'Tim & Absensi';
+      case 'member_promo':
+        return 'Member & Promo';
+      case 'pengaturan':
+        return 'Pengaturan';
+      default:
+        return key;
+    }
+  }
+
+  Future<void> _pickShiftTime(TextEditingController ctrl, String title) async {
+    final parts = ctrl.text.trim().split(':');
+    final initH = parts.isNotEmpty ? (int.tryParse(parts[0]) ?? 7).clamp(0, 23) : 7;
+    final initM = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0).clamp(0, 59) : 0;
+    final picked = await showTimePicker(
+      context: context,
+      helpText: title,
+      initialTime: TimeOfDay(hour: initH, minute: initM),
+      builder: (ctx, child) => MediaQuery(
+        data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
+        child: child ?? const SizedBox.shrink(),
+      ),
+    );
+    if (picked != null && mounted) {
+      final hh = picked.hour.toString().padLeft(2, '0');
+      final mm = picked.minute.toString().padLeft(2, '0');
+      setState(() => ctrl.text = '$hh:$mm');
+    }
   }
 
   Future<void> _checkBatteryStatus() async {
@@ -135,6 +256,8 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
 
   @override
   void dispose() {
+    widget.vm.removeListener(_onVmChanged);
+    widget.mobilePaneNotifier?.removeListener(_onExternalMobilePaneChanged);
     _waCtrl.dispose();
     _hoursCtrl.dispose();
     _addrCtrl.dispose();
@@ -158,26 +281,63 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
     super.dispose();
   }
 
-  List<({String key, String label, IconData icon})> _allowedPanes() {
+  List<({String key, String label, String subtitle, IconData icon, Color color})> _allowedPanes() {
     final vm = widget.vm;
-    final list = <({String key, String label, IconData icon})>[];
+    final list = <({String key, String label, String subtitle, IconData icon, Color color})>[];
     if (vm.isStrictOwner) {
-      list.add((key: 'toko', label: 'Toko & Cabang', icon: Icons.storefront_rounded));
+      list.add((
+        key: 'toko',
+        label: 'Toko & Cabang',
+        subtitle: 'Profil WA, alamat, kanal kirim, rekening & daftar cabang',
+        icon: Icons.storefront_rounded,
+        color: const Color(0xFF0F766E),
+      ));
     }
     if (vm.isStrictOwner || vm.canManageHr) {
-      list.add((key: 'gps', label: 'GPS & Shift', icon: Icons.my_location_rounded));
-      list.add((key: 'akses', label: 'Jabatan & Akses', icon: Icons.admin_panel_settings_rounded));
+      list.add((
+        key: 'gps',
+        label: 'GPS & Jam Shift',
+        subtitle: 'Titik koordinat toko, radius absen & jam Shift 1 / Shift 2',
+        icon: Icons.my_location_rounded,
+        color: const Color(0xFF0284C7),
+      ));
+      list.add((
+        key: 'akses',
+        label: 'Jabatan & Hak Akses',
+        subtitle: 'Bagian/role POS & matriks 11 hak akses menu Office',
+        icon: Icons.admin_panel_settings_rounded,
+        color: const Color(0xFF7C3AED),
+      ));
     }
     if (vm.isStrictOwner) {
-      list.add((key: 'keamanan', label: 'Keamanan & Sistem', icon: Icons.security_rounded));
+      list.add((
+        key: 'keamanan',
+        label: 'Keamanan & Sistem',
+        subtitle: 'Gmail & PIN Owner, API Key Peta, Backup JSON, Kuota & Log Error',
+        icon: Icons.security_rounded,
+        color: const Color(0xFFDC2626),
+      ));
     }
-    list.add((key: 'aplikasi', label: 'Aplikasi & Update', icon: Icons.tune_rounded));
+    list.add((
+      key: 'aplikasi',
+      label: 'Aplikasi, Tema & Portal',
+      subtitle: 'Tema Natural/Gelap, Izin HP, Cek Update, Katalog & Keluar Akun',
+      icon: Icons.tune_rounded,
+      color: const Color(0xFF0F172A),
+    ));
     return list;
   }
 
   Future<void> _captureCurrentGps() async {
     setState(() => _capturingGps = true);
     try {
+      final svcEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!svcEnabled) {
+        if (mounted) {
+          OfficeToast.show(context, 'Layanan GPS perangkat mati. Aktifkan Lokasi/GPS terlebih dahulu.', isWarning: true);
+        }
+        return;
+      }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) {
         perm = await Geolocator.requestPermission();
@@ -298,6 +458,16 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
   }
 
   Future<void> _checkUpdate() async {
+    if (kIsWeb) {
+      if (mounted) {
+        OfficeToast.show(
+          context,
+          'Versi Web (v${OfficeConfig.appVersion}) selalu otomatis terbaru dari server. Muat ulang browser jika perlu menyegarkan cache.',
+          isSuccess: true,
+        );
+      }
+      return;
+    }
     setState(() => _checkingUpd = true);
     try {
       final info = await OfficeUpdateService.instance.checkForUpdate(respectSnooze: false);
@@ -327,8 +497,8 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
         context,
         file: res.file,
         bytes: res.bytes,
-        title: 'Backup Database JSON Tersimpan!',
-        shareText: 'Backup Penuh NutriFresh (${todayStrWib()})',
+        title: 'Backup JSON (${res.tableCount} tabel • ${res.totalRows} baris) Tersimpan!',
+        shareText: 'Backup Penuh NutriFresh (${todayStrWib()} • ${res.tableCount} tabel, ${res.totalRows} baris)',
       );
     } catch (e) {
       if (mounted) OfficeToast.show(context, '$e', isError: true);
@@ -341,95 +511,162 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
   Widget build(BuildContext context) {
     final panes = _allowedPanes();
     final activeKey = panes.any((p) => p.key == _activePane) ? _activePane : panes.first.key;
-    final isWide = MediaQuery.sizeOf(context).width >= 880;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
 
-    if (isWide) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 248,
-              child: OfficeCard(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final p in panes) ...[
-                      NfPressScale(
-                        scale: 0.97,
-                        onTap: () => setState(() => _activePane = p.key),
-                        child: AnimatedContainer(
-                          duration: NfMotion.d(const Duration(milliseconds: 200)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                          margin: const EdgeInsets.only(bottom: 4),
-                          decoration: BoxDecoration(
-                            color: activeKey == p.key ? _accent : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(p.icon, size: 18, color: activeKey == p.key ? Colors.white : const Color(0xFF64748B)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  p.label,
-                                  style: TextStyle(
-                                    fontSize: 12.8,
-                                    fontWeight: FontWeight.w800,
-                                    color: activeKey == p.key ? Colors.white : null,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 820;
+        if (isWide) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 248,
+                  child: OfficeCard(
+                    padding: const EdgeInsets.all(10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final p in panes) ...[
+                          NfPressScale(
+                            scale: 0.97,
+                            onTap: () => setState(() => _activePane = p.key),
+                            child: AnimatedContainer(
+                              duration: NfMotion.d(const Duration(milliseconds: 200)),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              margin: const EdgeInsets.only(bottom: 4),
+                              decoration: BoxDecoration(
+                                color: activeKey == p.key ? _accent : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(p.icon, size: 18, color: activeKey == p.key ? Colors.white : p.color),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      p.label,
+                                      style: TextStyle(
+                                        fontSize: 12.8,
+                                        fontWeight: FontWeight.w800,
+                                        color: activeKey == p.key ? Colors.white : null,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.only(bottom: 80),
+                    children: [_buildPaneContent(context, activeKey)],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // HP PORTRAIT: Daftar 5 Kartu Vertikal -> Drill-Down Detail + Tombol Kembali (1:1 Web!)
+        final mobileKey = (_mobileSelectedPane != null && panes.any((p) => p.key == _mobileSelectedPane))
+            ? _mobileSelectedPane
+            : null;
+        if (mobileKey == null) {
+          return ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 116),
+            children: [
+              OfficeSectionHeader(
+                title: 'Pengaturan Pusat Office',
+                badge: '${panes.length} menu',
+                subtitle: 'Pilih kategori pengaturan di bawah untuk mengelola sistem & aplikasi',
+                color: _accent,
+              ),
+              const SizedBox(height: 12),
+              for (final p in panes) ...[
+                NfPressScale(
+                  scale: 0.98,
+                  onTap: () {
+                    NfMotion.tap();
+                    _setMobileSelectedPane(p.key);
+                  },
+                  child: OfficeCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        OfficeSquircleIcon(icon: p.icon, color: p.color, size: 42, iconSize: 21),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(p.label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 2),
+                              Text(
+                                p.subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11.4, color: muted, height: 1.3),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
-                  ],
+                        Icon(Icons.chevron_right_rounded, color: muted, size: 22),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 18),
-            Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 80),
-                children: [_buildPaneContent(context, activeKey)],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 112),
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              for (final p in panes) ...[
-                OfficePillChip(
-                  label: p.label,
-                  icon: p.icon,
-                  selected: activeKey == p.key,
-                  color: _accent,
-                  onTap: () => setState(() => _activePane = p.key),
-                ),
-                const SizedBox(width: 8),
+                const SizedBox(height: 10),
               ],
             ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        _buildPaneContent(context, activeKey),
-      ],
+          );
+        }
+
+        final selectedMeta = panes.firstWhere((p) => p.key == mobileKey);
+        return ListView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 116),
+          children: [
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _setMobileSelectedPane(null),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+                  ),
+                  icon: const Icon(Icons.arrow_back_rounded, size: 17),
+                  label: const Text('Daftar Pengaturan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    selectedMeta.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: selectedMeta.color),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _buildPaneContent(context, mobileKey),
+          ],
+        );
+      },
     );
   }
 
@@ -660,23 +897,59 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
             ],
           ),
           const SizedBox(height: 14),
-          const Text('Jam Shift 1 (Pagi)', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
+          const Text('Jam Shift 1 (Pagi) — Ketuk untuk Pilih Jam', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: TextField(controller: _s1StartCtrl, decoration: const InputDecoration(labelText: 'Masuk (HH:mm)'))),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _pickShiftTime(_s1StartCtrl, 'Jam Masuk Shift 1'),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Masuk Shift 1', suffixIcon: Icon(Icons.access_time_rounded, size: 18)),
+                    child: Text(_s1StartCtrl.text.isEmpty ? '07:00' : _s1StartCtrl.text, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: TextField(controller: _s1EndCtrl, decoration: const InputDecoration(labelText: 'Pulang (HH:mm)'))),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _pickShiftTime(_s1EndCtrl, 'Jam Pulang Shift 1'),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Pulang Shift 1', suffixIcon: Icon(Icons.access_time_rounded, size: 18)),
+                    child: Text(_s1EndCtrl.text.isEmpty ? '14:30' : _s1EndCtrl.text, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          const Text('Jam Shift 2 (Sore)', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
+          const Text('Jam Shift 2 (Sore) — Ketuk untuk Pilih Jam', style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: TextField(controller: _s2StartCtrl, decoration: const InputDecoration(labelText: 'Masuk (HH:mm)'))),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _pickShiftTime(_s2StartCtrl, 'Jam Masuk Shift 2'),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Masuk Shift 2', suffixIcon: Icon(Icons.access_time_rounded, size: 18)),
+                    child: Text(_s2StartCtrl.text.isEmpty ? '14:00' : _s2StartCtrl.text, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: TextField(controller: _s2EndCtrl, decoration: const InputDecoration(labelText: 'Pulang (HH:mm)'))),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => _pickShiftTime(_s2EndCtrl, 'Jam Pulang Shift 2'),
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Pulang Shift 2', suffixIcon: Icon(Icons.access_time_rounded, size: 18)),
+                    child: Text(_s2EndCtrl.text.isEmpty ? '21:30' : _s2EndCtrl.text, style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -772,7 +1045,10 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(roles[i].name, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
-                            Text('Akses POS: ${roles[i].tabs.join(", ")}', style: TextStyle(fontSize: 11, color: muted)),
+                            Text(
+                              'Akses POS: ${roles[i].tabs.map(_humanPosTabLabel).join(", ")}',
+                              style: TextStyle(fontSize: 11, color: muted),
+                            ),
                           ],
                         ),
                       ),
@@ -784,9 +1060,18 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                       if (i >= 7 && vm.isStrictOwner)
                         IconButton(
                           onPressed: () async {
+                            final ok = await showOfficeConfirmSheet(
+                              context,
+                              title: 'Hapus Role Kustom?',
+                              message: 'Hapus jabatan "${roles[i].name}" dari daftar role POS & Office?',
+                              confirmLabel: 'Hapus Role',
+                              icon: Icons.delete_outline_rounded,
+                              color: NfColors.danger,
+                            );
+                            if (!ok) return;
                             try {
                               await vm.deleteCustomRole(i);
-                              if (mounted) OfficeToast.show(context, 'Role dihapus.', isSuccess: true);
+                              if (mounted) OfficeToast.show(context, 'Role "${roles[i].name}" dihapus.', isSuccess: true);
                             } catch (e) {
                               if (mounted) OfficeToast.show(context, '$e', isError: true);
                             }
@@ -1001,6 +1286,29 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                 icon: const Icon(Icons.save_outlined, size: 16),
                 label: const Text('Simpan TomTom Key', style: TextStyle(fontWeight: FontWeight.w800)),
               ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.16 : 0.07),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Checklist Aman API Key Maps & Pencarian:',
+                      style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: Color(0xFF0284C7)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '• Google Maps: Aktifkan Maps JavaScript API + Places API, kunci domain (nutrifresh.my.id/* & localhost/*), dan pasang kuota harian ≤ 300/hari agar tetap dalam kuota gratis.\n'
+                      '• TomTom Search (Gratis 2.500 req/hari): Daftar gratis di developer.tomtom.com tanpa kartu kredit, lalu tempel API Key di atas untuk pencarian alamat & toko sekitar yang lebih akurat.',
+                      style: TextStyle(fontSize: 10.8, color: muted, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -1020,7 +1328,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
               ),
               const SizedBox(height: 12),
               OfficeGradientButton(
-                label: 'Unduh Backup Penuh JSON ke Download/NutriFresh',
+                label: 'Unduh Backup Penuh Database (.JSON)',
                 icon: Icons.cloud_download_rounded,
                 colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
                 height: 46,
@@ -1066,24 +1374,32 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
                 children: [
-                  OfficePillChip(
-                    label: '> 6 Bulan',
-                    selected: _cleanupMonths == 6,
-                    compact: true,
-                    color: const Color(0xFFD97706),
-                    onTap: () => setState(() => _cleanupMonths = 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OfficePillChip(
+                        label: '> 6 Bulan',
+                        selected: _cleanupMonths == 6,
+                        compact: true,
+                        color: const Color(0xFFD97706),
+                        onTap: () => setState(() => _cleanupMonths = 6),
+                      ),
+                      const SizedBox(width: 8),
+                      OfficePillChip(
+                        label: '> 12 Bulan',
+                        selected: _cleanupMonths == 12,
+                        compact: true,
+                        color: NfColors.danger,
+                        onTap: () => setState(() => _cleanupMonths = 12),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  OfficePillChip(
-                    label: '> 12 Bulan',
-                    selected: _cleanupMonths == 12,
-                    compact: true,
-                    color: NfColors.danger,
-                    onTap: () => setState(() => _cleanupMonths = 12),
-                  ),
-                  const Spacer(),
                   OutlinedButton.icon(
                     onPressed: _cleaningProofs
                         ? null
@@ -1160,7 +1476,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                 if (_errorLogs!.isEmpty)
                   Text('Bersih! Belum ada catatan error sistem.', style: TextStyle(fontSize: 12.2, color: const Color(0xFF15803D), fontWeight: FontWeight.w800))
                 else
-                  for (final log in _errorLogs!.take(20))
+                  for (final log in _errorLogs!)
                     Container(
                       margin: const EdgeInsets.only(bottom: 7),
                       padding: const EdgeInsets.all(10),
@@ -1171,7 +1487,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${log.page} • ${log.context} • ${formatDateStrId(log.createdAt)}', style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700)),
+                          Text('${log.page} • ${log.context} • ${formatDateTimeStrId(log.createdAt)}', style: TextStyle(fontSize: 10.6, color: muted, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 2),
                           Text(log.message, style: const TextStyle(fontSize: 11.4, color: NfColors.danger, fontWeight: FontWeight.w600)),
                         ],
@@ -1266,7 +1582,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           await Permission.notification.request();
-                          if (mounted) OfficeToast.show(context, 'Status izin notifikasi diperbarui.', isSuccess: true);
+                          if (context.mounted) OfficeToast.show(context, 'Status izin notifikasi diperbarui.', isSuccess: true);
                         },
                         icon: const Icon(Icons.notifications_active_outlined, size: 17),
                         label: const Text('Izin Notifikasi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
@@ -1277,7 +1593,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           await Permission.locationWhenInUse.request();
-                          if (mounted) OfficeToast.show(context, 'Status izin lokasi diperbarui.', isSuccess: true);
+                          if (context.mounted) OfficeToast.show(context, 'Status izin lokasi diperbarui.', isSuccess: true);
                         },
                         icon: const Icon(Icons.location_on_outlined, size: 17),
                         label: const Text('Izin Lokasi', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
@@ -1312,7 +1628,7 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
               ),
               const SizedBox(height: 12),
               OfficeGradientButton(
-                label: 'Periksa Update Aplikasi',
+                label: kIsWeb ? 'Info Versi Web (Otomatis Terbaru)' : 'Periksa Update Aplikasi',
                 icon: Icons.system_update_rounded,
                 colors: const [Color(0xFF0F172A), Color(0xFF0F766E)],
                 height: 46,
@@ -1343,6 +1659,34 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                       ),
                       icon: const Icon(Icons.badge_rounded, size: 17),
                       label: const Text('Portal Staff', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => nfOpenExternalUrl(context, OfficeConfig.webOrigin),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.storefront_rounded, size: 17),
+                      label: const Text('Katalog Toko', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => nfOpenExternalUrl(context, OfficeConfig.downloadPageUrl),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(44),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.download_for_offline_rounded, size: 17),
+                      label: const Text('Download App', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                     ),
                   ),
                 ],

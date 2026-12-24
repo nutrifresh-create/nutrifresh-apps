@@ -440,7 +440,21 @@ class _PayslipPreviewSheetState extends State<_PayslipPreviewSheet> {
           const SizedBox(height: 14),
           Row(
             children: [
-              const OfficeSquircleIcon(icon: Icons.receipt_long_rounded, color: Color(0xFF7C3AED), size: 42),
+              Container(
+                width: 42,
+                height: 42,
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.25)),
+                ),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(Icons.receipt_long_rounded, color: Color(0xFF7C3AED), size: 22),
+                ),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -474,6 +488,8 @@ class _PayslipPreviewSheetState extends State<_PayslipPreviewSheet> {
                   runSpacing: 6,
                   children: [
                     OfficeStatusBadge(label: 'Hadir ${c.hadir} Hari', color: const Color(0xFF0F766E), compact: true),
+                    if (c.scheduledWork > 0 || c.scheduledOff > 0)
+                      OfficeStatusBadge(label: 'Jadwal ${c.scheduledWork} • Libur ${c.scheduledOff}', color: const Color(0xFF475569), compact: true),
                     OfficeStatusBadge(label: 'Telat ${c.telat}x', color: const Color(0xFFDC2626), compact: true),
                     OfficeStatusBadge(label: 'Lembur $lemburLbl', color: const Color(0xFF7C3AED), compact: true),
                     if (c.mangkir > 0)
@@ -511,6 +527,20 @@ class _PayslipPreviewSheetState extends State<_PayslipPreviewSheet> {
                   'Terbilang: ${numberToTerbilang(c.netPay)}',
                   style: TextStyle(fontSize: 11.2, fontStyle: FontStyle.italic, color: muted),
                 ),
+                if (c.isPaid && (c.transferRef.isNotEmpty || c.paidBy.isNotEmpty)) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF15803D).withValues(alpha: isDark ? 0.18 : 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      'Ref: ${c.transferRef.isNotEmpty ? c.transferRef : "-"} • Diproses: ${c.paidBy.isNotEmpty ? c.paidBy : "Bendahara/Owner"}',
+                      style: const TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

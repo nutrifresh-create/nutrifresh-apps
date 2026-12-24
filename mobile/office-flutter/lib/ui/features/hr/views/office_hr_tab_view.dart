@@ -35,13 +35,16 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
   String _empSearch = '';
   String _empBranchFilter = 'Semua';
   int _loanQuotaMode = 0; // 0 = Pinjaman, 1 = Jatah Cuti
+  late final TextEditingController _attSearchCtrl;
+  late final TextEditingController _empSearchCtrl;
 
   // Koreksi jam lembur sementara per ID pengajuan
   final Map<String, double> _otHoursDraft = {};
 
-  // State Papan Jadwal Shift 7 Hari
+  // State Papan Jadwal Shift 7 Hari (draft disimpan di ViewModel agar aman saat pindah tab utama!)
   late String _weekStart;
-  final Map<String, ({OfficeSchedule? entry, String existingId, String branchLabel})> _schedDrafts = {};
+  Map<String, ({OfficeSchedule? entry, String existingId, String branchLabel})> get _schedDrafts =>
+      widget.vm.schedDrafts;
   bool _savingSchedule = false;
   String? _busyId;
 
@@ -49,6 +52,15 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
   void initState() {
     super.initState();
     _weekStart = mondayOfIso(todayStrWib());
+    _attSearchCtrl = TextEditingController();
+    _empSearchCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _attSearchCtrl.dispose();
+    _empSearchCtrl.dispose();
+    super.dispose();
   }
 
   List<({int idx, String key, String label, IconData icon, int badge})> _visibleSubTabs() {
@@ -71,7 +83,7 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
       final msg = await widget.vm.setHrRequestStatus(
         req,
         status,
-        correctedHours: req.reqType == 'Lembur' ? (_otHoursDraft[req.id] ?? req.hours) : null,
+        correctedHours: req.reqType == 'Lembur' ? (_otHoursDraft[req.id] ?? (req.hours > 0 ? req.hours : 1.0)) : null,
       );
       _otHoursDraft.remove(req.id);
       if (mounted) OfficeToast.show(context, msg, isSuccess: true);
@@ -86,6 +98,12 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
     final key = widget.vm.scheduleCellKey(emp.id, emp.name, dateStr);
     if (_schedDrafts.containsKey(key)) return _schedDrafts[key]?.entry?.shiftName ?? '';
     return widget.vm.findScheduleFor(employeeId: emp.id, employeeName: emp.name, dateStr: dateStr)?.shiftName ?? '';
+  }
+
+  String _effectiveNote(OfficeEmployee emp, String dateStr) {
+    final key = widget.vm.scheduleCellKey(emp.id, emp.name, dateStr);
+    if (_schedDrafts.containsKey(key)) return _schedDrafts[key]?.entry?.note ?? '';
+    return widget.vm.findScheduleFor(employeeId: emp.id, employeeName: emp.name, dateStr: dateStr)?.note ?? '';
   }
 
   void _cycleScheduleCell(OfficeEmployee emp, String dateStr) {
@@ -421,11 +439,20 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
               ),
             ],
           ],
+          if (r.branch.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            OfficeStatusBadge(
+              label: r.branch,
+              icon: Icons.storefront_rounded,
+              color: const Color(0xFF475569),
+              compact: true,
+            ),
+          ],
           if (r.reqType == 'Kasbon' && r.isApproved) ...[
             const SizedBox(height: 8),
             OfficeStatusBadge(
               label: r.disbursementStatus == 'Sudah Ditransfer'
-                  ? 'Sudah Ditransfer Bendahara (${r.disbursedBy})'
+                  ? 'Sudah Ditransfer Bendahara${r.disbursedBy.isNotEmpty ? " (${r.disbursedBy})" : ""}${r.transferRef.isNotEmpty ? " • ${r.transferRef}" : ""}'
                   : 'Menunggu Transfer Bendahara',
               icon: r.disbursementStatus == 'Sudah Ditransfer' ? Icons.check_circle_rounded : Icons.hourglass_top_rounded,
               color: r.disbursementStatus == 'Sudah Ditransfer' ? const Color(0xFF15803D) : const Color(0xFF7C3AED),
@@ -451,15 +478,36 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                     icon: const Icon(Icons.remove_circle_outline_rounded, size: 20),
                     visualDensity: VisualDensity.compact,
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${otVal == otVal.roundToDouble() ? otVal.toInt() : otVal.toStringAsFixed(1)} jam',
-                      style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: _accent),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () async {
+                      final typed = await showOfficeInputSheet(
+                        context,
+                        title: 'Ketik Jam Lembur',
+                        subtitle: '${r.empName} • ${formatDateStrId(r.reqDate)} (contoh: 1.5 atau 2)',
+                        labelText: 'Durasi Lembur (Jam)',
+                        initialValue: otVal == otVal.roundToDouble() ? '${otVal.toInt()}' : otVal.toStringAsFixed(1),
+                        confirmLabel: 'Terapkan',
+                        color: _accent,
+                      );
+                      if (typed == null || !mounted) return;
+                      final parsed = double.tryParse(typed.trim().replaceAll(',', '.'));
+                      if (parsed == null || parsed <= 0) {
+                        OfficeToast.show(context, 'Masukkan angka jam lembur lebih dari 0.', isWarning: true);
+                        return;
+                      }
+                      setState(() => _otHoursDraft[r.id] = parsed.clamp(0.5, 24.0));
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '${otVal == otVal.roundToDouble() ? otVal.toInt() : otVal.toStringAsFixed(1)} jam ✎',
+                        style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900, color: _accent),
+                      ),
                     ),
                   ),
                   IconButton(
@@ -593,11 +641,45 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
           const SizedBox(height: 12),
         ],
 
+        Builder(
+          builder: (_) {
+            final monthLogs = vm.attendance.where((a) => a.ym == vm.activeMonth).toList();
+            final lateCnt = monthLogs.where((a) => a.isLate).length;
+            final onTimeCnt = (monthLogs.length - lateCnt).clamp(0, monthLogs.length);
+            final dzMonth = vm.dzikir.where((d) => wibYearMonthOf(d.dateStr) == vm.activeMonth).toList();
+            final dzPagi = dzMonth.where((d) => d.pagiAt.isNotEmpty).length;
+            final dzPetang = dzMonth.where((d) => d.petangAt.isNotEmpty).length;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  OfficeStatusBadge(label: 'Tepat Waktu: $onTimeCnt', color: const Color(0xFF15803D), compact: true),
+                  OfficeStatusBadge(label: 'Terlambat: $lateCnt', color: lateCnt > 0 ? NfColors.danger : const Color(0xFF64748B), compact: true),
+                  OfficeStatusBadge(label: 'Dzikir Pagi: $dzPagi', color: const Color(0xFFD97706), compact: true),
+                  OfficeStatusBadge(label: 'Dzikir Petang: $dzPetang', color: const Color(0xFF4F46E5), compact: true),
+                ],
+              ),
+            );
+          },
+        ),
         TextField(
+          controller: _attSearchCtrl,
           onChanged: (v) => setState(() => _attSearch = v),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Cari nama karyawan atau tanggal (YYYY-MM-DD)...',
-            prefixIcon: Icon(Icons.search_rounded),
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _attSearch.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Hapus pencarian',
+                    onPressed: () {
+                      _attSearchCtrl.clear();
+                      setState(() => _attSearch = '');
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  )
+                : null,
           ),
         ),
         const SizedBox(height: 12),
@@ -748,6 +830,12 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                     ),
                   ),
               ],
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Text(
+              'Tanpa foto bukti absensi',
+              style: TextStyle(fontSize: 10.6, fontStyle: FontStyle.italic, color: muted),
             ),
           ],
         ],
@@ -934,169 +1022,300 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
               ),
             ),
           )
-        else
+        else ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: const [
+                OfficeStatusBadge(label: 'S1 Pagi', color: Color(0xFF0F766E), compact: true),
+                OfficeStatusBadge(label: 'S2 Sore', color: Color(0xFF1D4ED8), compact: true),
+                OfficeStatusBadge(label: 'FD Full Day', color: Color(0xFF7C3AED), compact: true),
+                OfficeStatusBadge(label: 'MP/MS Magang', color: Color(0xFF0284C7), compact: true),
+                OfficeStatusBadge(label: 'LBR Libur', color: Color(0xFF64748B), compact: true),
+                OfficeStatusBadge(label: 'Cuti / Izin / Sakit', color: Color(0xFFD97706), compact: true),
+              ],
+            ),
+          ),
           OfficeCard(
             padding: const EdgeInsets.all(10),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // HEADER 7 HARI
-                  Row(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 122,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(
-                        width: 126,
-                        child: Text('Karyawan', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900)),
+                        height: 46,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Karyawan', style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900)),
+                        ),
                       ),
-                      for (var d = 0; d < 7; d++) ...[
-                        Container(
-                          width: 64,
-                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          decoration: BoxDecoration(
-                            color: dates[d] == today
-                                ? _accent.withValues(alpha: isDark ? 0.24 : 0.14)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
+                      const Divider(height: 10),
+                      for (final emp in emps)
+                        SizedBox(
+                          height: 52,
                           child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                shortDayMonthId(dates[d]).day,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                  color: dates[d] == today ? _accent : null,
-                                ),
+                                emp.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
                               ),
                               Text(
-                                shortDayMonthId(dates[d]).dm,
-                                style: TextStyle(fontSize: 9.6, color: muted, fontWeight: FontWeight.w700),
+                                vm.branchFilter != 'ALL'
+                                    ? (emp.isIntern ? 'MAGANG • ${emp.role}' : emp.role)
+                                    : (emp.isIntern ? 'MAGANG • ${emp.branch}' : emp.branch),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 9.6, color: muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Divider(height: 12),
+                      SizedBox(
+                        height: 44,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text('Total / Shift', style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: muted)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 46 + 10 + (emps.length * 52.0) + 12 + 44,
+                  color: isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.08),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: 46,
+                          child: Row(
+                            children: [
+                              for (var d = 0; d < 7; d++)
+                                Container(
+                                  width: 64,
+                                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                                  padding: const EdgeInsets.symmetric(vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: dates[d] == today
+                                        ? _accent.withValues(alpha: isDark ? 0.24 : 0.14)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        shortDayMonthId(dates[d]).day,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w900,
+                                          color: dates[d] == today ? _accent : null,
+                                        ),
+                                      ),
+                                      Text(
+                                        shortDayMonthId(dates[d]).dm,
+                                        style: TextStyle(fontSize: 9.6, color: muted, fontWeight: FontWeight.w700),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Container(
+                                width: 88,
+                                margin: const EdgeInsets.only(left: 4),
+                                alignment: Alignment.center,
+                                child: Text('Ringkasan', style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: muted)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 10),
+                        for (final emp in emps)
+                          Builder(
+                            builder: (_) {
+                              var workDays = 0;
+                              var offDays = 0;
+                              for (var d = 0; d < 7; d++) {
+                                final sn0 = _effectiveShift(emp, dates[d]);
+                                if (const {'Shift 1', 'Shift 2', 'Full Day', 'Magang Pagi', 'Magang Siang'}.contains(sn0)) {
+                                  workDays++;
+                                } else if (const {'Libur', 'Cuti', 'Izin', 'Sakit'}.contains(sn0)) {
+                                  offDays++;
+                                }
+                              }
+                              return SizedBox(
+                                height: 52,
+                                child: Row(
+                                  children: [
+                                    for (var d = 0; d < 7; d++)
+                                      Builder(
+                                        builder: (_) {
+                                          final dt = dates[d];
+                                          final key = vm.scheduleCellKey(emp.id, emp.name, dt);
+                                          final isDirty = _schedDrafts.containsKey(key);
+                                          final sn = _effectiveShift(emp, dt);
+                                          final note = _effectiveNote(emp, dt);
+                                          final st = styleForShift(sn);
+                                          final isTodayCol = dt == today;
+                                          return Container(
+                                            width: 69,
+                                            height: 52,
+                                            alignment: Alignment.center,
+                                            color: isTodayCol
+                                                ? _accent.withValues(alpha: isDark ? 0.12 : 0.06)
+                                                : Colors.transparent,
+                                            child: GestureDetector(
+                                              onTap: () => _cycleScheduleCell(emp, dt),
+                                              onLongPress: vm.canManageHr
+                                                  ? () => showCustomScheduleSheet(context, vm: vm, initialEmployee: emp, initialDate: dt)
+                                                  : null,
+                                              child: AnimatedContainer(
+                                                duration: NfMotion.d(const Duration(milliseconds: 160)),
+                                                width: 64,
+                                                height: 44,
+                                                decoration: BoxDecoration(
+                                                  color: st.bg,
+                                                  borderRadius: BorderRadius.circular(11),
+                                                  border: isDirty
+                                                      ? Border.all(color: const Color(0xFFF59E0B), width: 2.2)
+                                                      : null,
+                                                ),
+                                                child: Stack(
+                                                  children: [
+                                                    Center(
+                                                      child: Column(
+                                                        mainAxisAlignment: MainAxisAlignment.center,
+                                                        children: [
+                                                          Text(
+                                                            st.short,
+                                                            style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: st.fg),
+                                                          ),
+                                                          if (st.sub.isNotEmpty)
+                                                            Text(
+                                                              st.sub,
+                                                              style: TextStyle(fontSize: 8.6, fontWeight: FontWeight.w700, color: st.fg.withValues(alpha: 0.86)),
+                                                            ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    if (note.isNotEmpty)
+                                                      Positioned(
+                                                        top: 4,
+                                                        right: 4,
+                                                        child: Container(
+                                                          width: 6,
+                                                          height: 6,
+                                                          decoration: const BoxDecoration(
+                                                            color: Color(0xFFFDE047),
+                                                            shape: BoxShape.circle,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    Container(
+                                      width: 88,
+                                      margin: const EdgeInsets.only(left: 4),
+                                      alignment: Alignment.center,
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            '$workDays Kerja',
+                                            style: const TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
+                                          ),
+                                          Text(
+                                            '$offDays Libur',
+                                            style: TextStyle(fontSize: 9.8, fontWeight: FontWeight.w700, color: muted),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        const Divider(height: 12),
+                        SizedBox(
+                          height: 44,
+                          child: Row(
+                            children: [
+                              for (var d = 0; d < 7; d++)
+                                Container(
+                                  width: 69,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: dates[d] == today
+                                        ? _accent.withValues(alpha: isDark ? 0.16 : 0.09)
+                                        : Colors.transparent,
+                                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(10)),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'S1: ${s1Count[d]}${filledCount[d] > 0 && s1Count[d] == 0 ? "!" : ""}',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          color: filledCount[d] > 0 && s1Count[d] == 0 ? NfColors.danger : const Color(0xFF0F766E),
+                                        ),
+                                      ),
+                                      Text(
+                                        'S2: ${s2Count[d]}${filledCount[d] > 0 && s2Count[d] == 0 ? "!" : ""}',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w900,
+                                          color: filledCount[d] > 0 && s2Count[d] == 0 ? NfColors.danger : const Color(0xFF1D4ED8),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              SizedBox(
+                                width: 92,
+                                child: Center(
+                                  child: Text(
+                                    '${emps.length} Tim',
+                                    style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w800, color: muted),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                  const Divider(height: 12),
-
-                  // BARIS PER KARYAWAN
-                  for (final emp in emps) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 126,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  emp.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
-                                ),
-                                Text(
-                                  emp.isIntern ? 'MAGANG • ${emp.branch}' : emp.branch,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 9.8, color: muted),
-                                ),
-                              ],
-                            ),
-                          ),
-                          for (var d = 0; d < 7; d++)
-                            Builder(
-                              builder: (_) {
-                                final dt = dates[d];
-                                final key = vm.scheduleCellKey(emp.id, emp.name, dt);
-                                final isDirty = _schedDrafts.containsKey(key);
-                                final sn = _effectiveShift(emp, dt);
-                                final st = styleForShift(sn);
-                                return GestureDetector(
-                                  onTap: () => _cycleScheduleCell(emp, dt),
-                                  onLongPress: vm.canManageHr
-                                      ? () => showCustomScheduleSheet(context, vm: vm, initialEmployee: emp, initialDate: dt)
-                                      : null,
-                                  child: AnimatedContainer(
-                                    duration: NfMotion.d(const Duration(milliseconds: 160)),
-                                    width: 64,
-                                    height: 44,
-                                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                                    decoration: BoxDecoration(
-                                      color: st.bg,
-                                      borderRadius: BorderRadius.circular(11),
-                                      border: isDirty
-                                          ? Border.all(color: const Color(0xFFF59E0B), width: 2.2)
-                                          : null,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          st.short,
-                                          style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w900, color: st.fg),
-                                        ),
-                                        if (st.sub.isNotEmpty)
-                                          Text(
-                                            st.sub,
-                                            style: TextStyle(fontSize: 8.6, fontWeight: FontWeight.w700, color: st.fg.withValues(alpha: 0.86)),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
                     ),
-                  ],
-
-                  const Divider(height: 14),
-                  // FOOTER: TOTAL PETUGAS PER SHIFT + PERINGATAN KOSONG
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 126,
-                        child: Text('Total Petugas / Shift', style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w900, color: muted)),
-                      ),
-                      for (var d = 0; d < 7; d++)
-                        Container(
-                          width: 64,
-                          margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Column(
-                            children: [
-                              Text(
-                                'S1: ${s1Count[d]}${filledCount[d] > 0 && s1Count[d] == 0 ? "!" : ""}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: filledCount[d] > 0 && s1Count[d] == 0 ? NfColors.danger : const Color(0xFF0F766E),
-                                ),
-                              ),
-                              Text(
-                                'S2: ${s2Count[d]}${filledCount[d] > 0 && s2Count[d] == 0 ? "!" : ""}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  color: filledCount[d] > 0 && s2Count[d] == 0 ? NfColors.danger : const Color(0xFF1D4ED8),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
+        ],
       ],
     );
   }
@@ -1207,6 +1426,36 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                         Expanded(child: _miniStat('Sisa', formatRupiah(l.remaining), l.remaining > 0 ? NfColors.danger : const Color(0xFF15803D))),
                       ],
                     ),
+                    if (l.monthlyInstallment > 0 || l.transferRef.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (l.monthlyInstallment > 0)
+                            OfficeStatusBadge(
+                              label: 'Cicilan: ${formatRupiah(l.monthlyInstallment)}/bln',
+                              color: const Color(0xFF0284C7),
+                              compact: true,
+                            ),
+                          if (l.transferRef.isNotEmpty)
+                            OfficeStatusBadge(
+                              label: 'Ref: ${l.transferRef}',
+                              color: const Color(0xFF15803D),
+                              compact: true,
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (l.isPendingDisbursement && !vm.canManageFinance) ...[
+                      const SizedBox(height: 8),
+                      const OfficeStatusBadge(
+                        label: 'Menunggu ACC & Pencairan Bendahara',
+                        icon: Icons.hourglass_top_rounded,
+                        color: Color(0xFF7C3AED),
+                        compact: true,
+                      ),
+                    ],
                     if (l.isPendingDisbursement && vm.canManageFinance) ...[
                       const SizedBox(height: 10),
                       OfficeGradientButton(
@@ -1261,8 +1510,8 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
               const SizedBox(height: 10),
             ],
         ] else ...[
-          // JATAH CUTI TAHUNAN
-          for (final emp in vm.employees.where((e) => !e.isDeviceAccount && e.isActive)) ...[
+          // JATAH CUTI TAHUNAN (Terpakai dihitung dinamis dari pengajuan Cuti Disetujui tahun berjalan!)
+          for (final emp in vm.activeScheduleEmployees) ...[
             Builder(
               builder: (_) {
                 final y = nowWib().year;
@@ -1270,7 +1519,8 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                     .where((q) => q.year == y && (q.employeeId == emp.id || q.employeeName == emp.name))
                     .toList();
                 final quota = hit.isNotEmpty ? hit.first.annualQuota : 12;
-                final used = hit.isNotEmpty ? hit.first.usedDays : 0;
+                final storedUsed = hit.isNotEmpty ? hit.first.usedDays : 0;
+                final used = vm.computeUsedLeaveDays(emp, y, storedUsedDays: storedUsed);
                 final rem = (quota - used).clamp(0, quota);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
@@ -1396,7 +1646,16 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                             selected: a.active,
                             compact: true,
                             color: const Color(0xFF15803D),
-                            onTap: () => vm.toggleAnnouncement(a),
+                            onTap: () async {
+                              try {
+                                await vm.toggleAnnouncement(a);
+                                if (context.mounted) {
+                                  OfficeToast.show(context, a.active ? 'Pengumuman diarsipkan.' : 'Pengumuman diaktifkan kembali.', isSuccess: true);
+                                }
+                              } catch (e) {
+                                if (context.mounted) OfficeToast.show(context, '$e', isError: true);
+                              }
+                            },
                           ),
                           const SizedBox(width: 6),
                           IconButton(
@@ -1409,7 +1668,13 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                                 icon: Icons.delete_outline_rounded,
                                 color: NfColors.danger,
                               );
-                              if (ok) await vm.deleteAnnouncement(a.id);
+                              if (!ok) return;
+                              try {
+                                await vm.deleteAnnouncement(a.id);
+                                if (context.mounted) OfficeToast.show(context, 'Pengumuman dihapus.', isSuccess: true);
+                              } catch (e) {
+                                if (context.mounted) OfficeToast.show(context, '$e', isError: true);
+                              }
                             },
                             icon: const Icon(Icons.delete_outline_rounded, size: 19, color: NfColors.danger),
                             visualDensity: VisualDensity.compact,
@@ -1468,10 +1733,21 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
         ),
         const SizedBox(height: 12),
         TextField(
+          controller: _empSearchCtrl,
           onChanged: (v) => setState(() => _empSearch = v),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Cari nama, Gmail, WA, atau jabatan...',
-            prefixIcon: Icon(Icons.search_rounded),
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _empSearch.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Hapus pencarian',
+                    onPressed: () {
+                      _empSearchCtrl.clear();
+                      setState(() => _empSearch = '');
+                    },
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                  )
+                : null,
           ),
         ),
         const SizedBox(height: 10),
@@ -1534,14 +1810,36 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                               ),
                               Text(list[i].email, style: const TextStyle(fontSize: 11.4, color: Color(0xFF0284C7), fontWeight: FontWeight.w700)),
                               Text(
-                                'WA: ${list[i].phone} • ${list[i].branch}',
+                                'WA: ${list[i].phone} • ${list[i].branch}${list[i].joinDate.isNotEmpty ? " • Mulai ${formatDateStrId(list[i].joinDate)}" : ""}',
                                 style: TextStyle(fontSize: 11, color: muted),
                               ),
+                              if (list[i].address.isNotEmpty)
+                                Text(
+                                  list[i].address,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 10.6, color: muted),
+                                ),
                             ],
                           ),
                         ),
                         GestureDetector(
-                          onTap: vm.canManageHr ? () => vm.toggleEmployeeStatus(list[i]) : null,
+                          onTap: vm.canManageHr
+                              ? () async {
+                                  try {
+                                    await vm.toggleEmployeeStatus(list[i]);
+                                    if (context.mounted) {
+                                      OfficeToast.show(
+                                        context,
+                                        'Status ${list[i].name} diubah ke ${list[i].isActive ? "Non-Aktif" : "Aktif"}.',
+                                        isSuccess: true,
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) OfficeToast.show(context, '$e', isError: true);
+                                  }
+                                }
+                              : null,
                           child: OfficeStatusBadge(
                             label: list[i].isActive ? 'Aktif' : 'Non-Aktif',
                             color: list[i].isActive ? const Color(0xFF15803D) : const Color(0xFF64748B),
@@ -1592,9 +1890,13 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
                                   color: NfColors.danger,
                                 );
                                 if (ok) {
-                                  await vm.deleteMasterEmployee(list[i]);
-                                  if (context.mounted) {
-                                    OfficeToast.show(context, '${list[i].name} dihapus dari database.', isSuccess: true);
+                                  try {
+                                    await vm.deleteMasterEmployee(list[i]);
+                                    if (context.mounted) {
+                                      OfficeToast.show(context, '${list[i].name} dihapus dari database.', isSuccess: true);
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) OfficeToast.show(context, '$e', isError: true);
                                   }
                                 }
                               },

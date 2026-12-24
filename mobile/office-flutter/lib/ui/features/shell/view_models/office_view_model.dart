@@ -1628,6 +1628,25 @@ class OfficeViewModel extends ChangeNotifier {
     await refreshAllData();
   }
 
+  Future<void> deleteSingleSchedule({
+    required OfficeEmployee employee,
+    required String dateStr,
+  }) async {
+    if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat menghapus jadwal shift.');
+    final key = scheduleCellKey(employee.id, employee.name, dateStr);
+    final existing = findScheduleFor(employeeId: employee.id, employeeName: employee.name, dateStr: dateStr);
+    final targetId = existing?.id ?? key;
+    schedDrafts.remove(key);
+    if (existing != null) {
+      await _supa.saveScheduleBatch([
+        {'op': 'delete', 'id': targetId},
+      ]);
+      await refreshAllData();
+    } else {
+      notifyListeners();
+    }
+  }
+
   String buildWeekScheduleWaText(
     String weekStart,
     Map<String, ({OfficeSchedule? entry, String existingId, String branchLabel})> drafts,

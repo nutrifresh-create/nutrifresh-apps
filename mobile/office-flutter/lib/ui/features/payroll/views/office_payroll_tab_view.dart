@@ -431,6 +431,12 @@ class _OfficePayrollTabViewState extends State<OfficePayrollTabView> {
             runSpacing: 6,
             children: [
               OfficeStatusBadge(label: 'Hadir ${r.hadir} hr', color: const Color(0xFF0F766E), compact: true),
+              if (r.scheduledWork > 0 || r.scheduledOff > 0)
+                OfficeStatusBadge(
+                  label: 'Jadwal ${r.scheduledWork} • Libur ${r.scheduledOff}',
+                  color: const Color(0xFF475569),
+                  compact: true,
+                ),
               OfficeStatusBadge(label: 'Telat ${r.telat}x', color: r.telat > 0 ? NfColors.danger : const Color(0xFF64748B), compact: true),
               OfficeStatusBadge(label: 'Lembur $lemburLbl', color: _accent, compact: true),
               if (r.mangkir > 0)
@@ -540,34 +546,43 @@ class _OfficePayrollTabViewState extends State<OfficePayrollTabView> {
                                   color: Color(0xFF0284C7),
                                 ),
                               ))
-                        : Row(
-                            children: [
-                              if (vm.canManageHr)
-                                Expanded(
-                                  child: OfficeGradientButton(
-                                    label: 'Ajukan',
-                                    icon: Icons.send_rounded,
-                                    colors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
-                                    height: 40,
-                                    loading: isBusy,
-                                    onTap: () => _submitToFinance(r),
-                                  ),
+                        : (!vm.canManageHr && !vm.isStrictOwner)
+                            ? const Align(
+                                alignment: Alignment.centerRight,
+                                child: OfficeStatusBadge(
+                                  label: 'Menunggu HR Ajukan',
+                                  icon: Icons.schedule_rounded,
+                                  color: Color(0xFF64748B),
                                 ),
-                              if (vm.isStrictOwner) ...[
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: OfficeGradientButton(
-                                    label: 'ACC & TF',
-                                    icon: Icons.check_rounded,
-                                    colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
-                                    height: 40,
-                                    loading: isBusy,
-                                    onTap: () => _paySalary(r),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                              )
+                            : Row(
+                                children: [
+                                  if (vm.canManageHr)
+                                    Expanded(
+                                      child: OfficeGradientButton(
+                                        label: 'Ajukan',
+                                        icon: Icons.send_rounded,
+                                        colors: const [Color(0xFF0284C7), Color(0xFF0369A1)],
+                                        height: 40,
+                                        loading: isBusy,
+                                        onTap: () => _submitToFinance(r),
+                                      ),
+                                    ),
+                                  if (vm.isStrictOwner) ...[
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: OfficeGradientButton(
+                                        label: 'ACC & TF',
+                                        icon: Icons.check_rounded,
+                                        colors: const [Color(0xFF0F766E), Color(0xFF15803D)],
+                                        height: 40,
+                                        loading: isBusy,
+                                        onTap: () => _paySalary(r),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
               ),
             ],
           ),

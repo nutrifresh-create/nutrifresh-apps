@@ -165,6 +165,7 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
   String _shiftName = 'Shift 1';
   final _noteCtrl = TextEditingController();
   bool _saving = false;
+  bool _hasExisting = false;
 
   @override
   void initState() {
@@ -172,16 +173,29 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
     _emps = widget.vm.activeScheduleEmployees;
     _selectedEmp = widget.initialEmployee ?? (_emps.isNotEmpty ? _emps.first : null);
     _dateStr = widget.initialDate ?? todayStrWib();
-    if (_selectedEmp != null) {
-      final ex = widget.vm.findScheduleFor(
-        employeeId: _selectedEmp!.id,
-        employeeName: _selectedEmp!.name,
-        dateStr: _dateStr,
-      );
-      if (ex != null) {
-        if (_shiftOptions.contains(ex.shiftName)) _shiftName = ex.shiftName;
-        _noteCtrl.text = ex.note;
-      }
+    _loadExistingForSelection();
+  }
+
+  void _loadExistingForSelection() {
+    final emp = _selectedEmp;
+    if (emp == null) {
+      _hasExisting = false;
+      return;
+    }
+    final key = widget.vm.scheduleCellKey(emp.id, emp.name, _dateStr);
+    final draft = widget.vm.schedDrafts[key];
+    final ex = widget.vm.findScheduleFor(
+      employeeId: emp.id,
+      employeeName: emp.name,
+      dateStr: _dateStr,
+    );
+    _hasExisting = ex != null || (draft?.entry != null);
+    final src = draft != null ? draft.entry : ex;
+    if (src != null) {
+      if (_shiftOptions.contains(src.shiftName)) _shiftName = src.shiftName;
+      _noteCtrl.text = src.note;
+    } else {
+      _noteCtrl.text = '';
     }
   }
 
@@ -203,6 +217,7 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
       setState(() {
         _dateStr =
             '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+        _loadExistingForSelection();
       });
     }
   }
@@ -224,6 +239,22 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
       if (!mounted) return;
       Navigator.of(context).pop();
       OfficeToast.show(context, 'Jadwal ${emp.name} (${formatDateStrId(_dateStr)}) disimpan!', isSuccess: true);
+    } catch (e) {
+      if (mounted) OfficeToast.show(context, '$e', isError: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _deleteSchedule() async {
+    final emp = _selectedEmp;
+    if (emp == null) return;
+    setState(() => _saving = true);
+    try {
+      await widget.vm.deleteSingleSchedule(employee: emp, dateStr: _dateStr);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      OfficeToast.show(context, 'Jadwal ${emp.name} (${formatDateStrId(_dateStr)}) dihapus.', isSuccess: true);
     } catch (e) {
       if (mounted) OfficeToast.show(context, '$e', isError: true);
     } finally {
@@ -280,7 +311,12 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
                   .toList(),
               onChanged: (v) {
                 final hit = _emps.where((e) => e.id == v).toList();
-                if (hit.isNotEmpty) setState(() => _selectedEmp = hit.first);
+                if (hit.isNotEmpty) {
+                  setState(() {
+                    _selectedEmp = hit.first;
+                    _loadExistingForSelection();
+                  });
+                }
               },
             ),
           const SizedBox(height: 12),
@@ -329,6 +365,20 @@ class _CustomScheduleSheetState extends State<_CustomScheduleSheet> {
             loading: _saving,
             onTap: _emps.isEmpty ? null : _submit,
           ),
+          if (_hasExisting) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _deleteSchedule,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(42),
+                foregroundColor: NfColors.danger,
+                side: BorderSide(color: NfColors.danger.withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('Hapus Jadwal Tanggal Ini', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
         ],
       ),
     );
@@ -380,8 +430,8 @@ class _AddLoanSheetState extends State<_AddLoanSheet> {
     if (emp == null) return;
     final total = parseFormattedInt(_totalCtrl.text);
     final inst = parseFormattedInt(_instCtrl.text);
-    if (total <= 0) {
-      OfficeToast.show(context, 'Nominal pinjaman harus lebih dari Rp 0.', isWarning: true);
+    if (total < 10000) {
+      OfficeToast.show(context, 'Nominal pinjaman minimal Rp 10.000.', isWarning: true);
       return;
     }
     setState(() => _saving = true);
@@ -669,13 +719,20 @@ class _SetLeaveQuotaSheetState extends State<_SetLeaveQuotaSheet> {
   Future<void> _submit() async {
     final emp = _selectedEmp;
     if (emp == null) return;
-    final days = int.tryParse(_daysCtrl.text.trim()) ?? 12;
+    final rawDays = int.tryParse(_daysCtrl.text.trim()) ?? 12;
+    final days = rawDays.clamp(0, 60);
     setState(() => _saving = true);
     try {
       await widget.vm.saveLeaveQuota(employee: emp, annualQuota: days);
       if (!mounted) return;
       Navigator.of(context).pop();
-      OfficeToast.show(context, 'Jatah cuti ${emp.name} (${nowWib().year}) diatur ke $days hari.', isSuccess: true);
+      OfficeToast.show(
+        context,
+        rawDays > 60
+            ? 'Jatah cuti ${emp.name} (${nowWib().year}) dibatasi maksimal $days hari.'
+            : 'Jatah cuti ${emp.name} (${nowWib().year}) diatur ke $days hari.',
+        isSuccess: true,
+      );
     } catch (e) {
       if (mounted) OfficeToast.show(context, '$e', isError: true);
     } finally {
