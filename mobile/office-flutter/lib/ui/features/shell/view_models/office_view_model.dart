@@ -1621,19 +1621,6 @@ class OfficeViewModel extends ChangeNotifier {
   }) async {
     if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat menghapus jadwal shift.');
     final key = scheduleCellKey(employee.id, employee.name, dateStr);
-    final saved = findScheduleFor(employeeId: employee.id, employeeName: employee.name, dateStr: dateStr);
-    final targetId = saved?.id ?? key;
-    await _supa.deleteSchedule(targetId);
-    schedDrafts.remove(key);
-    await refreshAllData();
-  }
-
-  Future<void> deleteSingleSchedule({
-    required OfficeEmployee employee,
-    required String dateStr,
-  }) async {
-    if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat menghapus jadwal shift.');
-    final key = scheduleCellKey(employee.id, employee.name, dateStr);
     final existing = findScheduleFor(employeeId: employee.id, employeeName: employee.name, dateStr: dateStr);
     final targetId = existing?.id ?? key;
     schedDrafts.remove(key);
