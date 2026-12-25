@@ -433,7 +433,7 @@ class PosLaporanSubTabs {
         .where((p) => p.paymentStatus.toLowerCase() == 'tempo')
         .fold<int>(0, (s, p) => s + (p.tempoAmount > 0 ? p.tempoAmount : p.totalCost));
     final totalLunas = activePurchases
-        .where((p) => p.paymentStatus.toLowerCase() != 'tempo')
+        .where((p) => !p.isPendingOwner && p.paymentStatus.toLowerCase() != 'tempo')
         .fold<int>(0, (s, p) => s + p.totalCost);
 
     final supplierNames = <String>{
@@ -682,7 +682,23 @@ class PosLaporanSubTabs {
                             compact: true,
                             onTap: () => PosImageLightbox.show(context, imageUrl: p.rejectPhotoUrl, title: 'Foto Rijek ${p.supplierName}'),
                           ),
-                        if (!p.isVoided && vm.isStrictOwner && p.paymentStatus.toLowerCase() == 'tempo')
+                        if (p.isPendingOwner && vm.isStrictOwner)
+                          PosPillChip(
+                            label: 'Lengkapi Harga',
+                            icon: Icons.price_check_rounded,
+                            selected: true,
+                            color: const Color(0xFFD97706),
+                            compact: true,
+                            onTap: () async {
+                              final ok = await PosVerifyPendingPurchaseSheet.show(
+                                context,
+                                vm: vm,
+                                purchase: p,
+                              );
+                              if (ok == true) onMutated();
+                            },
+                          ),
+                        if (!p.isVoided && !p.isPendingOwner && vm.isStrictOwner && p.paymentStatus.toLowerCase() == 'tempo')
                           PosPillChip(
                             label: 'Lunasi Tempo',
                             icon: Icons.payments_rounded,

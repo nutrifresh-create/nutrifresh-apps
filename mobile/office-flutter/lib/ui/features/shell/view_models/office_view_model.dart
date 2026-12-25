@@ -68,6 +68,7 @@ class OfficeViewModel extends ChangeNotifier {
   List<OfficePosProduct> posInventory = const [];
   List<OfficeBranchStock> branchInventory = const [];
   List<OfficeStockTransfer> stockTransfers = const [];
+  List<OfficePurchase> posPurchases = const [];
 
   StreamSubscription<AuthState>? _authSub;
   RealtimeChannel? _rtChannel;
@@ -361,6 +362,23 @@ class OfficeViewModel extends ChangeNotifier {
   int get pendingPayrollCount => payroll.where((p) => p.isPendingBendahara).length;
   int get pendingTransferCount => stockTransfers.where((t) => t.isPending).length;
 
+  List<OfficePurchase> get pendingOwnerPurchases {
+    return posPurchases.where((p) {
+      if (!p.isPendingOwner) return false;
+      if (branchFilter != 'ALL' && p.branchId != branchFilter) return false;
+      return true;
+    }).toList();
+  }
+
+  int get pendingOwnerPurchasesCount => pendingOwnerPurchases.length;
+
+  List<OfficePurchase> get filteredPurchases {
+    return posPurchases.where((p) {
+      if (branchFilter != 'ALL' && p.branchId != branchFilter) return false;
+      return true;
+    }).toList();
+  }
+
   /// Buku kas terfilter (cabang + scope bulan/semua + pencarian teks).
   List<OfficeCashbookEntry> get filteredCashbook {
     final q = cashbookSearch.trim().toLowerCase();
@@ -568,6 +586,7 @@ class OfficeViewModel extends ChangeNotifier {
         _supa.fetchPosInventory(),
         _supa.fetchBranchInventory(),
         _supa.fetchStockTransfers(),
+        _supa.fetchPurchases(),
       ]);
 
       // Abaikan hasil lama bila user sudah berpindah bulan/cabang lebih baru
@@ -604,6 +623,7 @@ class OfficeViewModel extends ChangeNotifier {
       applyIfOk<List<OfficePosProduct>>(18, (v) => posInventory = v);
       applyIfOk<List<OfficeBranchStock>>(19, (v) => branchInventory = v);
       applyIfOk<List<OfficeStockTransfer>>(20, (v) => stockTransfers = v);
+      applyIfOk<List<OfficePurchase>>(21, (v) => posPurchases = v);
 
       if (failedCount >= 6) {
         isOffline = true;
@@ -846,6 +866,173 @@ class OfficeViewModel extends ChangeNotifier {
     );
     await _supa.upsertDebt(debt);
     await refreshAllData();
+  }
+
+  /// Verifikasi & lengkapi Harga Beli, Koreksi Tare/Krat, Harga Jual & Pembayaran untuk Kulakan Staf.
+  Future<void> verifyPendingPurchase({
+    required OfficePurchase purchase,
+    required List<OfficePurchaseItem> updatedItems,
+    required Map<String, int> sellingPriceUpdates,
+    required int transferByOwner,
+    required String dueDate,
+    bool recordCashbookForTransfer = true,
+  }) async {
+    if (!isStrictOwner) {
+      throw Exception('Verifikasi harga kulakan khusus Pemilik Toko (Strict Owner).');
+    }
+    if (purchase.isVoided) {
+      throw Exception('Faktur ini sudah di-VOID.');
+    }
+    if (updatedItems.isEmpty) {
+      throw Exception('Daftar barang tidak boleh kosong.');
+    }
+    final grandTotal = updatedItems.fold<int>(0, (s, it) => s + it.subtotal);
+    if (grandTotal <= 0) {
+      throw Exception('Isi harga beli (> Rp 0) terlebih dahulu.');
+    }
+    final remaining = (grandTotal - purchase.cashFromDrawer).clamp(0, grandTotal);
+    final effTransfer = transferByOwner.clamp(0, remaining);
+    final tempoAmount = (remaining - effTransfer).clamp(0, remaining);
+    if (tempoAmount > 0 && dueDate.trim().isEmpty) {
+      throw Exception('Pilih Tanggal Jatuh Tempo untuk sisa pembayaran Tempo.');
+    }
+
+    final actor = profile?.name ?? 'Owner';
+    await _runMutation(() async {
+      // 1. Koreksi stok selisih Tare/Krat secara atomik (0 log Waste!)
+      final oldMap = <String, double>{};
+      for (final oldIt in purchase.effectiveItems) {
+        oldMap[oldIt.productId] = (oldMap[oldIt.productId] ?? 0) + oldIt.baseQty;
+      }
+      final newMap = <String, double>{};
+      for (final newIt in updatedItems) {
+        newMap[newIt.productId] = (newMap[newIt.productId] ?? 0) + newIt.baseQty;
+      }
+      final tareAdjusts = <Map<String, dynamic>>[];
+      for (final entry in newMap.entries) {
+        final delta = (entry.value - (oldMap[entry.key] ?? 0)).round();
+        if (delta != 0) {
+          tareAdjusts.add({
+            'product_id': entry.key,
+            'delta_qty': delta,
+            'reason': 'Koreksi Tare/Krat Kulakan Office (${purchase.id})',
+          });
+        }
+      }
+      if (tareAdjusts.isNotEmpty) {
+        await _supa.batchAdjustStockAtomicRpc(
+          items: tareAdjusts,
+          reason: 'Koreksi Tare/Krat Kulakan Office (${purchase.id})',
+          refId: purchase.id,
+          actor: actor,
+          branchId: purchase.branchId,
+        );
+      }
+
+      // 2. Hitung HPP Moving-Average + simpan HPP & Harga Jual baru ke `nf_inventory`
+      final freshInv = await _supa.fetchPosInventory() ?? posInventory;
+      final freshBranch = await _supa.fetchBranchInventory() ?? branchInventory;
+      for (final it in updatedItems) {
+        final prodHits = freshInv.where((p) => p.id == it.productId);
+        if (prodHits.isEmpty) continue;
+        final prod = prodHits.first;
+        final bHits = freshBranch
+            .where((b) => b.branchId == purchase.branchId && b.productId == it.productId);
+        final bRow = bHits.isNotEmpty ? bHits.first : null;
+        final curStock = bRow?.stock ?? prod.stock;
+        final curCost = (bRow != null && bRow.cost > 0) ? bRow.cost.toDouble() : prod.cost.toDouble();
+        final avgCost = OfficePurchase.computeMovingAverageCost(
+          currentStockBase: curStock,
+          oldUnitCost: curCost,
+          incomingBaseQty: it.baseQty,
+          incomingUnitCost: it.unitCost,
+          unit: it.unit,
+        );
+        final newSell = sellingPriceUpdates[it.productId] ?? prod.price;
+        await _supa.updateProductCostAndPrice(
+          productId: it.productId,
+          branchId: purchase.branchId,
+          newCost: avgCost.round(),
+          newPrice: newSell > 0 ? newSell : prod.price,
+        );
+      }
+
+      // 3. Simpan faktur `nf_purchases` sebagai terverifikasi (Lunas / Tempo)
+      final updatedRec = OfficePurchase(
+        id: purchase.id,
+        branchId: purchase.branchId,
+        dateIso: purchase.dateIso,
+        supplierName: purchase.supplierName,
+        staffName: purchase.staffName,
+        invoiceNo: purchase.invoiceNo,
+        productId: updatedItems.first.productId,
+        productName: purchase.productName,
+        qty: updatedItems.first.baseQty,
+        unit: updatedItems.first.unit,
+        unitCost: updatedItems.first.unitCost,
+        totalCost: grandTotal,
+        paymentStatus: tempoAmount > 0 ? 'Tempo' : 'Lunas',
+        pricingStatus: 'completed',
+        cashFromDrawer: purchase.cashFromDrawer,
+        transferByOwner: effTransfer,
+        tempoAmount: tempoAmount,
+        dueDate: tempoAmount > 0 ? dueDate.trim() : '-',
+        invoicePhotoUrl: purchase.invoicePhotoUrl,
+        paymentProofUrl: purchase.paymentProofUrl,
+        rejectPhotoUrl: purchase.rejectPhotoUrl,
+        rejectNote: purchase.rejectNote,
+        status: purchase.status,
+        verifiedBy: actor,
+        items: updatedItems,
+        rawData: purchase.rawData,
+      );
+      await _supa.savePurchaseRecord(updatedRec);
+
+      // 4. Catat Buku Kas Perusahaan bila ada TF Owner (tidak dobel dengan Cash Laci staf!)
+      if (recordCashbookForTransfer && effTransfer > 0) {
+        await _supa.upsertCashbookEntry(OfficeCashbookEntry(
+          id: generateOfficeId('CB'),
+          branchId: purchase.branchId,
+          date: todayStrWib(),
+          kind: 'BEBAN_PERUSAHAAN',
+          category: 'Kulakan Buah (TF Owner)',
+          note:
+              'TF Kulakan ${purchase.supplierName}: ${purchase.productName} (${purchase.id})',
+          amount: effTransfer,
+          entryGroup: 'OPERASIONAL',
+          status: 'active',
+          sourceType: 'pos_purchase',
+          updatedBy: actor,
+          rawData: {'sourceRef': purchase.id},
+        ));
+      }
+
+      // 5. Kirim sisa Tempo ke Hutang Supplier Office secara otomatis
+      if (tempoAmount > 0) {
+        await _supa.bridgeTempoPurchaseToOfficeRpc(
+          purchaseId: purchase.id,
+          supplierName: purchase.supplierName,
+          amount: tempoAmount,
+          dueDate: dueDate.trim(),
+          note: '${purchase.productName}${purchase.invoiceNo != '-' ? ' [${purchase.invoiceNo}]' : ''}',
+          staffName: actor,
+          branchId: purchase.branchId,
+        );
+      }
+
+      unawaited(_supa.logAuditEvent(
+        action: 'OFFICE_VERIFY_PURCHASE',
+        entityType: 'purchase',
+        entityId: purchase.id,
+        summary:
+            'Verifikasi Kulakan ${purchase.supplierName} (${formatRupiah(grandTotal)} • ${updatedRec.paymentStatus})',
+        reason: 'Koreksi tare, isi HPP & harga jual dari NutriFresh Office',
+        actorName: actor,
+        actorRole: profile?.primaryRole ?? 'owner',
+        branchId: purchase.branchId,
+      ));
+      await refreshAllData();
+    });
   }
 
   Future<void> settleDebtReceivable(OfficeDebt debt) async {

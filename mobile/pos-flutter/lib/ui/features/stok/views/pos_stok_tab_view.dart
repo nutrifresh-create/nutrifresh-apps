@@ -1554,6 +1554,51 @@ class _PosStokTabViewState extends State<PosStokTabView> {
           const SizedBox(height: 10),
 
           // 3. MENU UTAMA STOK BERGAYA WEB (Rapi & Tidak Membingungkan Staf Awam!):
+          if (vm.isStrictOwner && vm.pendingOwnerPurchasesCount > 0) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => PosPurchaseHistorySheet.show(
+                context,
+                vm: vm,
+                initialStatusFilter: 'PENDING',
+              ),
+              child: PosCard(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                radius: 14,
+                tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.22 : 0.10),
+                borderColor: const Color(0xFFD97706).withValues(alpha: 0.45),
+                child: Row(
+                  children: [
+                    const PosSquircleIcon(
+                      icon: Icons.pending_actions_rounded,
+                      color: Color(0xFFD97706),
+                      size: 34,
+                      iconSize: 18,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${vm.pendingOwnerPurchasesCount} Kulakan Staf Menunggu Harga Owner',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900),
+                          ),
+                          Text(
+                            'Ketuk untuk cek foto timbangan, koreksi krat/tare, isi harga beli & jual.',
+                            style: TextStyle(fontSize: 10.6, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Color(0xFFD97706)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+
           // Urutan persis prioritas harian: 1. Kulakan, 2. +Produk, 3. Parsel, 4. Jus, 5. Buah Potong, 6. Menu Stok
           NfStaggeredEntrance(
             index: 2,
@@ -1570,7 +1615,9 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     icon: Icons.local_shipping_rounded,
                     label: 'Kulakan',
                     color: const Color(0xFFD97706),
-                    badge: minusItems.isNotEmpty ? '${minusItems.length}' : null,
+                    badge: (vm.isStrictOwner && vm.pendingOwnerPurchasesCount > 0)
+                        ? '${vm.pendingOwnerPurchasesCount}'
+                        : (minusItems.isNotEmpty ? '${minusItems.length}' : null),
                     onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
                   ),
                   if (vm.canStoreMgmt)

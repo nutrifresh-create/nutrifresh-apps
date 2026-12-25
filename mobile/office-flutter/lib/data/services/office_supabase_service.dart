@@ -1200,6 +1200,166 @@ class OfficeSupabaseService {
     } catch (_) {}
   }
 
+  // === VERIFIKASI KULAKAN STAF (`nf_purchases`) & KOREKSI TARE/HPP/HARGA JUAL ===
+
+  Future<List<OfficePurchase>?> fetchPurchases({int limit = 200}) async {
+    try {
+      final rows = await _db
+          .from('nf_purchases')
+          .select()
+          .eq('tenant_id', OfficeConfig.tenantId)
+          .order('purchase_date', ascending: false)
+          .limit(limit);
+      return rows
+          .map((r) => OfficePurchase.fromRow(Map<String, dynamic>.from(r)))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> savePurchaseRecord(OfficePurchase rec) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final data = <String, dynamic>{
+      ...rec.rawData,
+      'id': rec.id,
+      'date': rec.dateIso.isNotEmpty ? rec.dateIso : nowIso,
+      'branchId': rec.branchId,
+      'staffName': rec.staffName,
+      'supplierName': rec.supplierName,
+      'invoiceNo': rec.invoiceNo,
+      'productId': rec.productId,
+      'productName': rec.productName,
+      'qty': rec.qty.round(),
+      'unit': rec.unit,
+      'unitCost': rec.unitCost.round(),
+      'totalCost': rec.totalCost,
+      'items': rec.items.map((e) => e.toJson()).toList(),
+      'cashFromDrawer': rec.cashFromDrawer,
+      'transferByOwner': rec.transferByOwner,
+      'tempoAmount': rec.tempoAmount,
+      'paymentStatus': rec.paymentStatus,
+      'pricingStatus': rec.pricingStatus,
+      if (rec.verifiedBy.isNotEmpty) 'verifiedBy': rec.verifiedBy,
+      'verifiedAt': nowIso,
+      'dueDate': rec.dueDate,
+      'paidDate': (!rec.isPendingOwner && rec.tempoAmount == 0) ? nowIso : null,
+      'invoicePhotoUrl': rec.invoicePhotoUrl,
+      'paymentProofUrl': rec.paymentProofUrl,
+      'rejectPhotoUrl': rec.rejectPhotoUrl,
+      'rejectNote': rec.rejectNote,
+      'status': rec.status,
+      'updatedAt': nowIso,
+    };
+    await _db.from('nf_purchases').upsert({
+      'id': rec.id,
+      'tenant_id': OfficeConfig.tenantId,
+      'branch_id': rec.branchId,
+      'purchase_date': rec.dateIso.isNotEmpty ? rec.dateIso : nowIso,
+      'supplier_name': rec.supplierName,
+      'product_id': rec.productId,
+      'total_cost': rec.totalCost,
+      'payment_status': rec.paymentStatus,
+      'due_date': rec.dueDate == '-' ? null : rec.dueDate,
+      'data': data,
+      'updated_at': nowIso,
+    });
+  }
+
+  Future<void> batchAdjustStockAtomicRpc({
+    required List<Map<String, dynamic>> items,
+    required String reason,
+    required String refId,
+    required String actor,
+    required String branchId,
+  }) async {
+    if (items.isEmpty) return;
+    for (final it in items) {
+      await _db.rpc(
+        'nf_adjust_stock_atomic',
+        params: {
+          'p_product_id': '${it['product_id'] ?? ''}',
+          'p_delta_qty': (it['delta_qty'] as num).round(),
+          'p_new_unit_cost': null,
+          'p_reason': '${it['reason'] ?? reason}',
+          'p_ref_id': refId,
+          'p_actor': actor,
+          'p_prevent_negative': false,
+          'p_tenant_id': OfficeConfig.tenantId,
+          'p_branch_id': branchId,
+        },
+      );
+    }
+  }
+
+  Future<void> updateProductCostAndPrice({
+    required String productId,
+    required String branchId,
+    required int newCost,
+    required int newPrice,
+  }) async {
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final existing = await _db
+        .from('nf_inventory')
+        .select('data, price, cost')
+        .eq('tenant_id', OfficeConfig.tenantId)
+        .eq('id', productId)
+        .maybeSingle();
+    if (existing == null) return;
+    final oldData = existing['data'] is Map
+        ? Map<String, dynamic>.from(existing['data'] as Map)
+        : <String, dynamic>{};
+    final effCost = newCost > 0 ? newCost : asInt(existing['cost']);
+    final effPrice = newPrice > 0 ? newPrice : asInt(existing['price']);
+    oldData['cost'] = effCost;
+    oldData['price'] = effPrice;
+    oldData['updatedAt'] = nowIso;
+
+    await _db
+        .from('nf_inventory')
+        .update({
+          'cost': effCost,
+          'price': effPrice,
+          'data': oldData,
+          'updated_at': nowIso,
+        })
+        .eq('tenant_id', OfficeConfig.tenantId)
+        .eq('id', productId);
+
+    try {
+      await _db
+          .from('nf_branch_inventory')
+          .update({'cost': effCost, 'updated_at': nowIso})
+          .eq('tenant_id', OfficeConfig.tenantId)
+          .eq('branch_id', branchId)
+          .eq('product_id', productId);
+    } catch (_) {}
+  }
+
+  Future<void> bridgeTempoPurchaseToOfficeRpc({
+    required String purchaseId,
+    required String supplierName,
+    required int amount,
+    required String dueDate,
+    required String note,
+    required String staffName,
+    required String branchId,
+  }) async {
+    await _db.rpc(
+      'nf_bridge_tempo_purchase_to_office',
+      params: {
+        'p_purchase_id': purchaseId,
+        'p_supplier_name': supplierName,
+        'p_amount': amount,
+        'p_due_date': dueDate,
+        'p_note': note,
+        'p_staff_name': staffName,
+        'p_tenant_id': OfficeConfig.tenantId,
+        'p_branch_id': branchId,
+      },
+    );
+  }
+
   RealtimeChannel subscribeOfficeChanges(VoidCallback onRemoteChange) {
     final ch = _db.channel('nf_office_live_${DateTime.now().millisecondsSinceEpoch}');
     for (final tbl in const [
@@ -1223,6 +1383,7 @@ class OfficeSupabaseService {
       'nf_inventory',
       'nf_branch_inventory',
       'nf_stock_transfers',
+      'nf_purchases',
     ]) {
       ch.onPostgresChanges(
         event: PostgresChangeEvent.all,

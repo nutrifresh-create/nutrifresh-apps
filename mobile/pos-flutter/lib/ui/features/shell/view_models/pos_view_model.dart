@@ -60,6 +60,9 @@ class PosViewModel extends ChangeNotifier {
 
   // --- Data Operasional & Laporan Gelombang 4 ---
   List<PosPurchase> purchases = const [];
+  List<PosPurchase> get pendingOwnerPurchases =>
+      purchases.where((p) => p.isPendingOwner).toList();
+  int get pendingOwnerPurchasesCount => pendingOwnerPurchases.length;
   List<PosWasteLog> wasteLogs = const [];
   List<PosSupplyUsage> supplyUsages = const [];
   List<PosShiftLog> shiftLogs = const [];
@@ -891,10 +894,12 @@ class PosViewModel extends ChangeNotifier {
         _supa.fetchActiveShiftState(),
         _supa.fetchRecentTransactions(activeBranchId, limit: 250),
         _supa.fetchRecentExpenses(activeBranchId, limit: 200),
+        _supa.fetchPurchases(activeBranchId, limit: 250),
       ]);
       shift = res[0] as PosShiftState;
       transactions = res[1] as List<PosTransaction>;
       expenses = res[2] as List<PosExpense>;
+      purchases = res[3] as List<PosPurchase>;
       await _store.saveShiftCache(shift);
       notifyListeners();
     } catch (_) {}

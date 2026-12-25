@@ -10,6 +10,7 @@ import '../../../../core/widgets/office_ui_kit.dart';
 import '../../../../domain/models/office_models.dart';
 import '../../shell/view_models/office_view_model.dart';
 import 'office_finance_modals.dart';
+import 'office_purchase_verify_sheet.dart';
 
 /// Pilar 2: Keuangan Penuh — 3 Sub-Tab:
 /// 1. Buku Kas Perusahaan (+ Catat Cepat 4-Mode, Scope Bulan/Semua, Search, VOID Audit Trail)
@@ -161,15 +162,18 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
   @override
   Widget build(BuildContext context) {
     final vm = widget.vm;
+    final pendingPurCnt = vm.pendingOwnerPurchasesCount;
     final options = <String>[
       if (vm.canAccessMenu('ringkasan')) 'cashbook',
       if (vm.canAccessMenu('kewajiban')) 'debts',
+      if (vm.isStrictOwner) 'purchases',
       if (vm.canAccessMenu('aset')) 'assets',
     ];
     final labels = <String>[
       if (vm.canAccessMenu('ringkasan')) 'Buku Kas',
-      if (vm.canAccessMenu('kewajiban')) 'Hutang/Piutang',
-      if (vm.canAccessMenu('aset')) 'Aset & Susut',
+      if (vm.canAccessMenu('kewajiban')) 'Hutang',
+      if (vm.isStrictOwner) (pendingPurCnt > 0 ? 'Kulakan ($pendingPurCnt)' : 'Kulakan'),
+      if (vm.canAccessMenu('aset')) 'Aset',
     ];
     if (options.isEmpty) {
       return const Center(
@@ -210,7 +214,11 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
               key: ValueKey('fin_sub_$_subTab'),
               child: _subTab == 'debts'
                   ? _buildDebtsPane(context)
-                  : (_subTab == 'assets' ? _buildAssetsPane(context) : _buildCashbookPane(context)),
+                  : (_subTab == 'purchases'
+                      ? _buildPurchasesPane(context)
+                      : (_subTab == 'assets'
+                          ? _buildAssetsPane(context)
+                          : _buildCashbookPane(context))),
             ),
           ),
         ),
@@ -820,6 +828,171 @@ class _OfficeKeuanganTabViewState extends State<OfficeKeuanganTabView> {
               }),
               const SizedBox(height: 8),
             ],
+        ],
+      ),
+    );
+  }
+
+  // =========================================================================
+  // SUB-TAB KULAKAN & VERIFIKASI HARGA OWNER
+  // =========================================================================
+
+  Widget _buildPurchasesPane(BuildContext context) {
+    final vm = widget.vm;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    final allRows = vm.filteredPurchases;
+    final pendingRows = allRows.where((p) => p.isPendingOwner).toList();
+    final verifiedRows = allRows.where((p) => !p.isPendingOwner).toList();
+
+    return NfFruitPullRefresh(
+      onRefresh: vm.refreshAllData,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 120),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: OfficeCard(
+                  padding: const EdgeInsets.all(13),
+                  radius: 18,
+                  tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.18 : 0.08),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Menunggu Harga', style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${pendingRows.length} Faktur',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFD97706)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OfficeCard(
+                  padding: const EdgeInsets.all(13),
+                  radius: 18,
+                  tintColor: const Color(0xFF0F766E).withValues(alpha: isDark ? 0.18 : 0.08),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Terverifikasi', style: TextStyle(fontSize: 11, color: muted, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${verifiedRows.length} Faktur',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F766E)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (allRows.isEmpty)
+            const OfficeEmptyCard(
+              icon: Icons.local_shipping_outlined,
+              title: 'Belum ada faktur kulakan',
+              subtitle: 'Begitu staf input bongkaran barang di POS, faktur akan muncul real-time di sini.',
+            )
+          else ...[
+            for (final pur in [...pendingRows, ...verifiedRows.take(40)])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OfficeCard(
+                  padding: const EdgeInsets.all(12),
+                  radius: 16,
+                  borderColor: pur.isPendingOwner
+                      ? const Color(0xFFD97706).withValues(alpha: 0.55)
+                      : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pur.supplierName,
+                                  style: const TextStyle(fontSize: 13.4, fontWeight: FontWeight.w900),
+                                ),
+                                Text(
+                                  '${formatDateTimeStrId(pur.dateIso)} • ${pur.staffName}${pur.invoiceNo != '-' ? ' • ${pur.invoiceNo}' : ''}',
+                                  style: TextStyle(fontSize: 10.6, color: muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          OfficeStatusBadge(
+                            label: pur.isVoided
+                                ? 'VOID'
+                                : (pur.isPendingOwner ? 'Tunggu Harga' : pur.paymentStatus),
+                            color: pur.isVoided
+                                ? const Color(0xFF64748B)
+                                : (pur.isPendingOwner
+                                    ? const Color(0xFFD97706)
+                                    : (pur.paymentStatus.toLowerCase() == 'tempo'
+                                        ? NfColors.danger
+                                        : const Color(0xFF15803D))),
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      for (final it in pur.effectiveItems)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: Text(
+                            '• ${it.productName} (${formatQtyUnit(it.baseQty, it.unit)})${it.includesCrate ? " ⚠️ dgn krat" : ""}${!pur.isPendingOwner && it.subtotal > 0 ? " • ${formatRupiah(it.subtotal)}" : ""}',
+                            style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      if (pur.cashFromDrawer > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '💵 Cash Laci Toko: ${formatRupiah(pur.cashFromDrawer)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ),
+                      if (!pur.isPendingOwner && !pur.isVoided)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Total: ${formatRupiah(pur.totalCost)}${pur.transferByOwner > 0 ? " • TF ${formatRupiah(pur.transferByOwner)}" : ""}${pur.tempoAmount > 0 ? " • Tempo ${formatRupiah(pur.tempoAmount)}" : ""}',
+                            style: TextStyle(fontSize: 11.2, fontWeight: FontWeight.w800, color: muted),
+                          ),
+                        ),
+                      if (pur.isPendingOwner && vm.isStrictOwner) ...[
+                        const SizedBox(height: 8),
+                        OfficePillChip(
+                          label: 'Verifikasi Harga, Tare & Harga Jual',
+                          icon: Icons.price_check_rounded,
+                          selected: true,
+                          compact: true,
+                          color: const Color(0xFFD97706),
+                          onTap: () => OfficePurchaseVerifySheet.show(
+                            context,
+                            vm: vm,
+                            purchase: pur,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

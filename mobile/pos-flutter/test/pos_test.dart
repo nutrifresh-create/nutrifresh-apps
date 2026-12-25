@@ -1530,8 +1530,42 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.8');
-      expect(PosConfig.buildNumber, 20000029);
+      expect(PosConfig.appVersion, '2.8.9');
+      expect(PosConfig.buildNumber, 20000030);
+    });
+  });
+
+  group('v2.8.9 — Kulakan 1-Form Universal, Tare & Blind Receiving', () {
+    test('PosPurchaseItem & PosPurchase serialize Tare, Crate & Pending Owner cleanly', () {
+      const it = PosPurchaseItem(
+        productId: 'NF-ANGGUR-LONG-CRIMSON',
+        productName: 'Anggur Long Crimson',
+        unit: 'Gram',
+        mode: 'universal',
+        baseQty: 5255,
+        unitCost: 0,
+        subtotal: 0,
+        grossBaseQty: 5255,
+        tareBaseQty: 0,
+        includesCrate: true,
+      );
+      final roundTrip = PosPurchaseItem.fromJson(it.toJson());
+      expect(roundTrip.effectiveGrossBaseQty, 5255);
+      expect(roundTrip.includesCrate, isTrue);
+
+      final pur = PosPurchase.fromRow({
+        'id': 'PUR-TEST-1',
+        'supplier_name': 'ABC Cilacap',
+        'payment_status': 'Menunggu Harga',
+        'data': {
+          'pricingStatus': 'pending_owner',
+          'cashFromDrawer': 50000,
+          'items': [it.toJson()],
+        },
+      });
+      expect(pur.isPendingOwner, isTrue);
+      expect(pur.hasUnweighedCrate, isTrue);
+      expect(pur.cashFromDrawer, 50000);
     });
   });
 }

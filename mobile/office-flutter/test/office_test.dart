@@ -615,4 +615,55 @@ void main() {
       expect(OfficeUpdateService.resolveDesktopDownloadUrl(m, isMac: true), endsWith('NutriFresh_Office_MacBook.dmg'));
     });
   });
+
+  group('v2.3.2 — Verifikasi Kulakan Staf, Tare & Moving Average HPP', () {
+    test('OfficePurchase parses pending staff crate receiving & calculates moving average HPP accurately', () {
+      final pur = OfficePurchase.fromRow({
+        'id': 'PUR-OFF-1',
+        'branch_id': 'cabang-1',
+        'supplier_name': 'ABC Cilacap',
+        'payment_status': 'Menunggu Harga',
+        'data': {
+          'pricingStatus': 'pending_owner',
+          'cashFromDrawer': 100000,
+          'items': [
+            {
+              'productId': 'NF-ANGGUR-LONG-CRIMSON',
+              'productName': 'Anggur Long Crimson',
+              'unit': 'Gram',
+              'baseQty': 5255,
+              'grossBaseQty': 5255,
+              'tareBaseQty': 0,
+              'includesCrate': true,
+              'unitCost': 0,
+              'subtotal': 0,
+            }
+          ],
+        },
+      });
+      expect(pur.isPendingOwner, isTrue);
+      expect(pur.hasUnweighedCrate, isTrue);
+      expect(pur.cashFromDrawer, 100000);
+
+      final avg = OfficePurchase.computeMovingAverageCost(
+        currentStockBase: 6500,
+        oldUnitCost: 70000,
+        incomingBaseQty: 4500,
+        incomingUnitCost: 80000,
+        unit: 'Gram',
+      );
+      expect(avg.round(), 76923);
+
+      final freshAvg = OfficePurchase.computeMovingAverageCost(
+        currentStockBase: 4500,
+        oldUnitCost: 70000,
+        incomingBaseQty: 4500,
+        incomingUnitCost: 80000,
+        unit: 'Gram',
+      );
+      expect(freshAvg, 80000);
+      expect(OfficeConfig.appVersion, '2.3.2');
+      expect(OfficeConfig.buildNumber, 20000005);
+    });
+  });
 }

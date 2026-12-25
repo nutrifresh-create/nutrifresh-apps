@@ -63,11 +63,15 @@ class PosPurchaseItem {
     required this.productId,
     required this.productName,
     required this.unit,
-    required this.mode, // 'import' | 'local' | 'regular'
+    required this.mode, // 'universal' | 'import' | 'local' | 'regular'
     required this.baseQty,
     required this.unitCost,
     required this.subtotal,
     this.detailNote = '',
+    this.grossBaseQty = 0,
+    this.tareBaseQty = 0,
+    this.rejectBaseQty = 0,
+    this.includesCrate = false,
   });
 
   final String productId;
@@ -78,6 +82,38 @@ class PosPurchaseItem {
   final double unitCost;
   final int subtotal;
   final String detailNote;
+  final double grossBaseQty;
+  final double tareBaseQty;
+  final double rejectBaseQty;
+  final bool includesCrate;
+
+  double get effectiveGrossBaseQty =>
+      grossBaseQty > 0 ? grossBaseQty : (baseQty + tareBaseQty + rejectBaseQty);
+
+  PosPurchaseItem copyWith({
+    double? baseQty,
+    double? unitCost,
+    int? subtotal,
+    String? detailNote,
+    double? grossBaseQty,
+    double? tareBaseQty,
+    double? rejectBaseQty,
+    bool? includesCrate,
+  }) =>
+      PosPurchaseItem(
+        productId: productId,
+        productName: productName,
+        unit: unit,
+        mode: mode,
+        baseQty: baseQty ?? this.baseQty,
+        unitCost: unitCost ?? this.unitCost,
+        subtotal: subtotal ?? this.subtotal,
+        detailNote: detailNote ?? this.detailNote,
+        grossBaseQty: grossBaseQty ?? this.grossBaseQty,
+        tareBaseQty: tareBaseQty ?? this.tareBaseQty,
+        rejectBaseQty: rejectBaseQty ?? this.rejectBaseQty,
+        includesCrate: includesCrate ?? this.includesCrate,
+      );
 
   Map<String, dynamic> toJson() => {
         'productId': productId,
@@ -88,17 +124,25 @@ class PosPurchaseItem {
         'unitCost': unitCost.round(),
         'subtotal': subtotal,
         'detailNote': detailNote,
+        if (grossBaseQty > 0) 'grossBaseQty': grossBaseQty.round(),
+        if (tareBaseQty > 0) 'tareBaseQty': tareBaseQty.round(),
+        if (rejectBaseQty > 0) 'rejectBaseQty': rejectBaseQty.round(),
+        if (includesCrate) 'includesCrate': true,
       };
 
   factory PosPurchaseItem.fromJson(Map<String, dynamic> m) => PosPurchaseItem(
         productId: asStr(m['productId'], asStr(m['product_id'])),
         productName: asStr(m['productName'], asStr(m['name'], 'Produk')),
         unit: asStr(m['unit'], 'Gram'),
-        mode: asStr(m['mode'], 'regular'),
+        mode: asStr(m['mode'], 'universal'),
         baseQty: asDouble(m['baseQty'], asDouble(m['qty'])),
         unitCost: asDouble(m['unitCost']),
         subtotal: asInt(m['subtotal']),
         detailNote: asStr(m['detailNote']),
+        grossBaseQty: asDouble(m['grossBaseQty']),
+        tareBaseQty: asDouble(m['tareBaseQty']),
+        rejectBaseQty: asDouble(m['rejectBaseQty']),
+        includesCrate: m['includesCrate'] == true,
       );
 }
 
@@ -127,6 +171,9 @@ class PosPurchase {
     this.rejectPhotoUrl = '',
     this.rejectNote = '',
     this.status = 'active',
+    this.pricingStatus = 'completed',
+    this.verifiedBy = '',
+    this.verifiedAt,
     this.voidReason = '',
     this.paidDate,
     this.items = const [],
@@ -155,12 +202,19 @@ class PosPurchase {
   final String rejectPhotoUrl;
   final String rejectNote;
   final String status; // 'active' | 'voided'
+  final String pricingStatus; // 'pending_owner' | 'completed'
+  final String verifiedBy;
+  final DateTime? verifiedAt;
   final String voidReason;
   final DateTime? paidDate;
   final List<PosPurchaseItem> items;
   final Map<String, dynamic> rawData;
 
   bool get isVoided => status == 'voided';
+  bool get isPendingOwner =>
+      !isVoided &&
+      (pricingStatus == 'pending_owner' || paymentStatus.toLowerCase().contains('menunggu'));
+  bool get hasUnweighedCrate => effectiveItems.any((it) => it.includesCrate);
 
   /// Daftar item efektif (mendukung faktur multi-item Smart Purchase maupun restok tunggal lama).
   List<PosPurchaseItem> get effectiveItems {
@@ -211,6 +265,14 @@ class PosPurchase {
       rejectPhotoUrl: asStr(m['rejectPhotoUrl']),
       rejectNote: asStr(m['rejectNote']),
       status: asStr(m['status'], 'active'),
+      pricingStatus: asStr(
+        m['pricingStatus'],
+        asStr(m['paymentStatus'], asStr(m['payment_status'])).toLowerCase().contains('menunggu')
+            ? 'pending_owner'
+            : 'completed',
+      ),
+      verifiedBy: asStr(m['verifiedBy']),
+      verifiedAt: m['verifiedAt'] != null ? asDateTime(m['verifiedAt']) : null,
       voidReason: asStr(m['voidReason']),
       paidDate: m['paidDate'] != null ? asDateTime(m['paidDate']) : null,
       items: items,

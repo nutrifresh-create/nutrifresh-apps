@@ -454,15 +454,16 @@ class _OfficeShellViewState extends State<OfficeShellView> {
                 icon: Icons.space_dashboard_outlined,
                 activeIcon: Icons.space_dashboard_rounded,
                 label: 'Beranda',
-                badgeCount: vm.canManageFinance ? vm.bendaharaQueue.length : 0,
+                badgeCount: (vm.canManageFinance ? vm.bendaharaQueue.length : 0) + (vm.isStrictOwner ? vm.pendingOwnerPurchasesCount : 0),
               ),
             ),
             (
               pillarIdx: 1,
-              item: const NfDockItem(
+              item: NfDockItem(
                 icon: Icons.account_balance_wallet_outlined,
                 activeIcon: Icons.account_balance_wallet_rounded,
                 label: 'Keuangan',
+                badgeCount: vm.isStrictOwner ? vm.pendingOwnerPurchasesCount : 0,
               ),
             ),
             (

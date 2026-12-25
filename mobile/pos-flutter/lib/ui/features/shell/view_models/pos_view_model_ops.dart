@@ -523,6 +523,8 @@ extension PosViewModelOps on PosViewModel {
     int transferByOwner = 0,
     String dueDate = '',
     String rejectNote = '',
+    bool? pendingOwnerPricing,
+    Map<String, double> sellingPriceUpdates = const {},
     Uint8List? invoicePhotoBytes,
     Uint8List? proofPhotoBytes,
     Uint8List? rejectPhotoBytes,
@@ -532,9 +534,12 @@ extension PosViewModelOps on PosViewModel {
     if (items.isEmpty) {
       throw Exception('Tambahkan minimal 1 buah/produk ke dalam faktur kulakan.');
     }
-    final grandTotal = items.fold<int>(0, (s, it) => s + it.subtotal);
-    final tempoAmount = (grandTotal - cashFromDrawer - transferByOwner).clamp(0, grandTotal);
-    if (tempoAmount > 0 && dueDate.trim().isEmpty) {
+    final isPendingOwner = pendingOwnerPricing ?? !canSeeHpp;
+    final grandTotal = isPendingOwner ? 0 : items.fold<int>(0, (s, it) => s + it.subtotal);
+    final effTransfer = isPendingOwner ? 0 : transferByOwner;
+    final tempoAmount =
+        isPendingOwner ? 0 : (grandTotal - cashFromDrawer - effTransfer).clamp(0, grandTotal);
+    if (!isPendingOwner && tempoAmount > 0 && dueDate.trim().isEmpty) {
       throw Exception('Karena ada sisa Tempo/Hutang, pilih Tanggal Jatuh Tempo terlebih dahulu.');
     }
 
@@ -573,30 +578,42 @@ extension PosViewModelOps on PosViewModel {
     final cleanSup = supplierName.trim().isEmpty ? 'Pasar Induk / Petani Umum' : supplierName.trim();
     final cleanInv = invoiceNo.trim().isEmpty ? '-' : invoiceNo.trim();
 
-    // 1. Update stok & HPP moving-average secara atomik (otomatis menutup saldo minus!)
+    // 1. Update stok (& HPP moving-average bila harga sudah diisi Owner) secara atomik
+    final normItems = isPendingOwner
+        ? items.map((it) => it.copyWith(unitCost: 0, subtotal: 0)).toList()
+        : items;
+
     await _supa.batchAdjustStockAtomicRpc(
-      items: items
-          .map((it) => {
+      items: normItems
+          .map((it) => <String, dynamic>{
                 'product_id': it.productId,
                 'delta_qty': it.baseQty.round(),
-                'new_unit_cost': it.unitCost,
-                'reason': 'Kulakan $cleanSup${cleanInv != '-' ? ' ($cleanInv)' : ''}',
+                if (!isPendingOwner && it.unitCost > 0) 'new_unit_cost': it.unitCost,
+                'reason': isPendingOwner
+                    ? 'Terima Barang $cleanSup${cleanInv != '-' ? ' ($cleanInv)' : ''} [Tunggu Harga Owner]'
+                    : 'Kulakan $cleanSup${cleanInv != '-' ? ' ($cleanInv)' : ''}',
               })
           .toList(),
-      reason: 'Kulakan $cleanSup',
+      reason: isPendingOwner ? 'Terima Barang $cleanSup' : 'Kulakan $cleanSup',
       refId: purId,
       actor: _actorName,
       branchId: activeBranchId,
       preventNegative: false,
     );
 
-    // Pastikan produk aktif bila sebelumnya nonaktif/minta kulak
-    for (final it in items) {
+    for (final it in normItems) {
       final inv = firstOrNullOf(products.where((p) => p.id == it.productId));
-      if (inv != null && (!inv.active || inv.lowStockRequested)) {
+      final newSell = canSeeHpp ? sellingPriceUpdates[it.productId] : null;
+      final sellChanged =
+          newSell != null && newSell > 0 && inv != null && (newSell - inv.price).abs() > 0.5;
+      if (inv != null && (!inv.active || inv.lowStockRequested || sellChanged)) {
         try {
           await _supa.saveProductMaster(
-            product: inv.copyWith(active: true, lowStockRequested: false),
+            product: inv.copyWith(
+              active: true,
+              lowStockRequested: false,
+              price: sellChanged ? newSell : inv.price,
+            ),
             isNew: false,
             branchId: activeBranchId,
           );
@@ -605,9 +622,9 @@ extension PosViewModelOps on PosViewModel {
     }
 
     // 2. Simpan 1 faktur multi-item ke `nf_purchases`
-    final summaryName = items.length == 1
-        ? items.first.productName
-        : '${items.first.productName} (+${items.length - 1} item lain)';
+    final summaryName = normItems.length == 1
+        ? normItems.first.productName
+        : '${normItems.first.productName} (+${normItems.length - 1} item lain)';
     final rec = PosPurchase(
       id: purId,
       date: (purchaseDate ?? DateTime.now()).toUtc(),
@@ -615,23 +632,26 @@ extension PosViewModelOps on PosViewModel {
       staffName: _actorName,
       supplierName: cleanSup,
       invoiceNo: cleanInv,
-      productId: items.first.productId,
+      productId: normItems.first.productId,
       productName: summaryName,
-      qty: items.first.baseQty,
-      unit: items.first.unit,
-      unitCost: items.first.unitCost,
+      qty: normItems.first.baseQty,
+      unit: normItems.first.unit,
+      unitCost: normItems.first.unitCost,
       totalCost: grandTotal,
       cashFromDrawer: cashFromDrawer,
-      transferByOwner: transferByOwner,
+      transferByOwner: effTransfer,
       tempoAmount: tempoAmount,
-      paymentStatus: tempoAmount > 0 ? 'Tempo' : 'Lunas',
-      dueDate: tempoAmount > 0 ? dueDate.trim() : '-',
+      paymentStatus: isPendingOwner ? 'Menunggu Harga' : (tempoAmount > 0 ? 'Tempo' : 'Lunas'),
+      pricingStatus: isPendingOwner ? 'pending_owner' : 'completed',
+      verifiedBy: isPendingOwner ? '' : _actorName,
+      verifiedAt: isPendingOwner ? null : DateTime.now().toUtc(),
+      dueDate: (!isPendingOwner && tempoAmount > 0) ? dueDate.trim() : '-',
       invoicePhotoUrl: invUrl,
       paymentProofUrl: proofUrl,
       rejectPhotoUrl: rejUrl,
       rejectNote: rejectNote.trim(),
       status: 'active',
-      items: items,
+      items: normItems,
     );
     final saved = await _supa.savePurchaseRecord(rec);
 
@@ -691,6 +711,176 @@ extension PosViewModelOps on PosViewModel {
     purchases = [saved, ...purchases];
     await refreshInventoryOnly();
     _notify();
+
+    // 6. Bila diinput staf (Menunggu Harga Owner) -> kirim Push Notifikasi real-time ke POS & Office Owner!
+    if (isPendingOwner) {
+      final hasCrate = normItems.any((e) => e.includesCrate);
+      final qtyLines = normItems
+          .take(3)
+          .map((e) => '${e.productName} ${formatQtyUnit(e.baseQty, e.unit)}${e.includesCrate ? " (dgn krat)" : ""}')
+          .join(', ');
+      final extraCount = normItems.length > 3 ? ' (+${normItems.length - 3} item)' : '';
+      final cashNote = cashFromDrawer > 0 ? ' • Cash Laci ${formatRupiah(cashFromDrawer)}' : '';
+      final crateTag = hasCrate ? ' ⚠️ Ada timbang dgn krat!' : '';
+      unawaited(_supa.dispatchPurchaseOwnerPush(
+        purchaseId: saved.id,
+        branchId: activeBranchId,
+        title: '📦 Kulakan Masuk • $cleanSup',
+        body: '$_actorName terima: $qtyLines$extraCount$cashNote.$crateTag Buka Office/POS untuk isi harga beli & jual.',
+      ));
+    }
+
+    return saved;
+  }
+
+  /// Lengkapi Harga Beli, Koreksi Tare/Berat Krat, Ubah Harga Jual & Pelunasan untuk Faktur Staf (`pending_owner`).
+  Future<PosPurchase> completePendingPurchasePricing({
+    required PosPurchase purchase,
+    required List<PosPurchaseItem> updatedItems,
+    required Map<String, double> sellingPriceUpdates,
+    required int transferByOwner,
+    required String dueDate,
+  }) async {
+    if (!isStrictOwner) {
+      throw Exception('Melengkapi harga kulakan khusus Pemilik Toko (Strict Owner).');
+    }
+    if (purchase.isVoided) {
+      throw Exception('Faktur ini sudah dibatalkan (VOID).');
+    }
+    if (updatedItems.isEmpty) {
+      throw Exception('Daftar barang tidak boleh kosong.');
+    }
+
+    final grandTotal = updatedItems.fold<int>(0, (s, it) => s + it.subtotal);
+    if (grandTotal <= 0) {
+      throw Exception('Isi harga beli (> Rp 0) terlebih dahulu.');
+    }
+    final remaining = (grandTotal - purchase.cashFromDrawer).clamp(0, grandTotal);
+    final effTransfer = transferByOwner.clamp(0, remaining);
+    final tempoAmount = (remaining - effTransfer).clamp(0, remaining);
+    if (tempoAmount > 0 && dueDate.trim().isEmpty) {
+      throw Exception('Karena ada sisa Tempo/Hutang, pilih Tanggal Jatuh Tempo terlebih dahulu.');
+    }
+
+    // 1. Koreksi selisih berat (mis. potongan Tare/Krat) secara atomik TANPA log Waste!
+    final oldMap = <String, double>{};
+    for (final oldIt in purchase.effectiveItems) {
+      oldMap[oldIt.productId] = (oldMap[oldIt.productId] ?? 0) + oldIt.baseQty;
+    }
+    final newMap = <String, double>{};
+    for (final newIt in updatedItems) {
+      newMap[newIt.productId] = (newMap[newIt.productId] ?? 0) + newIt.baseQty;
+    }
+    final tareAdjusts = <Map<String, dynamic>>[];
+    for (final entry in newMap.entries) {
+      final delta = (entry.value - (oldMap[entry.key] ?? 0)).round();
+      if (delta != 0) {
+        tareAdjusts.add({
+          'product_id': entry.key,
+          'delta_qty': delta,
+          'reason': 'Koreksi Tare/Krat Kulakan (${purchase.id})',
+        });
+      }
+    }
+    if (tareAdjusts.isNotEmpty) {
+      await _supa.batchAdjustStockAtomicRpc(
+        items: tareAdjusts,
+        reason: 'Koreksi Tare/Krat Kulakan (${purchase.id})',
+        refId: purchase.id,
+        actor: _actorName,
+        branchId: purchase.branchId,
+        preventNegative: false,
+      );
+      await refreshInventoryOnly();
+    }
+
+    // 2. Hitung HPP Moving-Average & simpan ke master produk + Harga Jual baru
+    for (final it in updatedItems) {
+      final inv = firstOrNullOf(products.where((p) => p.id == it.productId));
+      if (inv == null) continue;
+      final div = unitDivisor(inv.unit);
+      final newQtyUnit = it.baseQty / div;
+      final prevStockUnit = (inv.stock - it.baseQty) / div;
+      final double nextCost;
+      if (it.unitCost <= 0) {
+        nextCost = inv.cost;
+      } else if (prevStockUnit <= 0 || inv.cost <= 0) {
+        nextCost = it.unitCost;
+      } else {
+        nextCost = ((prevStockUnit * inv.cost) + (newQtyUnit * it.unitCost)) /
+            (prevStockUnit + newQtyUnit);
+      }
+      final newSell = sellingPriceUpdates[it.productId];
+      final sellPrice = (newSell != null && newSell > 0) ? newSell : inv.price;
+      await _supa.saveProductMaster(
+        product: inv.copyWith(
+          cost: nextCost.roundToDouble(),
+          price: sellPrice,
+        ),
+        isNew: false,
+        branchId: purchase.branchId,
+      );
+    }
+
+    // 3. Perbarui faktur `nf_purchases` menjadi completed (Lunas / Tempo)
+    final updatedRec = PosPurchase(
+      id: purchase.id,
+      date: purchase.date,
+      branchId: purchase.branchId,
+      staffName: purchase.staffName,
+      supplierName: purchase.supplierName,
+      invoiceNo: purchase.invoiceNo,
+      productId: updatedItems.first.productId,
+      productName: purchase.productName,
+      qty: updatedItems.first.baseQty,
+      unit: updatedItems.first.unit,
+      unitCost: updatedItems.first.unitCost,
+      totalCost: grandTotal,
+      cashFromDrawer: purchase.cashFromDrawer,
+      transferByOwner: effTransfer,
+      tempoAmount: tempoAmount,
+      paymentStatus: tempoAmount > 0 ? 'Tempo' : 'Lunas',
+      pricingStatus: 'completed',
+      verifiedBy: _actorName,
+      verifiedAt: DateTime.now().toUtc(),
+      dueDate: tempoAmount > 0 ? dueDate.trim() : '-',
+      invoicePhotoUrl: purchase.invoicePhotoUrl,
+      paymentProofUrl: purchase.paymentProofUrl,
+      rejectPhotoUrl: purchase.rejectPhotoUrl,
+      rejectNote: purchase.rejectNote,
+      status: purchase.status,
+      items: updatedItems,
+      rawData: purchase.rawData,
+    );
+    final saved = await _supa.savePurchaseRecord(updatedRec);
+
+    if (tempoAmount > 0) {
+      await _supa.bridgeTempoPurchaseToOfficeRpc(
+        purchaseId: purchase.id,
+        supplierName: purchase.supplierName,
+        amount: tempoAmount,
+        dueDate: dueDate.trim(),
+        note: '${purchase.productName}${purchase.invoiceNo != '-' ? ' [${purchase.invoiceNo}]' : ''}',
+        staffName: _actorName,
+        branchId: purchase.branchId,
+      );
+    }
+
+    purchases = purchases.map((p) => p.id == saved.id ? saved : p).toList();
+    await refreshInventoryOnly();
+    _notify();
+
+    unawaited(_supa.logAuditEventRpc(
+      action: 'VERIFY_PURCHASE_PRICING',
+      entityType: 'purchase',
+      entityId: saved.id,
+      summary:
+          'Verifikasi harga kulakan ${saved.supplierName} (${formatRupiah(grandTotal)} • ${saved.paymentStatus})',
+      reason: 'Pelengkapan harga beli & koreksi tare oleh Owner',
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: purchase.branchId,
+    ));
     return saved;
   }
 

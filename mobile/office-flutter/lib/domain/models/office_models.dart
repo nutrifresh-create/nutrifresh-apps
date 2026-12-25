@@ -2152,3 +2152,235 @@ class OfficeErrorLog {
         message: asStr(r['message'], '-'),
       );
 }
+
+
+/// Item barang di dalam faktur kulakan POS (`nf_purchases.data.items[]`).
+class OfficePurchaseItem {
+  const OfficePurchaseItem({
+    required this.productId,
+    required this.productName,
+    required this.unit,
+    required this.baseQty,
+    required this.unitCost,
+    required this.subtotal,
+    this.mode = 'universal',
+    this.detailNote = '',
+    this.grossBaseQty = 0,
+    this.tareBaseQty = 0,
+    this.rejectBaseQty = 0,
+    this.includesCrate = false,
+  });
+
+  final String productId;
+  final String productName;
+  final String unit;
+  final String mode;
+  final double baseQty;
+  final double unitCost;
+  final int subtotal;
+  final String detailNote;
+  final double grossBaseQty;
+  final double tareBaseQty;
+  final double rejectBaseQty;
+  final bool includesCrate;
+
+  double get effectiveGrossBaseQty =>
+      grossBaseQty > 0 ? grossBaseQty : (baseQty + tareBaseQty + rejectBaseQty);
+
+  String get priceUnitLabel => unit.toLowerCase() == 'gram' ? 'Kg' : unit;
+
+  OfficePurchaseItem copyWith({
+    double? baseQty,
+    double? unitCost,
+    int? subtotal,
+    String? detailNote,
+    double? grossBaseQty,
+    double? tareBaseQty,
+    double? rejectBaseQty,
+    bool? includesCrate,
+  }) =>
+      OfficePurchaseItem(
+        productId: productId,
+        productName: productName,
+        unit: unit,
+        mode: mode,
+        baseQty: baseQty ?? this.baseQty,
+        unitCost: unitCost ?? this.unitCost,
+        subtotal: subtotal ?? this.subtotal,
+        detailNote: detailNote ?? this.detailNote,
+        grossBaseQty: grossBaseQty ?? this.grossBaseQty,
+        tareBaseQty: tareBaseQty ?? this.tareBaseQty,
+        rejectBaseQty: rejectBaseQty ?? this.rejectBaseQty,
+        includesCrate: includesCrate ?? this.includesCrate,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'productId': productId,
+        'productName': productName,
+        'unit': unit,
+        'mode': mode,
+        'baseQty': baseQty.round(),
+        'unitCost': unitCost.round(),
+        'subtotal': subtotal,
+        'detailNote': detailNote,
+        if (grossBaseQty > 0) 'grossBaseQty': grossBaseQty.round(),
+        if (tareBaseQty > 0) 'tareBaseQty': tareBaseQty.round(),
+        if (rejectBaseQty > 0) 'rejectBaseQty': rejectBaseQty.round(),
+        if (includesCrate) 'includesCrate': true,
+      };
+
+  factory OfficePurchaseItem.fromJson(Map<String, dynamic> m) => OfficePurchaseItem(
+        productId: asStr(m['productId'], asStr(m['product_id'])),
+        productName: asStr(m['productName'], asStr(m['name'], 'Produk')),
+        unit: asStr(m['unit'], 'Gram'),
+        mode: asStr(m['mode'], 'universal'),
+        baseQty: asDouble(m['baseQty'], asDouble(m['qty'])),
+        unitCost: asDouble(m['unitCost']),
+        subtotal: asInt(m['subtotal']),
+        detailNote: asStr(m['detailNote']),
+        grossBaseQty: asDouble(m['grossBaseQty']),
+        tareBaseQty: asDouble(m['tareBaseQty']),
+        rejectBaseQty: asDouble(m['rejectBaseQty']),
+        includesCrate: asBool(m['includesCrate']),
+      );
+}
+
+/// Faktur Kulakan / Bongkar Barang POS (`nf_purchases`) yang tampil di Office untuk verifikasi Owner.
+class OfficePurchase {
+  const OfficePurchase({
+    required this.id,
+    required this.branchId,
+    required this.dateIso,
+    required this.supplierName,
+    required this.staffName,
+    required this.invoiceNo,
+    required this.productId,
+    required this.productName,
+    required this.qty,
+    required this.unit,
+    required this.unitCost,
+    required this.totalCost,
+    required this.paymentStatus,
+    this.pricingStatus = 'completed',
+    this.cashFromDrawer = 0,
+    this.transferByOwner = 0,
+    this.tempoAmount = 0,
+    this.dueDate = '-',
+    this.invoicePhotoUrl = '',
+    this.paymentProofUrl = '',
+    this.rejectPhotoUrl = '',
+    this.rejectNote = '',
+    this.status = 'active',
+    this.verifiedBy = '',
+    this.items = const [],
+    this.rawData = const {},
+  });
+
+  final String id;
+  final String branchId;
+  final String dateIso;
+  final String supplierName;
+  final String staffName;
+  final String invoiceNo;
+  final String productId;
+  final String productName;
+  final double qty;
+  final String unit;
+  final double unitCost;
+  final int totalCost;
+  final String paymentStatus;
+  final String pricingStatus; // 'pending_owner' | 'completed'
+  final int cashFromDrawer;
+  final int transferByOwner;
+  final int tempoAmount;
+  final String dueDate;
+  final String invoicePhotoUrl;
+  final String paymentProofUrl;
+  final String rejectPhotoUrl;
+  final String rejectNote;
+  final String status; // 'active' | 'voided'
+  final String verifiedBy;
+  final List<OfficePurchaseItem> items;
+  final Map<String, dynamic> rawData;
+
+  bool get isVoided => status == 'voided';
+  bool get isPendingOwner =>
+      !isVoided &&
+      (pricingStatus == 'pending_owner' || paymentStatus.toLowerCase().contains('menunggu'));
+  bool get hasUnweighedCrate => effectiveItems.any((it) => it.includesCrate);
+
+  List<OfficePurchaseItem> get effectiveItems {
+    if (items.isNotEmpty) return items;
+    if (productId.isEmpty || qty <= 0) return const [];
+    return [
+      OfficePurchaseItem(
+        productId: productId,
+        productName: productName,
+        unit: unit,
+        baseQty: qty,
+        unitCost: unitCost,
+        subtotal: totalCost,
+      ),
+    ];
+  }
+
+  /// Hitung HPP Moving-Average baru secara akurat bila stok lama berbeda modal dengan kulakan baru.
+  static double computeMovingAverageCost({
+    required double currentStockBase,
+    required double oldUnitCost,
+    required double incomingBaseQty,
+    required double incomingUnitCost,
+    required String unit,
+  }) {
+    if (incomingUnitCost <= 0) return oldUnitCost;
+    final div = unitDivisor(unit);
+    final newQtyUnit = incomingBaseQty / div;
+    final prevStockUnit = (currentStockBase - incomingBaseQty) / div;
+    if (prevStockUnit <= 0 || oldUnitCost <= 0) return incomingUnitCost;
+    return ((prevStockUnit * oldUnitCost) + (newQtyUnit * incomingUnitCost)) /
+        (prevStockUnit + newQtyUnit);
+  }
+
+  factory OfficePurchase.fromRow(Map<String, dynamic> row) {
+    final d = row['data'] is Map ? asMap(row['data']) : const <String, dynamic>{};
+    final rawItems = d['items'];
+    final parsedItems = <OfficePurchaseItem>[];
+    if (rawItems is List) {
+      for (final e in rawItems) {
+        if (e is Map) parsedItems.add(OfficePurchaseItem.fromJson(Map<String, dynamic>.from(e)));
+      }
+    }
+    final paySt = asStr(d['paymentStatus'], asStr(row['payment_status'], 'Lunas'));
+    return OfficePurchase(
+      id: asStr(row['id'], asStr(d['id'])),
+      branchId: asStr(row['branch_id'], asStr(d['branchId'], OfficeConfig.defaultBranchId)),
+      dateIso: asStr(d['date'], asStr(row['purchase_date'])),
+      supplierName: asStr(d['supplierName'], asStr(row['supplier_name'], 'Supplier Umum')),
+      staffName: asStr(d['staffName'], 'Staf'),
+      invoiceNo: asStr(d['invoiceNo'], '-'),
+      productId: asStr(d['productId'], asStr(row['product_id'])),
+      productName: asStr(d['productName'], 'Kulakan'),
+      qty: asDouble(d['qty']),
+      unit: asStr(d['unit'], 'Gram'),
+      unitCost: asDouble(d['unitCost']),
+      totalCost: asInt(d['totalCost'], asInt(row['total_cost'])),
+      paymentStatus: paySt,
+      pricingStatus: asStr(
+        d['pricingStatus'],
+        paySt.toLowerCase().contains('menunggu') ? 'pending_owner' : 'completed',
+      ),
+      cashFromDrawer: asInt(d['cashFromDrawer']),
+      transferByOwner: asInt(d['transferByOwner']),
+      tempoAmount: asInt(d['tempoAmount']),
+      dueDate: asStr(d['dueDate'], asStr(row['due_date'], '-')),
+      invoicePhotoUrl: asStr(d['invoicePhotoUrl']),
+      paymentProofUrl: asStr(d['paymentProofUrl']),
+      rejectPhotoUrl: asStr(d['rejectPhotoUrl']),
+      rejectNote: asStr(d['rejectNote']),
+      status: asStr(d['status'], 'active'),
+      verifiedBy: asStr(d['verifiedBy']),
+      items: parsedItems,
+      rawData: d,
+    );
+  }
+}

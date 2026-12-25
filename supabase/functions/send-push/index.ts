@@ -519,7 +519,7 @@ async function sendToRoleTargets(opts: {
       filteredDevs = branchMatched;
     }
   }
-  if (targetRole === "staff" && !targetEmail && Array.isArray(allowedEmails) && allowedEmails.length > 0) {
+  if (["staff", "pos", "office"].includes(targetRole) && !targetEmail && Array.isArray(allowedEmails) && allowedEmails.length > 0) {
     const allowSet = new Set(allowedEmails.map((e) => e.toLowerCase()));
     filteredDevs = filteredDevs.filter((d: any) => allowSet.has(String(d.user_email || "").trim().toLowerCase()));
     out.smartStaffFilterCount = allowSet.size;
@@ -1840,6 +1840,67 @@ Deno.serve(async (req: Request) => {
         title, body, fcmData,
       });
       return new Response(JSON.stringify({ ok: true, pushRes }), { headers: CORS_HEADERS });
+    }
+
+    // 2H. NOTIFIKASI KULAKAN / BONGKAR BARANG STAF KE OWNER (POS + OFFICE)
+    if (payload?.action === "purchase_pending_owner_push") {
+      if (!sb) return new Response(JSON.stringify({ ok: false, error: "Supabase env missing" }), { status: 500, headers: CORS_HEADERS });
+      const staffAuth = isServiceRoleRequest(req, serviceKey) ? { ok: true, name: "Staf" } : await verifyAuthenticatedStaff(sb, req, tenantId);
+      if (!staffAuth.ok) {
+        return new Response(JSON.stringify({ ok: false, error: "Unauthorized" }), { status: 401, headers: CORS_HEADERS });
+      }
+      const purchaseId = String(payload.purchase_id || "").trim();
+      const branchId = String(payload.branch_id || "").trim().toLowerCase();
+      const title = String(payload.title || "📦 Kulakan Baru Menunggu Harga Owner").slice(0, 140);
+      const body = String(payload.body || "Staf baru saja input bongkaran barang. Buka Office/POS untuk isi harga beli & harga jual.").slice(0, 400);
+
+      const ownerEmails = new Set<string>();
+      try {
+        const [secRes, empRes] = await Promise.all([
+          sb.from("nf_settings").select("data").eq("tenant_id", tenantId).eq("id", "security_config").limit(1),
+          sb.from("nf_employees").select("email, role, status, data").eq("tenant_id", tenantId),
+        ]);
+        const secOwner = String(secRes.data?.[0]?.data?.ownerEmail || "").trim().toLowerCase();
+        if (secOwner) ownerEmails.add(secOwner);
+        for (const e of (empRes.data || [])) {
+          const st = String(e.status || e.data?.status || "Aktif");
+          if (st === "Non-Aktif") continue;
+          const r = String(e.role || e.data?.role || "").toLowerCase();
+          const em = String(e.email || e.data?.email || "").trim().toLowerCase();
+          if (em && (r.includes("owner") || r.includes("pemilik"))) ownerEmails.add(em);
+        }
+      } catch (_) {}
+
+      const allowedOwners = Array.from(ownerEmails);
+      const baseData: Record<string, string> = {
+        title,
+        body,
+        event_type: "purchase_pending_owner",
+        ref_id: purchaseId,
+        branch_id: branchId,
+        dedupe_key: `pur_owner:${purchaseId || Date.now()}`,
+        reply_apikey: anonKey,
+      };
+
+      const [officePush, posPush] = await Promise.all([
+        sendToRoleTargets({
+          sb, fcmSaRaw, tgToken, tgChatId, tenantId,
+          targetRole: "office", targetPhone: "", targetEmail: "",
+          allowedEmails: allowedOwners.length > 0 ? allowedOwners : null,
+          title, body, fcmData: { ...baseData, target_role: "office" },
+        }),
+        sendToRoleTargets({
+          sb, fcmSaRaw, tgToken: "", tgChatId: "", tenantId,
+          targetRole: "pos", targetPhone: "", targetEmail: "",
+          allowedEmails: allowedOwners.length > 0 ? allowedOwners : null,
+          title, body, fcmData: { ...baseData, target_role: "pos" },
+        }),
+      ]);
+
+      return new Response(
+        JSON.stringify({ ok: true, ownerEmailsCount: allowedOwners.length, officePush, posPush }),
+        { headers: CORS_HEADERS },
+      );
     }
 
     if (payload?.action === "dispatch_order_push") {

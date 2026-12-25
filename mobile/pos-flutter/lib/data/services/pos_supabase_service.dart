@@ -840,6 +840,35 @@ class PosSupabaseService {
     } catch (_) {}
   }
 
+  /// Kirim notifikasi push real-time ke POS & Office Owner saat staf input bongkaran/kulakan baru.
+  Future<void> dispatchPurchaseOwnerPush({
+    required String purchaseId,
+    required String branchId,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      final token = _db.auth.currentSession?.accessToken ?? PosConfig.supabaseAnonKey;
+      final uri = Uri.parse('${PosConfig.supabaseUrl}/functions/v1/send-push');
+      await http.post(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': PosConfig.supabaseAnonKey,
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'tenant_id': PosConfig.tenantId,
+          'action': 'purchase_pending_owner_push',
+          'purchase_id': purchaseId,
+          'branch_id': branchId,
+          'title': title,
+          'body': body,
+        }),
+      );
+    } catch (_) {}
+  }
+
   /// Kirim Broadcast Push Notifikasi Promo massal ke APK Customer via Edge Function `send-push`.
   Future<Map<String, dynamic>> broadcastCustomerPush({
     required String title,
@@ -1219,6 +1248,12 @@ class PosSupabaseService {
           event: PostgresChangeEvent.update,
           schema: 'public',
           table: 'nf_settings',
+          callback: (_) => onShiftOrTxEvent(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'nf_purchases',
           callback: (_) => onShiftOrTxEvent(),
         )
         .subscribe();

@@ -157,10 +157,11 @@ class _PosShellViewState extends State<PosShellView>
               label: 'Pesanan',
               badgeCount: vm.activeOnlineOrdersCount,
             ),
-            const NfDockItem(
+            NfDockItem(
               icon: Icons.inventory_2_outlined,
               activeIcon: Icons.inventory_2_rounded,
               label: 'Stok',
+              badgeCount: vm.isStrictOwner ? vm.pendingOwnerPurchasesCount : 0,
             ),
             const NfDockItem(
               icon: Icons.bar_chart_outlined,

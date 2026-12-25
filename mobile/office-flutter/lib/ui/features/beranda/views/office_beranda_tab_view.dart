@@ -9,6 +9,7 @@ import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/office_ui_kit.dart';
 import '../../../../domain/models/office_models.dart';
 import '../../shell/view_models/office_view_model.dart';
+import '../../keuangan/views/office_purchase_verify_sheet.dart';
 import 'office_report_exporter.dart';
 
 /// Pilar 1: Beranda Eksekutif NutriFresh Office —
@@ -178,6 +179,92 @@ class _OfficeBerandaTabViewState extends State<OfficeBerandaTabView> {
                         ],
                       ),
               ),
+
+              // 2B. ANTREAN VERIFIKASI KULAKAN STAF (KHUSUS OWNER)
+              if (vm.isStrictOwner && vm.pendingOwnerPurchases.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                OfficeCard(
+                  tintColor: const Color(0xFFD97706).withValues(alpha: isDark ? 0.18 : 0.07),
+                  borderColor: const Color(0xFFD97706).withValues(alpha: 0.40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OfficeSectionHeader(
+                        title: 'Kulakan Staf Menunggu Harga Owner',
+                        badge: '${vm.pendingOwnerPurchases.length} Faktur',
+                        subtitle: 'Cek foto timbangan, koreksi krat/tare, isi harga beli & langsung update harga jual',
+                        color: const Color(0xFFD97706),
+                      ),
+                      const SizedBox(height: 10),
+                      for (final pur in vm.pendingOwnerPurchases.take(6))
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                            color: isDark ? NfColors.cardDark : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: pur.hasUnweighedCrate
+                                  ? const Color(0xFFD97706).withValues(alpha: 0.45)
+                                  : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const OfficeSquircleIcon(
+                                icon: Icons.local_shipping_rounded,
+                                color: Color(0xFFD97706),
+                                size: 36,
+                                iconSize: 18,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pur.supplierName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900),
+                                    ),
+                                    Text(
+                                      '${pur.productName} • ${pur.staffName}${pur.hasUnweighedCrate ? " • ⚠️ dgn krat" : ""}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 11, color: muted),
+                                    ),
+                                    if (pur.cashFromDrawer > 0)
+                                      Text(
+                                        'Cash Laci Toko: ${formatRupiah(pur.cashFromDrawer)}',
+                                        style: const TextStyle(
+                                          fontSize: 10.8,
+                                          fontWeight: FontWeight.w800,
+                                          color: Color(0xFF15803D),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OfficePillChip(
+                                label: 'Isi Harga',
+                                selected: true,
+                                compact: true,
+                                color: const Color(0xFFD97706),
+                                onTap: () => OfficePurchaseVerifySheet.show(
+                                  context,
+                                  vm: vm,
+                                  purchase: pur,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
 
               // 3. ANTREAN ACC & TRANSFER BENDAHARA (GAJI + KASBON + PINJAMAN)
               if (queue.isNotEmpty) ...[
