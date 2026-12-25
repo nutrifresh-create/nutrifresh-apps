@@ -588,39 +588,40 @@ class _KasirTabViewState extends State<KasirTabView> {
                       ),
                     ),
 
-                  // Strip Cepat Pembeli & Channel di Luar Pembayaran (1-ketuk ubah sebelum timbang!)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _outerContextPill(
-                            icon: vm.buyerMode == 'member'
-                                ? Icons.card_membership_rounded
-                                : (vm.buyerMode == 'karyawan'
-                                    ? Icons.badge_rounded
-                                    : (vm.buyerMode == 'reseller'
-                                        ? Icons.storefront_rounded
-                                        : Icons.person_rounded)),
-                            label: _shortBuyerLabel(vm),
-                            color: _buyerAccent(vm),
-                            isDark: isDark,
-                            onTap: () => PosBuyerSelectorSheet.show(context, vm),
+                  // Strip Cepat Pembeli & Channel khusus HP (di PC/Tablet sudah tampil di atas panel Keranjang Kasir)
+                  if (!isTablet)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _outerContextPill(
+                              icon: vm.buyerMode == 'member'
+                                  ? Icons.card_membership_rounded
+                                  : (vm.buyerMode == 'karyawan'
+                                      ? Icons.badge_rounded
+                                      : (vm.buyerMode == 'reseller'
+                                          ? Icons.storefront_rounded
+                                          : Icons.person_rounded)),
+                              label: _shortBuyerLabel(vm),
+                              color: _buyerAccent(vm),
+                              isDark: isDark,
+                              onTap: () => PosBuyerSelectorSheet.show(context, vm),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _outerContextPill(
-                            icon: Icons.store_mall_directory_rounded,
-                            label: vm.salesChannel,
-                            color: const Color(0xFF0284C7),
-                            isDark: isDark,
-                            onTap: () => PosChannelSelectorSheet.show(context, vm),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _outerContextPill(
+                              icon: Icons.store_mall_directory_rounded,
+                              label: vm.salesChannel,
+                              color: const Color(0xFF0284C7),
+                              isDark: isDark,
+                              onTap: () => PosChannelSelectorSheet.show(context, vm),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
 
                   // Bar Pencarian + Scanner + Mode Grid/List + Pricelist + Parkir
                   Row(

@@ -1577,8 +1577,10 @@ Alamat: Jl. Rinjani 12
         email: 'kasir@nutrifresh.id',
         name: 'Kasir A',
         role: 'Kasir & Operasional',
-        branch: 'cabang-1',
+        employeeId: 'EMP-KASIR-1',
         isOwner: false,
+        loginContext: 'personal_phone',
+        branchId: 'cabang-1',
       );
       expect(vm.canUseKasirOnPhone, isFalse);
 
