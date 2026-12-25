@@ -7,6 +7,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/pos_image_watermark.dart';
 import '../../../../core/utils/pos_input_formatters.dart';
+import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../../../domain/models/pos_models.dart';
@@ -844,7 +845,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
   Future<void> _showPostSaveStaffSheet(PosPurchase saved) async {
     final msg = _buildOwnerWaReportText(saved);
-    final ownerWa = normalizePhoneId(widget.vm.settings.whatsapp);
+    final ownerWa = normalizePhoneId(widget.vm.settings.waNumber);
     await NfMotion.showSmoothSheet<void>(
       context: context,
       builder: (ctx) => Padding(
