@@ -364,8 +364,65 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
 
   Future<void> _showCustomRoleSheet({int? editIndex, OfficeCustomRole? editing}) async {
     final nameCtrl = TextEditingController(text: editing?.name ?? '');
-    final pickedTabs = Set<String>.from(editing?.tabs ?? const ['absensi', 'kasir', 'stok', 'laporan', 'pengaturan']);
+    final pickedTabs = Set<String>.from(
+      editing?.tabs ?? const ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'pengaturan'],
+    );
+    final pickedPerms = Set<String>.from(
+      editing != null ? editing.permissions : const ['stock_opname_waste', 'manual_discount_cart'],
+    );
     bool saving = false;
+
+    const permGroups = <({
+      String title,
+      Color color,
+      List<({String key, String label, String desc})> items,
+    })>[
+      (
+        title: 'Perangkat & Meja Kasir',
+        color: Color(0xFF0F766E),
+        items: [
+          (
+            key: 'kasir_on_phone',
+            label: 'Tab Kasir & Shift di HP (Mobile)',
+            desc: 'Jika MATI: login di HP otomatis tanpa Tab Kasir & Shift agar tidak mengganggu PC Kasir (di PC/Tablet tetap normal)',
+          ),
+        ],
+      ),
+      (
+        title: 'Harga & Promo',
+        color: Color(0xFF15803D),
+        items: [
+          (key: 'edit_price', label: 'Edit Harga Jual', desc: 'Ubah harga jual satuan, daftar harga cepat & edit massal'),
+          (key: 'manage_obral', label: 'Promo Obral & Grade B', desc: 'Turunkan harga obral & pecah stok Grade B'),
+        ],
+      ),
+      (
+        title: 'Produk & Stok',
+        color: Color(0xFF0284C7),
+        items: [
+          (key: 'manage_products', label: 'Kelola Master Produk', desc: 'Tambah/edit/hapus produk, arsipkan/aktifkan & hapus supplier'),
+          (key: 'opening_stock', label: 'Input Saldo Awal Stok', desc: 'Isi stok fisik riil massal 1 layar (Reset Trial tetap khusus Owner)'),
+          (key: 'stock_opname_waste', label: 'Stock Opname & Waste', desc: 'Timbang ulang/opname, catat buah rusak & pemakaian bahan'),
+        ],
+      ),
+      (
+        title: 'Transaksi & Kas',
+        color: Color(0xFFD97706),
+        items: [
+          (key: 'void_return', label: 'VOID Nota & Retur', desc: 'Batalkan transaksi, retur pelanggan & VOID kas/waste/produksi'),
+          (key: 'manual_discount_cart', label: 'Diskon Manual di Kasir', desc: 'Beri diskon manual langsung pada keranjang transaksi kasir'),
+        ],
+      ),
+      (
+        title: 'CRM, Toko & Laporan',
+        color: Color(0xFF7C3AED),
+        items: [
+          (key: 'manage_crm', label: 'Kelola Member, Voucher & Poin', desc: 'Edit member/reseller, reset PIN member, kode promo & hadiah poin'),
+          (key: 'manage_store_settings', label: 'Pengaturan Toko & Broadcast', desc: 'Profil cabang, banner katalog customer, QRIS statis & broadcast'),
+          (key: 'export_reports', label: 'Ekspor Laporan Excel (.xlsx)', desc: 'Unduh laporan Excel 14-sheet, Durian & keluar-masuk dari POS'),
+        ],
+      ),
+    ];
 
     await NfMotion.showSmoothSheet<void>(
       context: context,
@@ -373,80 +430,243 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
         builder: (ctx, setModal) {
           final isDark = Theme.of(ctx).brightness == Brightness.dark;
           final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.viewInsetsOf(ctx).bottom + 24),
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.88),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
-                  child: Container(
-                    width: 42,
-                    height: 4.5,
-                    decoration: BoxDecoration(color: muted.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(99)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 12, 6),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 4.5,
+                          decoration: BoxDecoration(
+                            color: muted.withValues(alpha: 0.35),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              editing == null ? 'Tambah Bagian / Role POS' : 'Edit Bagian: ${editing.name}',
+                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  editing == null ? 'Tambah Bagian / Role POS' : 'Edit Bagian: ${editing.name}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: nameCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Nama Jabatan / Bagian',
+                            hintText: 'Mis. Admin Marketplace',
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          '1. Tab Utama POS yang Tampil (Absensi selalu aktif)',
+                          style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w900, color: muted),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            for (final item in const [
+                              ('kasir', 'Kasir'),
+                              ('pesanan', 'Pesanan'),
+                              ('stok', 'Stok'),
+                              ('laporan', 'Laporan'),
+                              ('pengaturan', 'Kelola / Pengaturan'),
+                            ])
+                              OfficePillChip(
+                                label: item.$2,
+                                selected: pickedTabs.contains(item.$1),
+                                compact: true,
+                                color: const Color(0xFF0F766E),
+                                onTap: () => setModal(() {
+                                  if (pickedTabs.contains(item.$1)) {
+                                    pickedTabs.remove(item.$1);
+                                  } else {
+                                    pickedTabs.add(item.$1);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '2. Izin Aksi Rinci (${pickedPerms.length}/${kAllPosPermissionKeys.length} aktif)',
+                                style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w900, color: muted),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setModal(() {
+                                if (pickedPerms.length == kAllPosPermissionKeys.length) {
+                                  pickedPerms.clear();
+                                } else {
+                                  pickedPerms.addAll(kAllPosPermissionKeys);
+                                }
+                              }),
+                              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                              child: Text(
+                                pickedPerms.length == kAllPosPermissionKeys.length
+                                    ? 'Kosongkan'
+                                    : 'Pilih Semua',
+                                style: const TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        for (final grp in permGroups) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 5),
+                            child: Text(
+                              grp.title.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 10.2,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                                color: grp.color,
+                              ),
+                            ),
+                          ),
+                          for (final item in grp.items)
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () => setModal(() {
+                                if (pickedPerms.contains(item.key)) {
+                                  pickedPerms.remove(item.key);
+                                } else {
+                                  pickedPerms.add(item.key);
+                                }
+                              }),
+                              child: Container(
+                                margin: const EdgeInsets.only(bottom: 6),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: pickedPerms.contains(item.key)
+                                      ? grp.color.withValues(alpha: isDark ? 0.18 : 0.08)
+                                      : (isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC)),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: pickedPerms.contains(item.key)
+                                        ? grp.color.withValues(alpha: 0.45)
+                                        : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06)),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      pickedPerms.contains(item.key)
+                                          ? Icons.check_box_rounded
+                                          : Icons.check_box_outline_blank_rounded,
+                                      size: 20,
+                                      color: pickedPerms.contains(item.key) ? grp.color : muted,
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.label,
+                                            style: const TextStyle(fontSize: 12.2, fontWeight: FontWeight.w900),
+                                          ),
+                                          Text(
+                                            item.desc,
+                                            style: TextStyle(fontSize: 10.4, color: muted),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD97706).withValues(alpha: isDark ? 0.16 : 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            '🔒 Pengaman Khusus Owner (tetap terkunci PIN Owner): Lihat/Ubah HPP Modal, Verifikasi & VOID Kulakan, Pelunasan Tempo, VOID Shift, Reset Stok Trial, Audit Trail, & Backup Sistem.',
+                            style: TextStyle(fontSize: 10.6, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Nama Jabatan / Bagian', hintText: 'Mis. Admin Marketplace'),
-                ),
-                const SizedBox(height: 14),
-                Text('Tab POS yang Diizinkan (Absensi selalu aktif)', style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w800, color: muted)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 7,
-                  children: [
-                    for (final item in const [
-                      ('kasir', 'Kasir'),
-                      ('pesanan', 'Pesanan'),
-                      ('stok', 'Stok'),
-                      ('laporan', 'Laporan'),
-                      ('pengaturan', 'Pengaturan'),
-                    ])
-                      OfficePillChip(
-                        label: item.$2,
-                        selected: pickedTabs.contains(item.$1),
-                        compact: true,
-                        color: const Color(0xFF0F766E),
-                        onTap: () => setModal(() {
-                          if (pickedTabs.contains(item.$1)) {
-                            pickedTabs.remove(item.$1);
-                          } else {
-                            pickedTabs.add(item.$1);
-                          }
-                        }),
+                Container(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    10,
+                    20,
+                    MediaQuery.viewInsetsOf(ctx).bottom + 18,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.06),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                OfficeGradientButton(
-                  label: 'Simpan Role POS',
-                  icon: Icons.check_rounded,
-                  colors: const [Color(0xFF0F172A), Color(0xFF0369A1)],
-                  loading: saving,
-                  onTap: () async {
-                    setModal(() => saving = true);
-                    try {
-                      await widget.vm.saveCustomRole(
-                        editIndex: editIndex,
-                        name: nameCtrl.text,
-                        tabs: pickedTabs.toList(),
-                      );
-                      if (ctx.mounted) Navigator.of(ctx).pop();
-                      if (mounted) OfficeToast.show(context, 'Role POS berhasil disimpan!', isSuccess: true);
-                    } catch (e) {
-                      if (ctx.mounted) OfficeToast.show(ctx, '$e', isError: true);
-                    } finally {
-                      if (ctx.mounted) setModal(() => saving = false);
-                    }
-                  },
+                    ),
+                  ),
+                  child: OfficeGradientButton(
+                    label: 'Simpan Role & Sinkron ke POS',
+                    icon: Icons.check_rounded,
+                    colors: const [Color(0xFF0F172A), Color(0xFF0369A1)],
+                    loading: saving,
+                    onTap: () async {
+                      setModal(() => saving = true);
+                      try {
+                        await widget.vm.saveCustomRole(
+                          editIndex: editIndex,
+                          name: nameCtrl.text,
+                          tabs: pickedTabs.toList(),
+                          permissions: pickedPerms.toList(),
+                        );
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        if (mounted) {
+                          OfficeToast.show(
+                            context,
+                            'Role POS & izin aksi disimpan — langsung aktif real-time di POS!',
+                            isSuccess: true,
+                          );
+                        }
+                      } catch (e) {
+                        if (ctx.mounted) OfficeToast.show(ctx, '$e', isError: true);
+                      } finally {
+                        if (ctx.mounted) setModal(() => saving = false);
+                      }
+                    },
+                  ),
                 ),
               ],
             ),
@@ -1046,8 +1266,21 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                           children: [
                             Text(roles[i].name, style: const TextStyle(fontSize: 13.2, fontWeight: FontWeight.w900)),
                             Text(
-                              'Akses POS: ${roles[i].tabs.map(_humanPosTabLabel).join(", ")}',
-                              style: TextStyle(fontSize: 11, color: muted),
+                              'Tab POS: ${roles[i].tabs.map(_humanPosTabLabel).join(", ")}',
+                              style: TextStyle(fontSize: 10.8, color: muted),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              roles[i].permissions.isEmpty
+                                  ? 'Izin Aksi: Standar (Mode HP tanpa Kasir)'
+                                  : 'Izin Aksi (${roles[i].permissions.length}): ${roles[i].permissions.map((k) => kPosPermissionLabels[k] ?? k).join(", ")}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10.6,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0F766E),
+                              ),
                             ),
                           ],
                         ),

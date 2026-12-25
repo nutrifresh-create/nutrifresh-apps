@@ -104,8 +104,8 @@ class _PosShellViewState extends State<PosShellView>
     super.dispose();
   }
 
-  PosTabMood get _currentMood {
-    switch (_tabIndex) {
+  PosTabMood _moodForTab(int idx) {
+    switch (idx) {
       case 1:
         return PosTabMood.pesanan;
       case 2:
@@ -143,41 +143,84 @@ class _PosShellViewState extends State<PosShellView>
       child: AnimatedBuilder(
         animation: vm,
         builder: (context, _) {
-          final mood = _currentMood;
-          final bgCanvas = isDark ? mood.softDark : mood.softLight;
-          final dockItems = [
-            const NfDockItem(
-              icon: Icons.point_of_sale_outlined,
-              activeIcon: Icons.point_of_sale_rounded,
-              label: 'Kasir',
-            ),
-            NfDockItem(
-              icon: Icons.shopping_bag_outlined,
-              activeIcon: Icons.shopping_bag_rounded,
-              label: 'Pesanan',
-              badgeCount: vm.activeOnlineOrdersCount,
-            ),
-            NfDockItem(
-              icon: Icons.inventory_2_outlined,
-              activeIcon: Icons.inventory_2_rounded,
-              label: 'Stok',
-              badgeCount: vm.isStrictOwner ? vm.pendingOwnerPurchasesCount : 0,
-            ),
-            const NfDockItem(
-              icon: Icons.bar_chart_outlined,
-              activeIcon: Icons.bar_chart_rounded,
-              label: 'Laporan',
-            ),
-            const NfDockItem(
-              icon: Icons.tune_outlined,
-              activeIcon: Icons.tune_rounded,
-              label: 'Kelola',
-            ),
-          ];
-
           return LayoutBuilder(
             builder: (context, constraints) {
               final isTablet = constraints.maxWidth >= 900;
+              final isDesktopOs = !kIsWeb &&
+                  (defaultTargetPlatform == TargetPlatform.windows ||
+                      defaultTargetPlatform == TargetPlatform.macOS ||
+                      defaultTargetPlatform == TargetPlatform.linux);
+              // Mode Operasional HP: bila login di ponsel (bukan PC/Tablet) & role tidak punya `kasir_on_phone`
+              final isMobileKasirLocked = !isDesktopOs && !isTablet && !vm.canUseKasirOnPhone;
+
+              final allDockMeta = <({int tabIdx, String key, NfDockItem item})>[
+                (
+                  tabIdx: 0,
+                  key: 'kasir',
+                  item: const NfDockItem(
+                    icon: Icons.point_of_sale_outlined,
+                    activeIcon: Icons.point_of_sale_rounded,
+                    label: 'Kasir',
+                  ),
+                ),
+                (
+                  tabIdx: 1,
+                  key: 'pesanan',
+                  item: NfDockItem(
+                    icon: Icons.shopping_bag_outlined,
+                    activeIcon: Icons.shopping_bag_rounded,
+                    label: 'Pesanan',
+                    badgeCount: vm.activeOnlineOrdersCount,
+                  ),
+                ),
+                (
+                  tabIdx: 2,
+                  key: 'stok',
+                  item: NfDockItem(
+                    icon: Icons.inventory_2_outlined,
+                    activeIcon: Icons.inventory_2_rounded,
+                    label: 'Stok',
+                    badgeCount: vm.isStrictOwner ? vm.pendingOwnerPurchasesCount : 0,
+                  ),
+                ),
+                (
+                  tabIdx: 3,
+                  key: 'laporan',
+                  item: const NfDockItem(
+                    icon: Icons.bar_chart_outlined,
+                    activeIcon: Icons.bar_chart_rounded,
+                    label: 'Laporan',
+                  ),
+                ),
+                (
+                  tabIdx: 4,
+                  key: 'pengaturan',
+                  item: const NfDockItem(
+                    icon: Icons.tune_outlined,
+                    activeIcon: Icons.tune_rounded,
+                    label: 'Kelola',
+                  ),
+                ),
+              ];
+
+              final visibleDock = allDockMeta.where((e) {
+                if (e.key == 'kasir' && isMobileKasirLocked) return false;
+                return vm.canAccessTab(e.key);
+              }).toList();
+              final effDock = visibleDock.isNotEmpty
+                  ? visibleDock
+                  : [isMobileKasirLocked ? allDockMeta[2] : allDockMeta[0]];
+              final effectiveTabIdx = effDock.any((e) => e.tabIdx == _tabIndex)
+                  ? _tabIndex
+                  : effDock.first.tabIdx;
+              final activeDockPos = effDock
+                  .indexWhere((e) => e.tabIdx == effectiveTabIdx)
+                  .clamp(0, effDock.length - 1);
+              final dockItems = effDock.map((e) => e.item).toList();
+              final effectiveMood = _moodForTab(effectiveTabIdx);
+              final bgCanvas = isDark ? effectiveMood.softDark : effectiveMood.softLight;
+              final canOpenKasirHere = effDock.any((e) => e.tabIdx == 0);
+
               // Ambil viewInsets DI ATAS Scaffold (karena Scaffold mengonsumsi inset saat keyboard naik)
               final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
               return Scaffold(
@@ -188,12 +231,25 @@ class _PosShellViewState extends State<PosShellView>
                   color: bgCanvas,
                   child: Column(
                     children: [
-                      _buildLivingHeroHeader(context, vm, mood, isTablet: isTablet),
+                      _buildLivingHeroHeader(
+                        context,
+                        vm,
+                        effectiveMood,
+                        isTablet: isTablet,
+                        isMobileKasirLocked: isMobileKasirLocked,
+                      ),
                       Expanded(
                         child: Row(
                           children: [
                             if (isTablet)
-                              _buildTabletRail(context, dockItems, mood, isDark),
+                              _buildTabletRail(
+                                context,
+                                dockItems,
+                                activeDockPos,
+                                (pos) => setState(() => _tabIndex = effDock[pos].tabIdx),
+                                effectiveMood,
+                                isDark,
+                              ),
                             Expanded(
                               child: Stack(
                                 children: [
@@ -212,10 +268,15 @@ class _PosShellViewState extends State<PosShellView>
                                       );
                                     },
                                     child: KeyedSubtree(
-                                      key: ValueKey('pos_tab_$_tabIndex'),
+                                      key: ValueKey('pos_tab_$effectiveTabIdx'),
                                       child: ColoredBox(
                                         color: bgCanvas,
-                                        child: _buildActiveBody(vm, mood),
+                                        child: _buildActiveBody(
+                                          vm,
+                                          effectiveMood,
+                                          effectiveTabIdx,
+                                          canOpenKasirHere: canOpenKasirHere,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -226,12 +287,13 @@ class _PosShellViewState extends State<PosShellView>
                                       bottom: 0,
                                       child: NfGlassBottomDock(
                                         items: dockItems,
-                                        currentIndex: _tabIndex,
-                                        accentColor: mood.accent,
-                                        onSelect: (idx) {
-                                          if (idx != _tabIndex) {
+                                        currentIndex: activeDockPos,
+                                        accentColor: effectiveMood.accent,
+                                        onSelect: (pos) {
+                                          final nextIdx = effDock[pos].tabIdx;
+                                          if (nextIdx != _tabIndex) {
                                             NfMotion.tap();
-                                            setState(() => _tabIndex = idx);
+                                            setState(() => _tabIndex = nextIdx);
                                           }
                                         },
                                       ),
@@ -253,12 +315,25 @@ class _PosShellViewState extends State<PosShellView>
     );
   }
 
-  Widget _buildActiveBody(PosViewModel vm, PosTabMood mood) {
-    switch (_tabIndex) {
+  Widget _buildActiveBody(
+    PosViewModel vm,
+    PosTabMood mood,
+    int tabIdx, {
+    required bool canOpenKasirHere,
+  }) {
+    switch (tabIdx) {
       case 1:
         return PosPesananTabView(
           vm: vm,
           onGoToKasir: ({bool openPayment = false}) {
+            if (!canOpenKasirHere) {
+              PosToast.show(
+                context,
+                'Mode Operasional HP: Selesaikan pembayaran pesanan ini di PC/Tablet Kasir.',
+                isWarning: true,
+              );
+              return;
+            }
             setState(() => _tabIndex = 0);
             if (openPayment) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -288,6 +363,7 @@ class _PosShellViewState extends State<PosShellView>
     PosViewModel vm,
     PosTabMood mood, {
     required bool isTablet,
+    bool isMobileKasirLocked = false,
   }) {
     final topPad = MediaQuery.paddingOf(context).top;
     final liveShift = vm.liveShiftComputed;
@@ -640,7 +716,9 @@ class _PosShellViewState extends State<PosShellView>
                                     ],
                                   ),
                                   Text(
-                                    '${vm.profile?.role ?? 'Kasir'} • ${vm.activeBranch.name}${vm.isStrictOwner && vm.settings.branches.length > 1 ? ' ▾' : ''}',
+                                    isMobileKasirLocked
+                                        ? 'Mode HP • Pesanan & Stok (${vm.activeBranch.name})'
+                                        : '${vm.profile?.role ?? 'Kasir'} • ${vm.activeBranch.name}${vm.isStrictOwner && vm.settings.branches.length > 1 ? ' ▾' : ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -692,54 +770,81 @@ class _PosShellViewState extends State<PosShellView>
                     Row(
                       children: [
                         Expanded(
-                          child: NfPressScale(
-                            onTap: () {
-                              if (liveShift.isOpen) {
-                                PosShiftModals.showCloseShift(context, vm);
-                              } else {
-                                PosShiftModals.showOpenShift(context, vm);
-                              }
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 7.5,
-                                    height: 7.5,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: liveShift.isOpen
-                                          ? const Color(0xFF4ADE80)
-                                          : const Color(0xFFFBBF24),
-                                    ),
+                          child: isMobileKasirLocked
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      liveShift.isOpen
-                                          ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
-                                          : 'Shift Tutup • Buka',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w800,
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.smartphone_rounded, color: Colors.white, size: 13.5),
+                                      SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'Mode Operasional HP • Kasir aktif di PC/Tablet',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10.8,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
                                       ),
+                                    ],
+                                  ),
+                                )
+                              : NfPressScale(
+                                  onTap: () {
+                                    if (liveShift.isOpen) {
+                                      PosShiftModals.showCloseShift(context, vm);
+                                    } else {
+                                      PosShiftModals.showOpenShift(context, vm);
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.18),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 7.5,
+                                          height: 7.5,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: liveShift.isOpen
+                                                ? const Color(0xFF4ADE80)
+                                                : const Color(0xFFFBBF24),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            liveShift.isOpen
+                                                ? 'Laci: ${formatShortRupiah(liveShift.expectedCash)}'
+                                                : 'Shift Tutup • Buka',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
+                                ),
                         ),
-                        if (liveShift.isOpen) ...[
+                        if (liveShift.isOpen && !isMobileKasirLocked) ...[
                           const SizedBox(width: 6),
                           NfPressScale(
                             scale: 0.95,
@@ -951,6 +1056,8 @@ class _PosShellViewState extends State<PosShellView>
   Widget _buildTabletRail(
     BuildContext context,
     List<NfDockItem> items,
+    int selectedPos,
+    ValueChanged<int> onSelectPos,
     PosTabMood mood,
     bool isDark,
   ) {
@@ -970,14 +1077,14 @@ class _PosShellViewState extends State<PosShellView>
                   child: NfPressScale(
                     onTap: () {
                       NfMotion.tap();
-                      setState(() => _tabIndex = i);
+                      onSelectPos(i);
                     },
                     child: AnimatedContainer(
                       duration: NfMotion.d(NfMotion.fast),
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: i == _tabIndex
+                        color: i == selectedPos
                             ? mood.accent.withValues(alpha: isDark ? 0.30 : 0.15)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(18),
@@ -988,9 +1095,9 @@ class _PosShellViewState extends State<PosShellView>
                             clipBehavior: Clip.none,
                             children: [
                               Icon(
-                                i == _tabIndex ? items[i].activeIcon : items[i].icon,
+                                i == selectedPos ? items[i].activeIcon : items[i].icon,
                                 size: 22,
-                                color: i == _tabIndex
+                                color: i == selectedPos
                                     ? (isDark ? Color.lerp(mood.accent, Colors.white, 0.45)! : mood.accent)
                                     : (isDark ? Colors.white60 : Colors.black54),
                               ),
@@ -1021,8 +1128,8 @@ class _PosShellViewState extends State<PosShellView>
                             items[i].label,
                             style: TextStyle(
                               fontSize: 10.2,
-                              fontWeight: i == _tabIndex ? FontWeight.w900 : FontWeight.w600,
-                              color: i == _tabIndex
+                              fontWeight: i == selectedPos ? FontWeight.w900 : FontWeight.w600,
+                              color: i == selectedPos
                                   ? (isDark ? Color.lerp(mood.accent, Colors.white, 0.45)! : mood.accent)
                                   : (isDark ? Colors.white60 : Colors.black54),
                             ),
@@ -1233,7 +1340,7 @@ class _PosOfflineQueueSheetState extends State<_PosOfflineQueueSheet> {
                                 ),
                               ),
                             ],
-                            if (widget.vm.canStoreMgmt) ...[
+                            if (widget.vm.canVoidReturn) ...[
                               const SizedBox(height: 6),
                               Align(
                                 alignment: Alignment.centerRight,

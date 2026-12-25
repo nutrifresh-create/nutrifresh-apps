@@ -358,8 +358,8 @@ class _PosStokTabViewState extends State<PosStokTabView> {
   }
 
   Future<void> _toggleStatusQuick(PosProduct p) async {
-    if (!widget.vm.canStoreMgmt) {
-      PosToast.show(context, 'Hanya Owner / Kepala Toko yang dapat mengubah status Aktif.', isError: true);
+    if (!widget.vm.canManageProducts) {
+      PosToast.show(context, 'Jabatan Anda tidak memiliki izin Kelola Master Produk.', isError: true);
       return;
     }
     try {
@@ -553,8 +553,8 @@ class _PosStokTabViewState extends State<PosStokTabView> {
   }
 
   Future<void> _confirmDeleteProduct(PosProduct p) async {
-    if (!widget.vm.canStoreMgmt) {
-      PosToast.show(context, 'Hanya Owner / Kepala Toko yang dapat menghapus produk.', isError: true);
+    if (!widget.vm.canManageProducts) {
+      PosToast.show(context, 'Jabatan Anda tidak memiliki izin Kelola Master Produk.', isError: true);
       return;
     }
     final ok = await showPosConfirmSheet(
@@ -683,17 +683,19 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                       );
                     },
                   ),
-                _ActionGridTile(
-                  icon: Icons.scale_rounded,
-                  label: 'Timbang',
+                if (vm.canStockOpnameWaste)
+                  _ActionGridTile(
+                    icon: Icons.scale_rounded,
+                    label: 'Timbang',
                   color: const Color(0xFF0284C7),
                   onTap: () {
                     Navigator.pop(ctx);
                     PosOpnameSheet.show(context, vm: vm, initialProduct: p);
                   },
                 ),
-                _ActionGridTile(
-                  icon: p.isSupply ? Icons.category_rounded : Icons.delete_sweep_rounded,
+                if (vm.canStockOpnameWaste)
+                  _ActionGridTile(
+                    icon: p.isSupply ? Icons.category_rounded : Icons.delete_sweep_rounded,
                   label: p.isSupply ? 'Pakai Bahan' : 'Rusak',
                   color: p.isSupply ? const Color(0xFF7C3AED) : NfColors.danger,
                   onTap: () {
@@ -720,7 +722,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     _toggleRequestLowStock(p);
                   },
                 ),
-                if (!p.isSupply)
+                if (vm.canManageObral && !p.isSupply)
                   _ActionGridTile(
                     icon: Icons.local_offer_rounded,
                     label: 'Obral/Grade',
@@ -762,7 +764,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     PosStockCardSheet.show(context, vm: vm, product: p);
                   },
                 ),
-                if (vm.canStoreMgmt && !p.isHiddenInternal)
+                if (vm.canEditPrice && !p.isHiddenInternal)
                   _ActionGridTile(
                     icon: Icons.sell_rounded,
                     label: 'Ubah Harga',
@@ -772,7 +774,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                       _openQuickPriceDialog(p);
                     },
                   ),
-                if (vm.canStoreMgmt)
+                if (vm.canManageProducts)
                   _ActionGridTile(
                     icon: p.active ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     label: p.active ? 'Arsipkan' : 'Aktifkan',
@@ -782,7 +784,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                       _toggleStatusQuick(p);
                     },
                   ),
-                if (vm.canStoreMgmt)
+                if (vm.canManageProducts)
                   _ActionGridTile(
                     icon: Icons.edit_rounded,
                     label: 'Edit',
@@ -792,7 +794,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                       PosProductFormSheet.show(context, vm: vm, existing: p);
                     },
                   ),
-                if (vm.canStoreMgmt)
+                if (vm.canManageProducts)
                   _ActionGridTile(
                     icon: Icons.delete_outline_rounded,
                     label: 'Hapus',
@@ -918,7 +920,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: NfPressScale(
-                  onTap: vm.canStoreMgmt ? () => _toggleStatusQuick(p) : null,
+                  onTap: vm.canManageProducts ? () => _toggleStatusQuick(p) : null,
                   child: PosStatusBadge(
                     label: p.active ? 'Aktif' : 'Non-Aktif',
                     color: p.active ? const Color(0xFF15803D) : const Color(0xFF64748B),
@@ -1125,7 +1127,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 ),
                 const SizedBox(width: 6),
                 NfPressScale(
-                  onTap: vm.canStoreMgmt ? () => _toggleStatusQuick(p) : null,
+                  onTap: vm.canManageProducts ? () => _toggleStatusQuick(p) : null,
                   child: PosStatusBadge(
                     label: p.active ? 'Aktif' : 'Arsip',
                     color: p.active ? const Color(0xFF15803D) : const Color(0xFF64748B),
@@ -1620,7 +1622,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                         : (minusItems.isNotEmpty ? '${minusItems.length}' : null),
                     onTap: () => PosSmartPurchaseSheet.show(context, vm: vm),
                   ),
-                  if (vm.canStoreMgmt)
+                  if (vm.canManageProducts)
                     (
                       icon: Icons.add_box_rounded,
                       label: '+ Produk',

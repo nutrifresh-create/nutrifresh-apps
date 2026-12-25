@@ -1220,6 +1220,29 @@ class PosSupabaseService {
   }
 
   /// Pasang listener Realtime untuk pesanan online, PO parsel & pembaruan transaksi/shift.
+  /// Ambil matriks Jabatan & Izin Aksi POS dari `nf_office_config` (`main_config.data.customRoles`).
+  Future<List<PosCustomRole>> fetchCustomRoles() async {
+    try {
+      final row = await _db
+          .from('nf_office_config')
+          .select('data')
+          .eq('tenant_id', PosConfig.tenantId)
+          .eq('id', 'main_config')
+          .maybeSingle();
+      if (row == null) return const [];
+      final data = row['data'];
+      if (data is! Map) return const [];
+      final raw = data['customRoles'];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => PosCustomRole.fromMap(Map<String, dynamic>.from(e)))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
   RealtimeChannel subscribePosRealtime({
     required VoidCallback onOnlineOrderEvent,
     required VoidCallback onShiftOrTxEvent,
@@ -1254,6 +1277,12 @@ class PosSupabaseService {
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'nf_purchases',
+          callback: (_) => onShiftOrTxEvent(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'nf_office_config',
           callback: (_) => onShiftOrTxEvent(),
         )
         .subscribe();

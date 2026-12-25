@@ -175,6 +175,10 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
     required List<PosWasteLog> pWaste,
     required List<PosSupplyUsage> pSupplies,
   }) async {
+    if (!widget.vm.canExportReports) {
+      PosToast.show(context, 'Jabatan Anda tidak memiliki izin Ekspor Laporan Excel (aktifkan di Office -> Jabatan & Akses).', isWarning: true);
+      return;
+    }
     setState(() => _exporting = true);
     try {
       final vm = widget.vm;
@@ -218,6 +222,10 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
   }
 
   Future<void> _exportDurian(List<PosTransaction> pTxs, List<PosWasteLog> pWaste) async {
+    if (!widget.vm.canExportReports) {
+      PosToast.show(context, 'Jabatan Anda tidak memiliki izin Ekspor Laporan Excel (aktifkan di Office -> Jabatan & Akses).', isWarning: true);
+      return;
+    }
     setState(() => _exporting = true);
     try {
       final vm = widget.vm;
@@ -253,6 +261,10 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
   }
 
   Future<void> _exportStockFlow(List<PosStockFlowRow> flowRows) async {
+    if (!widget.vm.canExportReports) {
+      PosToast.show(context, 'Jabatan Anda tidak memiliki izin Ekspor Laporan Excel (aktifkan di Office -> Jabatan & Akses).', isWarning: true);
+      return;
+    }
     setState(() => _exporting = true);
     try {
       if (_loadedLogsSig.isEmpty) await _ensureServerLogs(force: true);
@@ -1220,7 +1232,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                 compact: true,
                 onTap: () => PosReceiptModal.show(context, vm: vm, tx: tx, isReprint: true),
               ),
-              if (!tx.isCancelled && vm.canStoreMgmt && tx.items.isNotEmpty)
+              if (!tx.isCancelled && vm.canVoidReturn && tx.items.isNotEmpty)
                 PosPillChip(
                   label: 'Retur',
                   icon: Icons.assignment_return_rounded,
@@ -1232,7 +1244,7 @@ class _PosLaporanTabViewState extends State<PosLaporanTabView> {
                     _ensureServerRange(force: true);
                   },
                 ),
-              if (!tx.isCancelled && vm.canStoreMgmt)
+              if (!tx.isCancelled && vm.canVoidReturn)
                 PosPillChip(
                   label: 'Void',
                   icon: Icons.block_rounded,

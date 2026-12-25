@@ -1246,3 +1246,95 @@ class PosWaBroadcastItem {
     );
   }
 }
+
+
+/// Daftar lengkap 11 izin aksi rinci POS yang disinkronkan real-time dari NutriFresh Office (`nf_office_config.data.customRoles`).
+const List<String> kAllPosPermissionKeys = [
+  'kasir_on_phone',
+  'edit_price',
+  'manage_obral',
+  'manage_products',
+  'opening_stock',
+  'stock_opname_waste',
+  'void_return',
+  'manual_discount_cart',
+  'manage_crm',
+  'manage_store_settings',
+  'export_reports',
+];
+
+/// Izin bawaan kompatibel mundur: untuk Kasir & staf biasa, `kasir_on_phone` default MATI agar login di HP
+/// langsung fokus pada Mode Operasional (Pesanan & Stok) tanpa mengganggu meja PC Kasir.
+List<String> defaultPosPermissionsForRoleName(String roleName) {
+  final low = roleName.toLowerCase();
+  if (low.contains('owner') ||
+      low.contains('pemilik') ||
+      low.contains('kepala') ||
+      low.contains('manager') ||
+      low.contains('manajer') ||
+      low.contains('supervisor') ||
+      low.contains('admin toko')) {
+    return List<String>.from(kAllPosPermissionKeys);
+  }
+  if (low.contains('kasir')) {
+    return const ['stock_opname_waste', 'manual_discount_cart'];
+  }
+  if (low.contains('operasional') ||
+      low.contains('lapak') ||
+      low.contains('dapur') ||
+      low.contains('gudang')) {
+    return const ['stock_opname_waste'];
+  }
+  if (low.contains('bendahara') ||
+      low.contains('keuangan') ||
+      low.contains('hr') ||
+      low.contains('sdm')) {
+    return const ['export_reports'];
+  }
+  return const [];
+}
+
+/// Definisi Jabatan/Role POS dari `nf_office_config.data.customRoles`.
+class PosCustomRole {
+  const PosCustomRole({
+    required this.name,
+    required this.tabs,
+    required this.permissions,
+  });
+
+  final String name;
+  final List<String> tabs;
+  final List<String> permissions;
+
+  bool allowsTab(String tabKey) {
+    final k = tabKey.trim().toLowerCase();
+    return tabs.any((t) => t.trim().toLowerCase() == k);
+  }
+
+  bool allowsPermission(String permKey) {
+    final k = permKey.trim().toLowerCase();
+    return permissions.any((p) => p.trim().toLowerCase() == k);
+  }
+
+  factory PosCustomRole.fromMap(Map<String, dynamic> m) {
+    final roleName = asStr(m['name'], 'Staf');
+    final rawTabs = m['tabs'] is List ? (m['tabs'] as List) : const [];
+    final tabs = rawTabs
+        .map((e) => '$e'.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final hasExplicitPerms = m.containsKey('permissions') && m['permissions'] is List;
+    final perms = hasExplicitPerms
+        ? (m['permissions'] as List)
+            .map((e) => '$e'.trim().toLowerCase())
+            .where((e) => e.isNotEmpty)
+            .toSet()
+            .toList()
+        : defaultPosPermissionsForRoleName(roleName);
+    return PosCustomRole(
+      name: roleName,
+      tabs: tabs,
+      permissions: perms,
+    );
+  }
+}

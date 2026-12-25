@@ -1420,7 +1420,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                               ),
                             ),
                           ),
-                          if (vm.canStoreMgmt) ...[
+                          if (vm.canManageProducts) ...[
                             const SizedBox(width: 8),
                             OutlinedButton.icon(
                               onPressed: _addNewProductQuick,

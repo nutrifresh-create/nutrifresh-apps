@@ -898,7 +898,7 @@ class OfficeViewModel extends ChangeNotifier {
     }
 
     final actor = profile?.name ?? 'Owner';
-    await _runMutation(() async {
+    await runWithActionLock('verify_purchase_${purchase.id}', () async {
       // 1. Koreksi stok selisih Tare/Krat secara atomik (0 log Waste!)
       final oldMap = <String, double>{};
       for (final oldIt in purchase.effectiveItems) {
@@ -2451,20 +2451,29 @@ class OfficeViewModel extends ChangeNotifier {
     int? editIndex,
     required String name,
     required List<String> tabs,
+    List<String>? permissions,
   }) async {
     if (!canManageHr) throw Exception('Hanya Owner atau HR yang dapat mengubah jabatan/role.');
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw Exception('Nama bagian/role wajib diisi.');
     final cleanTabs = {'absensi', ...tabs}.toList();
+    final cleanPerms = permissions != null
+        ? permissions.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList()
+        : defaultPosPermissionsForRoleName(cleanName);
+    final updatedRole = OfficeCustomRole(
+      name: cleanName,
+      tabs: cleanTabs,
+      permissions: cleanPerms,
+    );
     final nextRoles = List<OfficeCustomRole>.from(effectiveCustomRoles);
     if (editIndex != null && editIndex >= 0 && editIndex < nextRoles.length) {
-      nextRoles[editIndex] = OfficeCustomRole(name: cleanName, tabs: cleanTabs);
+      nextRoles[editIndex] = updatedRole;
     } else {
       final dup = nextRoles.indexWhere((r) => r.name.toLowerCase() == cleanName.toLowerCase());
       if (dup >= 0) {
-        nextRoles[dup] = OfficeCustomRole(name: cleanName, tabs: cleanTabs);
+        nextRoles[dup] = updatedRole;
       } else {
-        nextRoles.add(OfficeCustomRole(name: cleanName, tabs: cleanTabs));
+        nextRoles.add(updatedRole);
       }
     }
     final nextCfg = OfficeConfigModel(

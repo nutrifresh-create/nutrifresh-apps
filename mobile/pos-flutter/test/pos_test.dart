@@ -1530,8 +1530,8 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.9');
-      expect(PosConfig.buildNumber, 20000030);
+      expect(PosConfig.appVersion, '2.8.10');
+      expect(PosConfig.buildNumber, 20000031);
     });
   });
 
@@ -1566,6 +1566,40 @@ Alamat: Jl. Rinjani 12
       expect(pur.isPendingOwner, isTrue);
       expect(pur.hasUnweighedCrate, isTrue);
       expect(pur.cashFromDrawer, 50000);
+    });
+  });
+
+  group('v2.8.10 — Granular POS Role Permissions & Mobile Kasir Guard', () {
+    test('Kasir defaults to Mode HP without Kasir tab, and can be granted Edit Harga independently', () {
+      SharedPreferences.setMockInitialValues({});
+      final vm = PosViewModel();
+      vm.profile = const PosUserProfile(
+        email: 'kasir@nutrifresh.id',
+        name: 'Kasir A',
+        role: 'Kasir & Operasional',
+        branch: 'cabang-1',
+        isOwner: false,
+      );
+      expect(vm.canUseKasirOnPhone, isFalse);
+
+      vm.customRoles = [
+        PosCustomRole.fromMap({
+          'name': 'Kasir & Operasional',
+          'tabs': ['absensi', 'kasir', 'pesanan', 'stok'],
+          'permissions': ['edit_price', 'stock_opname_waste'],
+        }),
+      ];
+
+      expect(vm.canAccessTab('kasir'), isTrue);
+      expect(vm.canAccessTab('stok'), isTrue);
+      expect(vm.canAccessTab('laporan'), isFalse);
+      expect(vm.canUseKasirOnPhone, isFalse);
+      expect(vm.canEditPrice, isTrue);
+      expect(vm.canStockOpnameWaste, isTrue);
+      expect(vm.canVoidReturn, isFalse);
+      expect(vm.canManageProducts, isFalse);
+      expect(vm.canSeeHpp, isFalse);
+      expect(() => vm.setOverallDiscount(type: 'nominal', value: 5000), throwsException);
     });
   });
 }

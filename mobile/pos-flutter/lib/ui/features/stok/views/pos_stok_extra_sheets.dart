@@ -97,7 +97,7 @@ class PosStockMenuSheet extends StatelessWidget {
 
           // KELOMPOK 1: BARANG MASUK & SUPPLIER
           _GroupLabel(label: '1. BARANG MASUK & SUPPLIER', muted: muted),
-          if (vm.canStoreMgmt)
+          if (vm.canInputOpeningStock)
             _MenuRowCard(
               icon: Icons.inventory_rounded,
               color: const Color(0xFF0F766E),
@@ -109,8 +109,8 @@ class PosStockMenuSheet extends StatelessWidget {
           _MenuRowCard(
             icon: Icons.local_shipping_rounded,
             color: const Color(0xFFD97706),
-            title: 'Smart Kulakan (3 Pola)',
-            subtitle: 'Reguler, Impor Box, Lokal Multi-Peti & lunas otomatis stok minus',
+            title: 'Kulakan & Terima Barang (1 Form + Tare)',
+            subtitle: '1 Form Universal + Tare krat/peti, foto timbangan & notif Owner',
             badge: minusCount > 0 ? '$minusCount Minus' : null,
             onTap: () => open(() => PosSmartPurchaseSheet.show(context, vm: vm)),
           ),
@@ -364,7 +364,7 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
   @override
   void initState() {
     super.initState();
-    _editMode = widget.startInEditMode && widget.vm.canStoreMgmt;
+    _editMode = widget.startInEditMode && widget.vm.canEditPrice;
   }
 
   ({double price, double reseller, double emp, String note}) _draftFor(PosProduct p) =>
@@ -540,7 +540,7 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    if (vm.canStoreMgmt)
+                    if (vm.canEditPrice)
                       Expanded(
                         child: PosPillChip(
                           label: _editMode ? 'Batal Edit' : 'Edit Massal',
@@ -554,7 +554,7 @@ class _PosQuickPricelistSheetState extends State<PosQuickPricelistSheet> {
                           }),
                         ),
                       ),
-                    if (vm.canStoreMgmt) const SizedBox(width: 8),
+                    if (vm.canEditPrice) const SizedBox(width: 8),
                     Expanded(
                       child: PosPillChip(
                         label: 'Salin Pricelist WA',
@@ -1425,7 +1425,7 @@ class _PosSuppliersSheetState extends State<PosSuppliersSheet> {
                                 onPressed: () => _openForm(s),
                                 icon: const Icon(Icons.edit_rounded, size: 19, color: accent),
                               ),
-                              if (vm.canStoreMgmt)
+                              if (vm.canManageProducts)
                                 IconButton(
                                   onPressed: () async {
                                     final ok = await showPosConfirmSheet(

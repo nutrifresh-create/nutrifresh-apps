@@ -198,7 +198,7 @@ class PosLaporanSubTabs {
                             style: TextStyle(fontSize: 10.8, color: muted),
                           ),
                         ),
-                        if (!e.isVoided && vm.canStoreMgmt)
+                        if (!e.isVoided && vm.canVoidReturn)
                           PosPillChip(
                             label: 'VOID',
                             icon: Icons.delete_outline_rounded,
@@ -1215,7 +1215,7 @@ class PosLaporanSubTabs {
                             style: TextStyle(fontSize: 10.6, color: muted),
                           ),
                         ),
-                        if (!w.isVoided && vm.canStoreMgmt)
+                        if (!w.isVoided && vm.canVoidReturn)
                           PosPillChip(
                             label: 'VOID Produksi',
                             icon: Icons.undo_rounded,
@@ -1357,7 +1357,7 @@ class PosLaporanSubTabs {
                         Expanded(
                           child: Text('${formatDateTimeId(w.date)} • ${w.staffName}', style: TextStyle(fontSize: 10.6, color: muted)),
                         ),
-                        if (!w.isVoided && vm.canStoreMgmt)
+                        if (!w.isVoided && vm.canVoidReturn)
                           PosPillChip(
                             label: 'VOID',
                             icon: Icons.undo_rounded,
@@ -1446,7 +1446,7 @@ class PosLaporanSubTabs {
                         Expanded(
                           child: Text('${formatDateTimeId(u.date)} • ${u.staffName}', style: TextStyle(fontSize: 10.6, color: muted)),
                         ),
-                        if (!u.isVoided && vm.canStoreMgmt)
+                        if (!u.isVoided && vm.canVoidReturn)
                           PosPillChip(
                             label: 'VOID Bahan',
                             icon: Icons.undo_rounded,

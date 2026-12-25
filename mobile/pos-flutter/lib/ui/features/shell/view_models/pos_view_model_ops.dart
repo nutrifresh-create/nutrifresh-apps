@@ -111,7 +111,7 @@ extension PosViewModelOps on PosViewModel {
     List<PosRecipeIngredient>? parcelRecipe,
     Uint8List? newPhotoBytes,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageProducts) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat menambah/mengubah master produk.');
     }
     final isNew = existing == null;
@@ -176,7 +176,7 @@ extension PosViewModelOps on PosViewModel {
 
   /// Hapus permanen produk/bahan dari master katalog & stok (khusus Owner / Kepala Toko).
   Future<void> deleteProductItem(PosProduct p) async {
-    if (!canStoreMgmt) {
+    if (!canManageProducts) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat menghapus produk.');
     }
     await _supa.deleteProductMaster(p.id);
@@ -195,7 +195,7 @@ extension PosViewModelOps on PosViewModel {
 
   /// Ubah status Aktif / Non-Aktif produk 1 ketuk langsung dari daftar stok.
   Future<void> toggleProductActive(PosProduct p) async {
-    if (!canStoreMgmt) {
+    if (!canManageProducts) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah status produk.');
     }
     await saveProductItem(
@@ -226,7 +226,7 @@ extension PosViewModelOps on PosViewModel {
     required double newPrice,
     double? newCost,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canEditPrice) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah harga produk.');
     }
     await saveProductItem(
@@ -255,7 +255,7 @@ extension PosViewModelOps on PosViewModel {
     required bool enableObral,
     required double obralPrice,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageObral) {
       throw Exception('Ubah Promo Obral hanya untuk Owner atau Kepala Toko.');
     }
     final orig = enableObral
@@ -295,7 +295,7 @@ extension PosViewModelOps on PosViewModel {
     required double obralPrice,
     String customName = '',
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageObral) {
       throw Exception('Ubah Promo Obral hanya untuk Owner atau Kepala Toko.');
     }
     if (moveBaseQty <= 0) {
@@ -421,7 +421,7 @@ extension PosViewModelOps on PosViewModel {
     bool markAsObral = false,
     String newGradeBName = '',
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageObral) {
       throw Exception('Pecah Grade B hanya untuk Owner atau Kepala Toko.');
     }
     if (moveBaseQty <= 0) {
@@ -1048,7 +1048,7 @@ extension PosViewModelOps on PosViewModel {
   }
 
   Future<void> deleteSupplier(String id) async {
-    if (!canStoreMgmt) {
+    if (!canManageProducts) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat menghapus supplier.');
     }
     await _supa.deleteSupplierRecord(id);
@@ -1061,7 +1061,7 @@ extension PosViewModelOps on PosViewModel {
     List<({PosProduct product, double price, double resellerPrice, double employeePrice, String priceNote})>
         changes,
   ) async {
-    if (!canStoreMgmt) {
+    if (!canEditPrice) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah daftar harga massal.');
     }
     var count = 0;
@@ -1200,7 +1200,7 @@ extension PosViewModelOps on PosViewModel {
     int points = 0,
   }) async {
     final isEdit = id != null && id.isNotEmpty;
-    if (isEdit && !canStoreMgmt) {
+    if (isEdit && !canManageCrm) {
       throw Exception('Ubah data Member hanya untuk Owner atau Kepala Toko.');
     }
     if (name.trim().isEmpty || normalizePhoneId(phone).length < 10) {
@@ -1227,7 +1227,7 @@ extension PosViewModelOps on PosViewModel {
     required PosMember member,
     required String newPin,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageCrm) {
       throw Exception('Reset PIN Member hanya dapat dilakukan oleh Owner atau Kepala Toko.');
     }
     if (newPin.trim().length < 4) throw Exception('PIN baru minimal 4 digit angka.');
@@ -1256,7 +1256,7 @@ extension PosViewModelOps on PosViewModel {
     String address = '',
     String status = 'Aktif',
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageCrm) {
       throw Exception('Kelola Reseller hanya untuk Owner atau Kepala Toko.');
     }
     if (name.trim().isEmpty) throw Exception('Nama reseller wajib diisi.');
@@ -1288,7 +1288,7 @@ extension PosViewModelOps on PosViewModel {
     String? expiresAt,
     bool active = true,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageCrm) {
       throw Exception('Kelola Voucher Promo hanya untuk Owner atau Kepala Toko.');
     }
     if (code.trim().length < 3) throw Exception('Kode voucher minimal 3 karakter.');
@@ -1308,13 +1308,13 @@ extension PosViewModelOps on PosViewModel {
   }
 
   Future<void> togglePromoCode(PosPromoCode v) async {
-    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    if (!canManageCrm) throw Exception('Hanya Owner atau Kepala Toko.');
     await _supa.togglePromoCodeRpc(id: v.id, active: !v.active);
     await refreshWave5Data();
   }
 
   Future<void> deletePromoCode(PosPromoCode v) async {
-    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    if (!canManageCrm) throw Exception('Hanya Owner atau Kepala Toko.');
     await _supa.deletePromoCodeRpc(v.id);
     await refreshWave5Data();
   }
@@ -1332,7 +1332,7 @@ extension PosViewModelOps on PosViewModel {
     int validDays = 30,
     bool active = true,
   }) async {
-    if (!canStoreMgmt) throw Exception('Kelola Hadiah Poin hanya untuk Owner atau Kepala Toko.');
+    if (!canManageCrm) throw Exception('Kelola Hadiah Poin hanya untuk Owner atau Kepala Toko.');
     if (title.trim().isEmpty) throw Exception('Judul hadiah poin wajib diisi.');
     final r = PosPointReward(
       id: (id != null && id.isNotEmpty) ? id : generatePosId('RWD'),
@@ -1352,7 +1352,7 @@ extension PosViewModelOps on PosViewModel {
   }
 
   Future<void> deletePointReward(String id) async {
-    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    if (!canManageCrm) throw Exception('Hanya Owner atau Kepala Toko.');
     await _supa.deletePointRewardRecord(id);
     await refreshWave5Data();
   }
@@ -1364,7 +1364,7 @@ extension PosViewModelOps on PosViewModel {
     int minSpend = 0,
     String imageUrl = '',
   }) async {
-    if (!canStoreMgmt) throw Exception('WA Broadcast hanya untuk Owner atau Kepala Toko.');
+    if (!canManageStoreSettings) throw Exception('WA Broadcast hanya untuk Owner atau Kepala Toko.');
     if (messageTemplate.trim().length < 5) {
       throw Exception('Teks pesan broadcast terlalu pendek.');
     }
@@ -1388,13 +1388,13 @@ extension PosViewModelOps on PosViewModel {
   }
 
   Future<void> cancelPendingWaQueue() async {
-    if (!canStoreMgmt) throw Exception('Hanya Owner atau Kepala Toko.');
+    if (!canManageStoreSettings) throw Exception('Hanya Owner atau Kepala Toko.');
     await _supa.cancelPendingWaBroadcasts();
     await refreshWave5Data();
   }
 
   Future<void> patchStoreSettingsSafe(Map<String, dynamic> patch) async {
-    if (!canStoreMgmt) {
+    if (!canManageStoreSettings) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat mengubah pengaturan toko.');
     }
     settings = await _supa.patchStoreSettings(patch);
@@ -1419,7 +1419,7 @@ extension PosViewModelOps on PosViewModel {
     String targetMode = 'all',
     List<String> targetPhones = const [],
   }) async {
-    if (!canStoreMgmt) {
+    if (!canManageStoreSettings) {
       throw Exception('Broadcast Push APK hanya untuk Owner atau Kepala Toko.');
     }
     if (title.trim().length < 3 || body.trim().length < 5) {
@@ -1557,7 +1557,7 @@ extension PosViewModelOps on PosViewModel {
     List<({PosProduct product, double targetBaseQty, double? newCost})> entries, {
     String note = '',
   }) async {
-    if (!canStoreMgmt) {
+    if (!canInputOpeningStock) {
       throw Exception('Input Saldo Awal Stok Riil khusus untuk Owner atau Kepala Toko.');
     }
     final stockBatch = <Map<String, dynamic>>[];
@@ -1636,6 +1636,9 @@ extension PosViewModelOps on PosViewModel {
     required double physicalBaseQty,
     required String note,
   }) async {
+    if (!canStockOpnameWaste) {
+      throw Exception('Jabatan Anda tidak memiliki izin Stock Opname & Waste (aktifkan di Office -> Jabatan & Akses).');
+    }
     final delta = physicalBaseQty - product.stock;
     if (delta.abs() < 0.001) {
       throw Exception('Stok fisik sama persis dengan stok sistem (${formatQtyUnit(product.stock, product.unit)}).');
@@ -1700,6 +1703,9 @@ extension PosViewModelOps on PosViewModel {
     required double wasteBaseQty,
     required String reason,
   }) async {
+    if (!canStockOpnameWaste) {
+      throw Exception('Jabatan Anda tidak memiliki izin Stock Opname & Waste (aktifkan di Office -> Jabatan & Akses).');
+    }
     if (wasteBaseQty <= 0) throw Exception('Jumlah buah rusak harus lebih dari 0.');
     final id = generatePosId('WST');
     final loss = ((wasteBaseQty / unitDivisor(product.unit)) * product.cost).round();
@@ -1739,7 +1745,7 @@ extension PosViewModelOps on PosViewModel {
     required PosWasteLog log,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan catatan Waste.');
     }
     if (log.isVoided) return;
@@ -1794,6 +1800,9 @@ extension PosViewModelOps on PosViewModel {
     required double qty,
     required String note,
   }) async {
+    if (!canStockOpnameWaste) {
+      throw Exception('Jabatan Anda tidak memiliki izin Stock Opname & Waste (aktifkan di Office -> Jabatan & Akses).');
+    }
     if (qty <= 0) throw Exception('Jumlah pemakaian bahan harus lebih dari 0.');
     final id = generatePosId('SUPU');
     await _supa.adjustStockAtomicRpc(
@@ -1827,7 +1836,7 @@ extension PosViewModelOps on PosViewModel {
     required PosSupplyUsage usage,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan pemakaian bahan.');
     }
     if (usage.isVoided) return;
@@ -1888,7 +1897,7 @@ extension PosViewModelOps on PosViewModel {
     required PosWasteLog log,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan log produksi dapur.');
     }
     if (log.isVoided) return;
@@ -2662,7 +2671,7 @@ extension PosViewModelOps on PosViewModel {
     required PosExpense expense,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan Kas Keluar.');
     }
     if (expense.isVoided) return;
@@ -2734,7 +2743,7 @@ extension PosViewModelOps on PosViewModel {
     required PosTransaction tx,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Pembatalan (VOID) nota khusus Owner atau Kepala Toko!');
     }
     if (tx.isCancelled) return;
@@ -2821,7 +2830,7 @@ extension PosViewModelOps on PosViewModel {
     required bool refundFromCashDrawer,
     required String reason,
   }) async {
-    if (!canStoreMgmt) {
+    if (!canVoidReturn) {
       throw Exception('Retur & Refund Pelanggan hanya untuk Owner atau Kepala Toko.');
     }
     final alreadyReturned = tx.returnLogs

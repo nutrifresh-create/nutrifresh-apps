@@ -31,15 +31,103 @@ const Map<String, List<String>> kDefaultOfficeMenuAccess = {
   ],
 };
 
-/// 7 Jabatan POS bawaan (1:1 `web/office-classic.html:3990-3998` + dukungan tab `pesanan` POS Flutter).
+/// Daftar lengkap 11 izin aksi rinci (granular) pada aplikasi NutriFresh POS.
+const List<String> kAllPosPermissionKeys = [
+  'kasir_on_phone',
+  'edit_price',
+  'manage_obral',
+  'manage_products',
+  'opening_stock',
+  'stock_opname_waste',
+  'void_return',
+  'manual_discount_cart',
+  'manage_crm',
+  'manage_store_settings',
+  'export_reports',
+];
+
+const Map<String, String> kPosPermissionLabels = {
+  'kasir_on_phone': 'Tab Kasir & Shift di HP',
+  'edit_price': 'Edit Harga Jual',
+  'manage_obral': 'Promo Obral & Grade B',
+  'manage_products': 'Kelola Master Produk',
+  'opening_stock': 'Input Saldo Awal Stok',
+  'stock_opname_waste': 'Stock Opname & Waste',
+  'void_return': 'VOID Nota & Retur',
+  'manual_discount_cart': 'Diskon Manual Kasir',
+  'manage_crm': 'Kelola Member & Promo',
+  'manage_store_settings': 'Pengaturan Toko & Broadcast',
+  'export_reports': 'Ekspor Excel Laporan',
+};
+
+/// Izin aksi bawaan untuk kompatibilitas mundur bila data role lama belum memiliki field `permissions`.
+/// Catatan: untuk Kasir & staf non-Owner, `kasir_on_phone` default MATI agar login HP tidak mengganggu PC/Tablet Kasir.
+List<String> defaultPosPermissionsForRoleName(String roleName) {
+  final low = roleName.toLowerCase();
+  if (low.contains('owner') ||
+      low.contains('pemilik') ||
+      low.contains('kepala') ||
+      low.contains('manager') ||
+      low.contains('manajer') ||
+      low.contains('supervisor') ||
+      low.contains('admin toko')) {
+    return List<String>.from(kAllPosPermissionKeys);
+  }
+  if (low.contains('kasir')) {
+    return const ['stock_opname_waste', 'manual_discount_cart'];
+  }
+  if (low.contains('operasional') ||
+      low.contains('lapak') ||
+      low.contains('dapur') ||
+      low.contains('gudang')) {
+    return const ['stock_opname_waste'];
+  }
+  if (low.contains('bendahara') ||
+      low.contains('keuangan') ||
+      low.contains('hr') ||
+      low.contains('sdm')) {
+    return const ['export_reports'];
+  }
+  return const [];
+}
+
+/// 7 Jabatan POS bawaan (1:1 Web + matriks 11 izin aksi rinci POS Flutter).
 const List<OfficeCustomRole> kDefaultPosRoles = [
-  OfficeCustomRole(name: 'Kasir & Operasional', tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'pengaturan']),
-  OfficeCustomRole(name: 'Kepala Toko', tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'karyawan_absensi', 'member_promo', 'pengaturan']),
-  OfficeCustomRole(name: 'Operasional / Lapak Buah', tabs: ['absensi', 'stok']),
-  OfficeCustomRole(name: 'Dapur Jus & Buah Potong', tabs: ['absensi', 'stok']),
-  OfficeCustomRole(name: 'Kurir Pengantaran', tabs: ['absensi', 'pesanan']),
-  OfficeCustomRole(name: 'Bendahara', tabs: ['absensi', 'laporan']),
-  OfficeCustomRole(name: 'HR / Admin SDM', tabs: ['absensi', 'laporan']),
+  OfficeCustomRole(
+    name: 'Kasir & Operasional',
+    tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'pengaturan'],
+    permissions: ['stock_opname_waste', 'manual_discount_cart'],
+  ),
+  OfficeCustomRole(
+    name: 'Kepala Toko',
+    tabs: ['absensi', 'kasir', 'pesanan', 'stok', 'laporan', 'karyawan_absensi', 'member_promo', 'pengaturan'],
+    permissions: kAllPosPermissionKeys,
+  ),
+  OfficeCustomRole(
+    name: 'Operasional / Lapak Buah',
+    tabs: ['absensi', 'stok'],
+    permissions: ['stock_opname_waste'],
+  ),
+  OfficeCustomRole(
+    name: 'Dapur Jus & Buah Potong',
+    tabs: ['absensi', 'stok'],
+    permissions: ['stock_opname_waste'],
+  ),
+  OfficeCustomRole(
+    name: 'Kurir Pengantaran',
+    tabs: ['absensi', 'pesanan'],
+    permissions: [],
+  ),
+  OfficeCustomRole(
+    name: 'Bendahara',
+    tabs: ['absensi', 'laporan'],
+    permissions: ['export_reports'],
+  ),
+  OfficeCustomRole(
+    name: 'HR / Admin SDM',
+    tabs: ['absensi', 'laporan'],
+    permissions: ['export_reports'],
+  ),
 ];
 
 /// Peta teks role/jabatan karyawan -> daftar peran Office (`owner`, `bendahara`, `hr`).
@@ -89,16 +177,37 @@ class OfficeBranch {
 }
 
 class OfficeCustomRole {
-  const OfficeCustomRole({required this.name, required this.tabs});
+  const OfficeCustomRole({
+    required this.name,
+    required this.tabs,
+    this.permissions = const [],
+  });
   final String name;
   final List<String> tabs;
+  final List<String> permissions;
 
-  factory OfficeCustomRole.fromMap(Map<String, dynamic> m) => OfficeCustomRole(
-        name: asStr(m['name'], 'Staf'),
-        tabs: asList(m['tabs']).map((e) => '$e').where((e) => e.isNotEmpty).toList(),
-      );
+  factory OfficeCustomRole.fromMap(Map<String, dynamic> m) {
+    final roleName = asStr(m['name'], 'Staf');
+    final hasExplicitPerms = m.containsKey('permissions') && m['permissions'] is List;
+    final parsedPerms = hasExplicitPerms
+        ? asList(m['permissions'])
+            .map((e) => '$e'.trim())
+            .where((e) => e.isNotEmpty)
+            .toSet()
+            .toList()
+        : defaultPosPermissionsForRoleName(roleName);
+    return OfficeCustomRole(
+      name: roleName,
+      tabs: asList(m['tabs']).map((e) => '$e').where((e) => e.isNotEmpty).toList(),
+      permissions: parsedPerms,
+    );
+  }
 
-  Map<String, dynamic> toJson() => {'name': name, 'tabs': tabs};
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'tabs': tabs,
+        'permissions': permissions,
+      };
   Map<String, dynamic> toMap() => toJson();
 }
 

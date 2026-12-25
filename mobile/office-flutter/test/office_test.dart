@@ -662,8 +662,36 @@ void main() {
         unit: 'Gram',
       );
       expect(freshAvg, 80000);
-      expect(OfficeConfig.appVersion, '2.3.2');
-      expect(OfficeConfig.buildNumber, 20000005);
+      expect(OfficeConfig.appVersion, '2.3.3');
+      expect(OfficeConfig.buildNumber, 20000006);
+    });
+  });
+
+  group('v2.3.3 — Granular POS Role Permission Matrix & Mobile Kasir Guard', () {
+    test('OfficeCustomRole defaults kasir_on_phone OFF for Kasir and ON for Kepala Toko', () {
+      final kasirDef = defaultPosPermissionsForRoleName('Kasir & Operasional');
+      expect(kasirDef, isNot(contains('kasir_on_phone')));
+      expect(kasirDef, contains('stock_opname_waste'));
+
+      final kepalaDef = defaultPosPermissionsForRoleName('Kepala Toko');
+      expect(kepalaDef, contains('kasir_on_phone'));
+      expect(kepalaDef.length, kAllPosPermissionKeys.length);
+
+      final kasirWithPrice = OfficeCustomRole.fromMap({
+        'name': 'Kasir & Operasional',
+        'tabs': ['absensi', 'kasir', 'stok'],
+        'permissions': ['edit_price', 'stock_opname_waste'],
+      });
+      expect(kasirWithPrice.permissions, contains('edit_price'));
+      expect(kasirWithPrice.permissions, isNot(contains('kasir_on_phone')));
+      expect(kasirWithPrice.permissions, isNot(contains('void_return')));
+
+      final lockedRole = OfficeCustomRole.fromMap({
+        'name': 'Kepala Toko',
+        'tabs': ['absensi', 'kasir'],
+        'permissions': <String>[],
+      });
+      expect(lockedRole.permissions, isEmpty);
     });
   });
 }

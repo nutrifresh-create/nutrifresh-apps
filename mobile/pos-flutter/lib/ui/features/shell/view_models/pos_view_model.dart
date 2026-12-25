@@ -134,11 +134,63 @@ class PosViewModel extends ChangeNotifier {
 
   void _notify() => notifyListeners();
 
-  // === RBAC GETTERS (WAJIB KETAT!) ===
+  List<PosCustomRole> customRoles = const [];
+
+  // === RBAC GETTERS (MATRIKS 11 IZIN GRANULAR + MODE HP TANPA KASIR) ===
   bool get isAuthenticated => profile != null;
   bool get isStrictOwner => isOwnerUnlocked;
   bool get isKepalaToko => profile?.isKepalaToko == true;
-  bool get canStoreMgmt => isStrictOwner || isKepalaToko;
+
+  PosCustomRole? get activeCustomRole {
+    final rawRole = (profile?.role ?? '').trim().toLowerCase();
+    if (rawRole.isEmpty || customRoles.isEmpty) return null;
+    for (final r in customRoles) {
+      if (r.name.trim().toLowerCase() == rawRole) return r;
+    }
+    for (final r in customRoles) {
+      final rn = r.name.trim().toLowerCase();
+      if (rn.contains(rawRole) || rawRole.contains(rn)) return r;
+    }
+    return null;
+  }
+
+  /// Apakah jabatan saat ini diizinkan membuka tab utama POS (`kasir` | `pesanan` | `stok` | `laporan` | `pengaturan`).
+  bool canAccessTab(String tabKey) {
+    if (isStrictOwner) return true;
+    final role = activeCustomRole;
+    if (role == null || role.tabs.isEmpty) return true;
+    return role.allowsTab(tabKey);
+  }
+
+  /// Apakah jabatan saat ini memiliki izin aksi rinci tertentu (diatur dari Office -> Pengaturan -> Jabatan & Akses).
+  bool hasPosPermission(String permKey) {
+    if (isStrictOwner) return true;
+    final role = activeCustomRole;
+    if (role != null) return role.allowsPermission(permKey);
+    final fallback = defaultPosPermissionsForRoleName(profile?.role ?? '');
+    return fallback.contains(permKey);
+  }
+
+  /// Apakah jabatan ini boleh membuka Tab Kasir & Shift saat login di layar HP (Mobile).
+  /// Di PC/Desktop/Tablet tetap normal; di HP default MATI untuk staf Kasir agar tidak mengganggu PC Kasir!
+  bool get canUseKasirOnPhone => hasPosPermission('kasir_on_phone');
+  bool get canEditPrice => hasPosPermission('edit_price');
+  bool get canManageObral => hasPosPermission('manage_obral');
+  bool get canManageProducts => hasPosPermission('manage_products');
+  bool get canInputOpeningStock => hasPosPermission('opening_stock');
+  bool get canStockOpnameWaste => hasPosPermission('stock_opname_waste');
+  bool get canVoidReturn => hasPosPermission('void_return');
+  bool get canManualDiscountCart => hasPosPermission('manual_discount_cart');
+  bool get canManageCrm => hasPosPermission('manage_crm');
+  bool get canManageStoreSettings => hasPosPermission('manage_store_settings');
+  bool get canExportReports => hasPosPermission('export_reports');
+
+  /// Kompatibilitas mundur bagi layar pengelola umum (`PosKelolaTabView`, dsb.).
+  bool get canStoreMgmt =>
+      isStrictOwner ||
+      canManageProducts ||
+      canManageStoreSettings ||
+      canManageCrm;
 
   /// Aturan mutlak: HPP / Modal / Laba HANYA boleh dilihat oleh Strict Owner!
   bool get canSeeHpp => isStrictOwner;
@@ -814,6 +866,7 @@ class PosViewModel extends ChangeNotifier {
         _supa.fetchRecentExpenses(activeBranchId),
         _supa.fetchOnlineOrders(activeBranchId),
         _supa.fetchParcelOrders(activeBranchId),
+        _supa.fetchCustomRoles(),
       ]);
 
       settings = res[0] as PosStoreSettings;
@@ -826,6 +879,8 @@ class PosViewModel extends ChangeNotifier {
       expenses = res[7] as List<PosExpense>;
       onlineOrders = List<PosOnlineOrder>.from(res[8] as List<PosOnlineOrder>);
       parcelOrders = List<PosParcelOrder>.from(res[9] as List<PosParcelOrder>);
+      final fetchedRoles = res[10] as List<PosCustomRole>;
+      if (fetchedRoles.isNotEmpty) customRoles = fetchedRoles;
       activeOnlineOrdersCount = _computeActiveOrdersBadge();
 
       if (thermalWidth.isEmpty) thermalWidth = settings.thermalWidth;
@@ -895,11 +950,14 @@ class PosViewModel extends ChangeNotifier {
         _supa.fetchRecentTransactions(activeBranchId, limit: 250),
         _supa.fetchRecentExpenses(activeBranchId, limit: 200),
         _supa.fetchPurchases(activeBranchId, limit: 250),
+        _supa.fetchCustomRoles(),
       ]);
       shift = res[0] as PosShiftState;
       transactions = res[1] as List<PosTransaction>;
       expenses = res[2] as List<PosExpense>;
       purchases = res[3] as List<PosPurchase>;
+      final liveRoles = res[4] as List<PosCustomRole>;
+      if (liveRoles.isNotEmpty) customRoles = liveRoles;
       await _store.saveShiftCache(shift);
       notifyListeners();
     } catch (_) {}
@@ -1460,6 +1518,9 @@ class PosViewModel extends ChangeNotifier {
   }
 
   void setOverallDiscount({required String type, required double value}) {
+    if (value > 0 && !canManualDiscountCart) {
+      throw Exception('Jabatan Anda tidak memiliki izin Diskon Manual Kasir (aktifkan di Office -> Jabatan & Akses).');
+    }
     overallDiscType = type;
     overallDiscInput = value
         .clamp(0.0, type == 'percent' ? 100.0 : cartSubtotal.toDouble())
