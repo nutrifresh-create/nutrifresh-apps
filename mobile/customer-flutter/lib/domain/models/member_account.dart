@@ -100,6 +100,9 @@ class MemberAccount {
     this.email = '',
     this.address = '',
     this.addressNote = '',
+    this.birthDate = '',
+    this.salutation = '',
+    this.waVerified = false,
     this.points = 0,
     this.tier = 'Fresh',
     this.visits = 0,
@@ -115,6 +118,9 @@ class MemberAccount {
   final String email;
   final String address;
   final String addressNote;
+  final String birthDate;
+  final String salutation;
+  final bool waVerified;
   final int points;
   final String tier;
   final int visits;
@@ -158,6 +164,11 @@ class MemberAccount {
     final singleAddr = (map['address'] ?? '').toString().trim();
     final singleNote =
         (map['addressNote'] ?? map['address_note'] ?? '').toString().trim();
+    final birthDate =
+        (map['birthDate'] ?? map['birth_date'] ?? '').toString().trim();
+    final salutation = (map['salutation'] ?? '').toString().trim();
+    final waVerified =
+        map['waVerified'] == true || map['wa_verified'] == true;
     if (parsedAddrs.isEmpty && singleAddr.isNotEmpty) {
       parsedAddrs.add(
         SavedAddress(
@@ -176,6 +187,9 @@ class MemberAccount {
       email: (map['email'] ?? '').toString(),
       address: singleAddr,
       addressNote: singleNote,
+      birthDate: birthDate,
+      salutation: salutation,
+      waVerified: waVerified,
       points: pts,
       tier: tier,
       visits: visits,
@@ -193,6 +207,9 @@ class MemberAccount {
         'email': email,
         'address': address,
         'addressNote': addressNote,
+        'birthDate': birthDate,
+        'salutation': salutation,
+        'waVerified': waVerified,
         'points': points,
         'tier': tier,
         'visits': visits,

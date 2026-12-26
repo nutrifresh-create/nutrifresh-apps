@@ -1069,6 +1069,9 @@ class CatalogService {
     required String name,
     String address = '',
     String addressNote = '',
+    String? email,
+    String? birthDate,
+    String? salutation,
     String currentPin = '',
     String newPin = '',
     String sessionToken = '',
@@ -1078,19 +1081,41 @@ class CatalogService {
     final authTok = currentPin.trim().isNotEmpty
         ? currentPin.trim()
         : (cleanTok.isNotEmpty ? 'SES:$cleanTok' : '');
-    final res = await _client.rpc(
-      'nf_member_update_profile',
-      params: {
-        'p_phone': _normIdPhone(phone),
-        'p_name': name.trim(),
-        'p_address': address.trim(),
-        'p_address_note': addressNote.trim(),
-        'p_current_pin': authTok,
-        'p_new_pin': newPin.trim(),
-        'p_tenant_id': SupabaseConfig.tenantId,
-      },
-    );
-    return res is Map ? Map<String, dynamic>.from(res) : const {};
+    try {
+      final res = await _client.rpc(
+        'nf_member_update_profile_v2',
+        params: {
+          'p_phone': _normIdPhone(phone),
+          'p_name': name.trim(),
+          'p_address': address.trim(),
+          'p_address_note': addressNote.trim(),
+          if (email != null) 'p_email': email.trim().toLowerCase(),
+          if (birthDate != null) 'p_birth_date': birthDate.trim(),
+          if (salutation != null) 'p_salutation': salutation.trim(),
+          'p_current_pin': authTok,
+          'p_new_pin': newPin.trim(),
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      return res is Map ? Map<String, dynamic>.from(res) : const {};
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202') {
+        final res = await _client.rpc(
+          'nf_member_update_profile',
+          params: {
+            'p_phone': _normIdPhone(phone),
+            'p_name': name.trim(),
+            'p_address': address.trim(),
+            'p_address_note': addressNote.trim(),
+            'p_current_pin': authTok,
+            'p_new_pin': newPin.trim(),
+            'p_tenant_id': SupabaseConfig.tenantId,
+          },
+        );
+        return res is Map ? Map<String, dynamic>.from(res) : const {};
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> validateManualVoucherCode({

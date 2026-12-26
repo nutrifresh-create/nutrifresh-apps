@@ -122,6 +122,37 @@ class SupabaseAuthService {
     }
   }
 
+  Future<Map<String, dynamic>> startWaChangePhoneVerification({
+    required String currentPhone,
+    required String newPhone,
+    required String sessionToken,
+  }) async {
+    try {
+      final res = await _client.functions.invoke(
+        'whatsapp-verify',
+        body: {
+          'action': 'start_change_phone',
+          'tenant_id': SupabaseConfig.tenantId,
+          'current_phone': currentPhone.trim(),
+          'new_phone': newPhone.trim(),
+          'session_token': sessionToken.trim(),
+        },
+      );
+      final map =
+          res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+      if (map['ok'] != true) {
+        throw AuthFriendlyException(
+          _cleanError('${map['error'] ?? 'Gagal memulai verifikasi nomor WhatsApp.'}'),
+        );
+      }
+      return map;
+    } on FunctionException catch (e) {
+      throw AuthFriendlyException(
+        _extractFunctionError(e, 'Gagal memulai verifikasi nomor WhatsApp.'),
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> checkWaVerificationStatus({
     required String verificationId,
     required String pollSecret,

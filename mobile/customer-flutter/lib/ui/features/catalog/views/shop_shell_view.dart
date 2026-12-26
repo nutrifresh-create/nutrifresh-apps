@@ -3437,6 +3437,7 @@ class _ShopShellViewState extends State<ShopShellView>
   ) {
     return MemberPortalView(
       shopVm: vm,
+      authVm: widget.authViewModel,
       mood: mood,
       topPad: topPad,
       member: member,

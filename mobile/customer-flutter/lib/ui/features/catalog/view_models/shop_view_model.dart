@@ -1201,11 +1201,21 @@ class ShopViewModel extends ChangeNotifier {
     return syncMemberPortal(phone: phone, sessionToken: _sessionToken);
   }
 
+  void setSessionToken(String token) {
+    final clean = token.trim();
+    if (clean.isNotEmpty) {
+      _sessionToken = clean;
+    }
+  }
+
   Future<MemberAccount?> updateMemberProfile({
     required String phone,
     required String name,
     String address = '',
     String addressNote = '',
+    String? email,
+    String? birthDate,
+    String? salutation,
     String currentPin = '',
     String newPin = '',
     Future<String> Function(String phone, String newPin)? onRefreshSession,
@@ -1215,6 +1225,9 @@ class ShopViewModel extends ChangeNotifier {
       name: name,
       address: address,
       addressNote: addressNote,
+      email: email,
+      birthDate: birthDate,
+      salutation: salutation,
       currentPin: currentPin,
       newPin: newPin,
       sessionToken: _sessionToken,

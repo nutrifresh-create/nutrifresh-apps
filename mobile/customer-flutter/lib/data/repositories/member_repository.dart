@@ -142,6 +142,17 @@ class MemberRepository {
   }) =>
       _authService.startWaResetPinVerification(phone: phone, newPin: newPin);
 
+  Future<Map<String, dynamic>> startWaChangePhoneVerification({
+    required String currentPhone,
+    required String newPhone,
+    required String sessionToken,
+  }) =>
+      _authService.startWaChangePhoneVerification(
+        currentPhone: currentPhone,
+        newPhone: newPhone,
+        sessionToken: sessionToken,
+      );
+
   Future<Map<String, dynamic>> checkWaVerificationStatus({
     required String verificationId,
     required String pollSecret,

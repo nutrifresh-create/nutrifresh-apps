@@ -9,8 +9,12 @@ import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/nf_underline_field.dart';
+import '../../../../data/services/supabase_auth_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
+import '../../auth/view_models/auth_view_model.dart';
+import '../../auth/views/forgot_pin_sheet.dart';
+import '../../auth/views/wa_verify_sheet.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'settings_sheet.dart';
@@ -26,6 +30,7 @@ class MemberPortalView extends StatefulWidget {
   const MemberPortalView({
     super.key,
     required this.shopVm,
+    this.authVm,
     required this.mood,
     required this.topPad,
     this.member,
@@ -40,6 +45,7 @@ class MemberPortalView extends StatefulWidget {
   });
 
   final ShopViewModel shopVm;
+  final AuthViewModel? authVm;
   final NfCategoryMood mood;
   final double topPad;
   final MemberAccount? member;
@@ -66,11 +72,14 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   bool _ledgerOpen = false;
 
   final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _addrCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _curPinCtrl = TextEditingController();
   final _newPinCtrl = TextEditingController();
   final _confirmPinCtrl = TextEditingController();
+  String _draftSalutation = '';
+  String _draftBirthDate = '';
 
   @override
   void initState() {
@@ -91,6 +100,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     }
     if (oldWidget.member?.name != widget.member?.name ||
         oldWidget.member?.phone != widget.member?.phone ||
+        oldWidget.member?.email != widget.member?.email ||
+        oldWidget.member?.birthDate != widget.member?.birthDate ||
+        oldWidget.member?.salutation != widget.member?.salutation ||
         oldWidget.shopVm.selectedAddress?.id !=
             widget.shopVm.selectedAddress?.id) {
       _syncProfileControllers();
@@ -101,6 +113,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     final m = widget.member;
     if (m == null) return;
     _nameCtrl.text = m.name;
+    _emailCtrl.text = m.email;
+    _draftSalutation = m.salutation;
+    _draftBirthDate = m.birthDate;
     final defAddr = widget.shopVm.selectedAddress;
     _addrCtrl.text = defAddr?.address ?? m.address;
     _noteCtrl.text = defAddr?.note ?? m.addressNote;
@@ -109,6 +124,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _emailCtrl.dispose();
     _addrCtrl.dispose();
     _noteCtrl.dispose();
     _curPinCtrl.dispose();
@@ -201,8 +217,15 @@ class _MemberPortalViewState extends State<MemberPortalView> {
     final mem = widget.member;
     if (mem == null || _savingProfile) return false;
     final name = _nameCtrl.text.trim().isNotEmpty ? _nameCtrl.text.trim() : mem.name;
+    final emailTrim = _emailCtrl.text.trim().toLowerCase();
     if (!isPinUpdate && name.length < 2) {
       NfToast.show(context, 'Nama minimal 2 karakter.', isError: true);
+      return false;
+    }
+    if (!isPinUpdate &&
+        emailTrim.isNotEmpty &&
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(emailTrim)) {
+      NfToast.show(context, 'Format alamat email tidak valid.', isError: true);
       return false;
     }
     var curPin = '';
@@ -236,6 +259,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         name: name,
         address: isPinUpdate ? mem.address : _addrCtrl.text.trim(),
         addressNote: isPinUpdate ? mem.addressNote : _noteCtrl.text.trim(),
+        email: isPinUpdate ? null : emailTrim,
+        birthDate: isPinUpdate ? null : _draftBirthDate,
+        salutation: isPinUpdate ? null : _draftSalutation,
         currentPin: curPin,
         newPin: newPin,
         onRefreshSession: widget.onRefreshSessionAfterPinChange,
@@ -1122,7 +1148,9 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                       children: [
                         Flexible(
                           child: Text(
-                            member.name,
+                            member.salutation.isNotEmpty
+                                ? '${member.salutation} ${member.name}'
+                                : member.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1152,17 +1180,82 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 3),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          member.displayPhone,
+                          style: TextStyle(
+                            fontSize: 11.4,
+                            fontWeight: FontWeight.w700,
+                            color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: _openPhoneVerifyOrChangeSheet,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: (member.waVerified
+                                      ? const Color(0xFF16A34A)
+                                      : const Color(0xFFD97706))
+                                  .withValues(alpha: isDark ? 0.26 : 0.14),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  member.waVerified
+                                      ? Icons.verified_rounded
+                                      : Icons.info_outline_rounded,
+                                  size: 11,
+                                  color: member.waVerified
+                                      ? const Color(0xFF15803D)
+                                      : const Color(0xFFB45309),
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  member.waVerified
+                                      ? 'WA Terverifikasi'
+                                      : 'Verifikasi WA',
+                                  style: TextStyle(
+                                    fontSize: 9.8,
+                                    fontWeight: FontWeight.w800,
+                                    color: member.waVerified
+                                        ? (isDark
+                                            ? const Color(0xFF86EFAC)
+                                            : const Color(0xFF15803D))
+                                        : (isDark
+                                            ? const Color(0xFFFDE68A)
+                                            : const Color(0xFFB45309)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       member.email.isNotEmpty
-                          ? '${member.displayPhone} • ${member.email}'
-                          : member.displayPhone,
+                          ? member.email
+                          : 'Email pemulihan belum diisi • ketuk Ubah Profil',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.4,
+                        fontSize: 11.2,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                        color: member.email.isNotEmpty
+                            ? (isDark ? NfColors.mutedDark : NfColors.mutedLight)
+                            : const Color(0xFFD97706),
                       ),
                     ),
                   ],
@@ -1210,16 +1303,30 @@ class _MemberPortalViewState extends State<MemberPortalView> {
               tile(
                 Icons.manage_accounts_rounded,
                 const Color(0xFF0D9488),
-                'Ubah Profil Akun',
-                'Nama lengkap, info WhatsApp & Email Google',
+                'Ubah Profil & Email',
+                member.email.isNotEmpty
+                    ? '${member.email}${member.birthDate.isNotEmpty ? ' • Ultah: ${member.birthDate}' : ''}'
+                    : 'Tambah email pemulihan, nama & tanggal lahir',
                 _openProfileSheet,
+              ),
+              const Divider(height: 1, indent: 72, endIndent: 16),
+              tile(
+                Icons.chat_rounded,
+                const Color(0xFF15803D),
+                'Nomor WhatsApp Akun',
+                member.waVerified
+                    ? '${member.displayPhone} • Terverifikasi • Ganti nomor'
+                    : '${member.displayPhone} • Ketuk verifikasi / ganti nomor',
+                _openPhoneVerifyOrChangeSheet,
               ),
               const Divider(height: 1, indent: 72, endIndent: 16),
               tile(
                 Icons.key_rounded,
                 const Color(0xFFB45309),
                 'Ganti / Buat PIN 6 Digit',
-                'Keamanan masuk akun member',
+                member.hasPin
+                    ? 'Ubah PIN masuk atau reset cepat via WhatsApp'
+                    : 'Buat PIN 6 digit pertama akun member Anda',
                 _openPinSheet,
               ),
             ],
@@ -1271,31 +1378,294 @@ class _MemberPortalViewState extends State<MemberPortalView> {
   Future<void> _openProfileSheet() async {
     _syncProfileControllers();
     await _openFormSheet(
-      title: 'Ubah Profil Akun',
-      subtitle: widget.member?.email.isNotEmpty == true
-          ? 'Email pemulihan: ${widget.member!.email}'
-          : 'Perbarui data diri member Anda',
+      title: 'Ubah Profil & Email',
+      subtitle: 'Lengkapi data diri, email pemulihan, dan tanggal lahir Anda',
       isPinUpdate: false,
-      builder: (ctx, setSheet) => [
-        NfUnderlineField(
-          controller: _nameCtrl,
-          label: 'Nama Lengkap',
-          icon: Icons.person_outline_rounded,
-        ),
-        const SizedBox(height: 10),
-        NfUnderlineField(
-          controller: _addrCtrl,
-          label: 'Alamat Utama',
-          icon: Icons.location_on_outlined,
-        ),
-        const SizedBox(height: 10),
-        NfUnderlineField(
-          controller: _noteCtrl,
-          label: 'Patokan / Catatan Alamat',
-          icon: Icons.signpost_outlined,
-        ),
-      ],
+      builder: (ctx, setSheet) {
+        final isDark = Theme.of(ctx).brightness == Brightness.dark;
+        final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+        return [
+          Text(
+            'Sapaan (Opsional)',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          NfSlidingSegment(
+            options: const ['', 'Kak', 'Ibu', 'Bapak'],
+            labels: const ['Bebas', 'Kak', 'Ibu', 'Bapak'],
+            selected: ['Kak', 'Ibu', 'Bapak'].contains(_draftSalutation)
+                ? _draftSalutation
+                : '',
+            accentColor: widget.mood.accent,
+            height: 36,
+            fontSize: 11.5,
+            onSelect: (v) => setSheet(() => _draftSalutation = v),
+          ),
+          const SizedBox(height: 12),
+          NfUnderlineField(
+            controller: _nameCtrl,
+            label: 'Nama Lengkap',
+            icon: Icons.person_outline_rounded,
+          ),
+          const SizedBox(height: 10),
+          NfUnderlineField(
+            controller: _emailCtrl,
+            label: widget.member?.email.isNotEmpty == true
+                ? 'Email Pemulihan (Bisa Diganti)'
+                : 'Tambah Email Pemulihan / Google',
+            icon: Icons.mail_outline_rounded,
+            keyboardType: TextInputType.emailAddress,
+          ),
+          const SizedBox(height: 12),
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () async {
+              final initDate = DateTime.tryParse(_draftBirthDate) ??
+                  DateTime(1995, 1, 1);
+              final picked = await showDatePicker(
+                context: ctx,
+                initialDate: initDate,
+                firstDate: DateTime(1935),
+                lastDate: DateTime.now(),
+                helpText: 'Pilih Tanggal Lahir (Promo Ulang Tahun)',
+              );
+              if (picked != null) {
+                final y = picked.year.toString().padLeft(4, '0');
+                final m = picked.month.toString().padLeft(2, '0');
+                final d = picked.day.toString().padLeft(2, '0');
+                setSheet(() => _draftBirthDate = '$y-$m-$d');
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+              decoration: BoxDecoration(
+                color: (isDark ? Colors.white : Colors.black)
+                    .withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.cake_outlined,
+                    size: 19,
+                    color: widget.mood.accent,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tanggal Lahir (Opsional)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: muted,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          _draftBirthDate.isNotEmpty
+                              ? _draftBirthDate
+                              : 'Ketuk pilih tanggal lahir untuk promo ultah',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: _draftBirthDate.isNotEmpty ? null : muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_draftBirthDate.isNotEmpty)
+                    IconButton(
+                      onPressed: () => setSheet(() => _draftBirthDate = ''),
+                      icon: const Icon(Icons.close_rounded, size: 17),
+                      visualDensity: VisualDensity.compact,
+                    )
+                  else
+                    const Icon(Icons.calendar_today_rounded, size: 16),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          NfUnderlineField(
+            controller: _addrCtrl,
+            label: 'Alamat Utama',
+            icon: Icons.location_on_outlined,
+          ),
+          const SizedBox(height: 10),
+          NfUnderlineField(
+            controller: _noteCtrl,
+            label: 'Patokan / Catatan Alamat',
+            icon: Icons.signpost_outlined,
+          ),
+        ];
+      },
     );
+  }
+
+  Future<void> _openPhoneVerifyOrChangeSheet() async {
+    final mem = widget.member;
+    final authVm = widget.authVm;
+    if (mem == null || authVm == null) return;
+    final phoneCtrl = TextEditingController(text: mem.displayPhone);
+    String? errMsg;
+    var busy = false;
+
+    await NfMotion.showSmoothSheet<void>(
+      context: context,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+          final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+              decoration: BoxDecoration(
+                color: isDark ? NfColors.surfaceDark : const Color(0xFFF6F8F5),
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: (isDark ? Colors.white : Colors.black)
+                              .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Nomor WhatsApp Akun',
+                      style: Theme.of(ctx).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ganti ke nomor WA baru atau verifikasi nomor saat ini. Poin, voucher, & riwayat belanja Anda tetap aman 100%.',
+                      style: TextStyle(fontSize: 12.2, color: muted),
+                    ),
+                    const SizedBox(height: 14),
+                    NfUnderlineField(
+                      controller: phoneCtrl,
+                      label: 'Nomor WhatsApp Aktif (08xxxxxxxxxx)',
+                      icon: Icons.phone_android_rounded,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    ),
+                    if (errMsg != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: NfColors.danger.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          errMsg!,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: NfColors.danger,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    NfPrimaryButton(
+                      label: 'Verifikasi via WhatsApp',
+                      accentColor: const Color(0xFF15803D),
+                      isLoading: busy,
+                      onPressed: busy
+                          ? null
+                          : () async {
+                              final nextPhone = phoneCtrl.text.trim();
+                              if (!SupabaseAuthService.isValidIndoPhone(
+                                  nextPhone)) {
+                                setSheet(() => errMsg =
+                                    'Nomor WhatsApp tidak valid atau terdeteksi palsu.');
+                                return;
+                              }
+                              setSheet(() {
+                                busy = true;
+                                errMsg = null;
+                              });
+                              try {
+                                final waStart =
+                                    await authVm.startWaChangePhone(
+                                  currentPhone: mem.phone,
+                                  newPhone: nextPhone,
+                                  sessionToken: authVm.sessionToken,
+                                );
+                                if (!sheetCtx.mounted) return;
+                                Navigator.of(sheetCtx).pop();
+                                final verified = await WaVerifySheet.show(
+                                  context,
+                                  viewModel: authVm,
+                                  verificationId:
+                                      '${waStart['verification_id'] ?? ''}',
+                                  pollSecret:
+                                      '${waStart['poll_secret'] ?? ''}',
+                                  code: '${waStart['code'] ?? ''}',
+                                  waUrl: '${waStart['wa_url'] ?? ''}',
+                                  phoneDisplay: nextPhone,
+                                  isResetPin: false,
+                                  expiresInSec:
+                                      (waStart['expires_in_sec'] is num)
+                                          ? (waStart['expires_in_sec'] as num)
+                                              .round()
+                                          : 600,
+                                );
+                                if (!mounted || verified == null) return;
+                                final done = await authVm
+                                    .completeWaVerifiedSession(verified);
+                                if (!mounted) return;
+                                if (done && authVm.member != null) {
+                                  widget.shopVm
+                                      .setSessionToken(authVm.sessionToken);
+                                  widget.onMemberUpdated(authVm.member!);
+                                  NfToast.show(
+                                    context,
+                                    'Nomor WhatsApp berhasil diverifikasi & diperbarui!',
+                                    isSuccess: true,
+                                  );
+                                }
+                              } catch (e) {
+                                if (sheetCtx.mounted) {
+                                  setSheet(() {
+                                    busy = false;
+                                    errMsg = e.toString().replaceFirst(
+                                        RegExp(r'^Exception:\s*'), '');
+                                  });
+                                }
+                              }
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    phoneCtrl.dispose();
   }
 
   Future<void> _openPinSheet() async {
@@ -1363,6 +1733,36 @@ class _MemberPortalViewState extends State<MemberPortalView> {
           keyboardType: TextInputType.number,
           inputFormatters: fmt,
         ),
+        if (hasPin && widget.authVm != null && widget.member != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () async {
+                Navigator.of(ctx).pop();
+                final ok = await ForgotPinSheet.show(
+                  context,
+                  viewModel: widget.authVm!,
+                  initialPhone: widget.member!.displayPhone,
+                );
+                if (mounted && ok == true && widget.authVm!.member != null) {
+                  widget.shopVm.setSessionToken(widget.authVm!.sessionToken);
+                  widget.onMemberUpdated(widget.authVm!.member!);
+                  NfToast.show(
+                    context,
+                    'PIN baru berhasil aktif via WhatsApp!',
+                    isSuccess: true,
+                  );
+                }
+              },
+              icon: const Icon(Icons.chat_rounded, size: 15),
+              label: const Text(
+                'Lupa PIN lama? Reset via WhatsApp',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

@@ -359,6 +359,30 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
+  Future<Map<String, dynamic>> startWaChangePhone({
+    required String currentPhone,
+    required String newPhone,
+    String? sessionToken,
+  }) async {
+    final cleanNew = newPhone.replaceAll(RegExp(r'\D'), '');
+    if (!SupabaseAuthService.isValidIndoPhone(cleanNew)) {
+      throw const AuthFriendlyException(
+        'Nomor WhatsApp baru tidak valid atau terdeteksi palsu. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).',
+      );
+    }
+    final tok = (sessionToken ?? _sessionToken).trim();
+    if (tok.isEmpty) {
+      throw const AuthFriendlyException(
+        'Sesi login belum aktif. Silakan masuk ulang terlebih dahulu.',
+      );
+    }
+    return _repository.startWaChangePhoneVerification(
+      currentPhone: currentPhone,
+      newPhone: cleanNew,
+      sessionToken: tok,
+    );
+  }
+
   Future<Map<String, dynamic>> checkWaVerificationStatus({
     required String verificationId,
     required String pollSecret,

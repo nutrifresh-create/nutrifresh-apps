@@ -7,7 +7,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const VERSION = "v170.0";
+const VERSION = "v170.1";
 const DEFAULT_TENANT_ID = "nutrifresh";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Tanpa 0/O/1/I agar mudah dibaca
 
@@ -280,7 +280,7 @@ Deno.serve(async (req: Request) => {
           const txtBody = String(txtObj.body ?? "");
           if (!sender || !txtBody) continue;
 
-          const match = txtBody.match(/\b(NF-(?:REG|RST)-[A-Z0-9]{6,10})\b/i);
+          const match = txtBody.match(/\b(NF-(?:REG|RST|CHG)-[A-Z0-9]{6,10})\b/i);
           if (!match) continue;
           const code = match[1].toUpperCase();
 
@@ -307,6 +307,8 @@ Deno.serve(async (req: Request) => {
               const replyText =
                 purpose === "reset_pin"
                   ? `✅ Halo ${name}! PIN baru NutriFresh Anda sudah aktif.\n\nSilakan kembali ke aplikasi NutriFresh — akun Anda otomatis masuk.\nhttps://nutrifresh.my.id/`
+                  : purpose === "change_phone"
+                  ? `✅ Halo ${name}! Nomor WhatsApp akun member NutriFresh Anda sudah terverifikasi & diperbarui.\n\nSilakan kembali ke aplikasi NutriFresh.\nhttps://nutrifresh.my.id/`
                   : `✅ Halo ${name}! Nomor WhatsApp Anda terverifikasi di NutriFresh.\n\nSilakan kembali ke aplikasi NutriFresh — akun member Anda otomatis aktif!\nhttps://nutrifresh.my.id/`;
               await sendMetaTextReply(phoneNumberId, accessToken, sender, replyText);
             }
@@ -521,6 +523,7 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (insErr || !inserted?.id) {
+      console.error("[whatsapp-verify] insert error:", insErr?.message || insErr);
       return jsonRes(
         { ok: false, error: "Gagal membuat sesi verifikasi WhatsApp. Coba lagi." },
         500,
@@ -543,6 +546,146 @@ Deno.serve(async (req: Request) => {
       wa_url: waUrl,
       expires_in_sec: 600,
       is_existing_claim: isExistingClaim,
+    });
+  }
+
+  if (action === "start_change_phone") {
+    const cfg = await resolveBotConfig(supabase, tenantId);
+    if (!cfg.enabled || !cfg.botPhone) {
+      return jsonRes(
+        { ok: false, error: "Verifikasi WhatsApp otomatis belum aktif." },
+        503,
+      );
+    }
+
+    const currentPhone = normalizePhone(body.current_phone);
+    const newPhone = normalizePhone(body.new_phone);
+    const rawSession = String(body.session_token ?? "").trim();
+
+    if (!currentPhone || rawSession.length < 8) {
+      return jsonRes(
+        { ok: false, error: "Sesi member tidak ditemukan. Silakan masuk ulang." },
+        401,
+      );
+    }
+    if (!isValidIndoPhone(newPhone)) {
+      return jsonRes(
+        {
+          ok: false,
+          error:
+            "Nomor WhatsApp baru tidak valid atau terdeteksi palsu. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).",
+        },
+        400,
+      );
+    }
+
+    const { data: currentMember } = await supabase
+      .from("nf_members")
+      .select("id, phone, name")
+      .eq("tenant_id", tenantId)
+      .or(`phone.eq.${currentPhone},id.eq.${currentPhone}`)
+      .limit(1)
+      .maybeSingle();
+
+    if (!currentMember?.id) {
+      return jsonRes({ ok: false, error: "Data member tidak ditemukan." }, 404);
+    }
+
+    const sesTok = rawSession.startsWith("SES:") ? rawSession : `SES:${rawSession}`;
+    const { data: sesOk } = await supabase.rpc("nf_verify_member_session", {
+      p_member_id: currentMember.id,
+      p_token: sesTok,
+      p_tenant_id: tenantId,
+    });
+    if (sesOk !== true) {
+      return jsonRes(
+        { ok: false, error: "Sesi member habis. Silakan keluar lalu masuk ulang dulu." },
+        401,
+      );
+    }
+
+    // Pastikan nomor baru tidak dipakai oleh member lain
+    const { data: conflict } = await supabase
+      .from("nf_members")
+      .select("id")
+      .eq("tenant_id", tenantId)
+      .or(`phone.eq.${newPhone},id.eq.${newPhone}`)
+      .neq("id", currentMember.id)
+      .limit(1)
+      .maybeSingle();
+
+    if (conflict?.id) {
+      return jsonRes(
+        {
+          ok: false,
+          error: "Nomor WhatsApp tersebut sudah terdaftar pada akun member lain.",
+        },
+        409,
+      );
+    }
+
+    const fifteenMinAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count: recentCount } = await supabase
+      .from("nf_wa_verifications")
+      .select("id", { count: "exact", head: true })
+      .eq("tenant_id", tenantId)
+      .eq("phone", newPhone)
+      .gte("created_at", fifteenMinAgo);
+
+    if ((recentCount ?? 0) >= 5) {
+      return jsonRes(
+        { ok: false, error: "Terlalu banyak percobaan. Tunggu 15 menit lalu coba lagi." },
+        429,
+      );
+    }
+
+    const code = randomCode("NF-CHG", 6);
+    const pollSecret = randomHex(24);
+    const pollSecretHash = await sha256Hex(pollSecret);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+    const { data: inserted, error: insErr } = await supabase
+      .from("nf_wa_verifications")
+      .insert({
+        tenant_id: tenantId,
+        purpose: "register",
+        phone: newPhone,
+        code,
+        payload: {
+          action_type: "change_phone",
+          member_id: currentMember.id,
+          name: currentMember.name ?? "Pelanggan",
+        },
+        poll_secret_hash: pollSecretHash,
+        status: "pending",
+        expires_at: expiresAt,
+      })
+      .select("id")
+      .single();
+
+    if (insErr || !inserted?.id) {
+      console.error("[whatsapp-verify] change_phone insert error:", insErr?.message || insErr);
+      return jsonRes(
+        { ok: false, error: "Gagal membuat sesi verifikasi WhatsApp. Coba lagi." },
+        500,
+      );
+    }
+
+    const isSamePhone = newPhone === normalizePhone(currentMember.phone);
+    const waMessage = isSamePhone
+      ? `Halo NutriFresh, verifikasi nomor WhatsApp akun saya: ${code}`
+      : `Halo NutriFresh, konfirmasi ganti nomor WhatsApp akun saya: ${code}`;
+    const waUrl = `https://wa.me/${cfg.botPhone}?text=${encodeURIComponent(waMessage)}`;
+
+    return jsonRes({
+      ok: true,
+      verification_id: inserted.id,
+      poll_secret: pollSecret,
+      code,
+      bot_phone: cfg.botPhone,
+      wa_message: waMessage,
+      wa_url: waUrl,
+      expires_in_sec: 600,
     });
   }
 
