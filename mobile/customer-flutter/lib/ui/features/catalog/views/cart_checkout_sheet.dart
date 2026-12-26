@@ -111,18 +111,15 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
   }
 
   void _editCartItem(CartItem item) {
-    final prod = widget.shopVm.findProduct(item.productId) ??
-        CatalogProduct(
-          id: item.productId,
-          name: item.name,
-          category: item.category,
-          unit: item.unit,
-          price: item.price,
-          stock: 99999,
-          imgUrl: item.imgUrl,
-          bundleQty: item.bundleQty,
-          bundlePrice: item.bundlePrice,
-        );
+    final prod = widget.shopVm.findProduct(item.productId);
+    if (prod == null || prod.stock <= 0) {
+      NfToast.show(
+        context,
+        'Stok "${item.name}" sedang habis di cabang ini. Hapus item atau pindah cabang.',
+        isError: true,
+      );
+      return;
+    }
     ProductDetailPage.showQuickSheet(
       context,
       product: prod,
@@ -1444,7 +1441,9 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                       const SizedBox(width: 7),
                       Expanded(
                         child: Text(
-                          'Dipakai: ${vm.selectedVoucher!.voucherCode} (-${formatRupiah(vm.voucherDiscount)})',
+                          vm.selectedVoucher!.isFreeProduct
+                              ? 'Dipakai: ${vm.selectedVoucher!.voucherCode} (Gratis Produk)'
+                              : 'Dipakai: ${vm.selectedVoucher!.voucherCode} (-${formatRupiah(vm.voucherDiscount)})',
                           style: TextStyle(
                             fontSize: 11.8,
                             fontWeight: FontWeight.w800,
@@ -1475,7 +1474,9 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                               v.voucherCode;
                           return ChoiceChip(
                             label: Text(
-                              '${v.title} (-${formatRupiah(v.discountRp)})${ok ? '' : ' • Min ${formatRupiah(v.minSpend)}'}',
+                              v.isFreeProduct
+                                  ? '${v.title} (Gratis Produk)${ok ? '' : ' • Min ${formatRupiah(v.minSpend)}'}'
+                                  : '${v.title} (-${formatRupiah(v.discountRp)})${ok ? '' : ' • Min ${formatRupiah(v.minSpend)}'}',
                               style: const TextStyle(fontSize: 11),
                             ),
                             selected: sel,

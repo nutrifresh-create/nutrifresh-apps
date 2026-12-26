@@ -1450,11 +1450,13 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
+                          final nowD = DateTime.now();
+                          final safeFirst = _delivDate.isBefore(nowD) ? _delivDate : nowD;
                           final picked = await showDatePicker(
                             context: context,
                             initialDate: _delivDate,
-                            firstDate: DateTime.now(),
-                            lastDate: DateTime.now().add(const Duration(days: 365)),
+                            firstDate: safeFirst,
+                            lastDate: nowD.add(const Duration(days: 365)),
                           );
                           if (picked != null) setState(() => _delivDate = picked);
                         },

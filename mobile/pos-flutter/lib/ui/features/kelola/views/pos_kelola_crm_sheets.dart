@@ -547,7 +547,7 @@ class _PosMembersSheetState extends State<PosMembersSheet> {
   }
 
   void _openWhatsApp(String phone, String name) {
-    final clean = normalizePhoneId(phone);
+    final clean = phoneToWa62(phone);
     if (clean.isEmpty) return;
     final msg = Uri.encodeComponent('Halo Kak $name, terima kasih sudah menjadi pelanggan NutriFresh!');
     nfOpenExternalUrl(context, 'https://wa.me/$clean?text=$msg');
@@ -1242,7 +1242,7 @@ class _PosResellersSheetState extends State<PosResellersSheet> {
                                   label: 'Chat WA',
                                   color: const Color(0xFF15803D),
                                   onTap: () {
-                                    final clean = normalizePhoneId(r.phone);
+                                    final clean = phoneToWa62(r.phone);
                                     if (clean.isNotEmpty) {
                                       nfOpenExternalUrl(context, 'https://wa.me/$clean');
                                     }

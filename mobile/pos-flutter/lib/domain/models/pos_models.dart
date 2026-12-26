@@ -1451,12 +1451,15 @@ class PosExpense {
   final String voidReason;
   final Map<String, dynamic> rawData;
 
-  bool get isVoided => status == 'voided';
+  bool get isVoided => status == 'voided' || status == 'void';
   bool get isCashIn => category == 'kas_masuk';
   bool get isPrive => category == 'prive';
   bool get isKulakanCash => category == 'kulakan_cash';
-  /// Beban operasional murni (bukan Prive, bukan Kulakan Cash, bukan Kas Masuk) — mencegah double-count di Laba Bersih!
-  bool get isOperatingExpense => !isVoided && !isCashIn && !isPrive && !isKulakanCash;
+  bool get isOngkirPassThrough => category == 'ongkir_maxim';
+  bool get isReturnRefund => category == 'retur_penjualan';
+  /// Beban operasional murni (bukan Prive, Kulakan Cash, Kas Masuk, Ongkir Maxim pass-through, maupun Refund Retur) — mencegah double-count di Laba Bersih!
+  bool get isOperatingExpense =>
+      !isVoided && !isCashIn && !isPrive && !isKulakanCash && !isOngkirPassThrough && !isReturnRefund;
 
   factory PosExpense.fromRow(Map<String, dynamic> raw) {
     final m = unwrapNfRow(raw);

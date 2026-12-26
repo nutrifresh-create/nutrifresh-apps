@@ -147,18 +147,54 @@ function isServiceRoleRequest(req: Request, serviceKey: string): boolean {
   return timingSafeEqualStr(token, serviceKey) || timingSafeEqualStr(apiKey, serviceKey);
 }
 
-async function computeStaffReplyToken(secret: string, orderId: string, staffRole: string): Promise<string> {
-  if (!secret || !orderId) return "";
-  const key = await crypto.subtle.importKey(
+async function deriveReplyHmacKey(secret: string): Promise<CryptoKey> {
+  const dedicated = (Deno.env.get("REPLY_TOKEN_SECRET") || "").trim();
+  const seed = dedicated || `nf_reply_hmac_v2:${secret}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seed));
+  return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
+    digest,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`nf_reply:${orderId}:${staffRole}`));
+}
+
+async function computeStaffReplyToken(secret: string, orderId: string, staffRole: string, expUnix?: number): Promise<string> {
+  if (!secret || !orderId) return "";
+  const exp = expUnix ?? (Math.floor(Date.now() / 1000) + 48 * 3600);
+  const key = await deriveReplyHmacKey(secret);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`nf_reply_v2:${orderId}:${staffRole}:${exp}`));
   const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  return "STF-" + hex.slice(0, 24).toUpperCase();
+  return `STF2.${exp}.${hex.slice(0, 24).toUpperCase()}`;
+}
+
+async function verifyStaffReplyToken(secret: string, orderId: string, staffRole: string, token: string, orderIsActive: boolean): Promise<boolean> {
+  if (!secret || !orderId || !token || !orderIsActive) return false;
+  const tok = token.trim().toUpperCase();
+  // Format baru ber-TTL 48 jam: STF2.<expUnix>.<24HEX>
+  if (tok.startsWith("STF2.")) {
+    const parts = tok.split(".");
+    if (parts.length !== 3) return false;
+    const exp = parseInt(parts[1], 10);
+    if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+    const expected = await computeStaffReplyToken(secret, orderId, staffRole, exp);
+    return timingSafeEqualStr(tok, expected);
+  }
+  // Kompatibilitas sementara (hanya untuk notifikasi lama pada order yang masih aktif!)
+  if (tok.startsWith("STF-")) {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`nf_reply:${orderId}:${staffRole}`));
+    const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    return timingSafeEqualStr(tok, "STF-" + hex.slice(0, 24).toUpperCase());
+  }
+  return false;
 }
 
 async function verifyAuthenticatedStaff(sb: any, req: Request, tenantId: string): Promise<{ ok: boolean; email: string; isOwner: boolean; name: string }> {
@@ -631,8 +667,8 @@ async function verifyCallerHrPrivilege(sb: any, req: Request, tenantId: string) 
   const roleJoined = roles.join(" ");
 
   const isOwner = Boolean(ownerEmail && email === ownerEmail);
-  const isHr = Boolean(roleJoined.includes("hr") || roleJoined.includes("sdm") || roleJoined.includes("personalia"));
-  const isHead = Boolean(roleJoined.includes("kepala toko"));
+  const isHr = /\b(hr|hrd|sdm|personalia)\b/i.test(roleJoined);
+  const isHead = /\bkepala\s+toko\b/i.test(roleJoined);
   const isActive = !empRow || String(empRow.status || empRow.data?.status || "Aktif") !== "Non-Aktif";
 
   if (!isActive || (!isOwner && !isHr && !isHead)) {
@@ -662,7 +698,7 @@ Deno.serve(async (req: Request) => {
   try {
     const payload = await req.json().catch(() => ({}));
     if (payload?.ping === true || payload?.action === "ping") {
-      return new Response(JSON.stringify({ ok: true, pong: true, version: "v160.21" }), { headers: CORS_HEADERS });
+      return new Response(JSON.stringify({ ok: true, pong: true, version: "v169.0" }), { headers: CORS_HEADERS });
     }
     const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").trim();
     const serviceKey = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
@@ -812,13 +848,24 @@ Deno.serve(async (req: Request) => {
       if (attempts >= 5) {
         return new Response(JSON.stringify({ ok: false, error: "Batas percobaan OTP terlampaui. Minta kode OTP baru." }), { status: 429, headers: CORS_HEADERS });
       }
+      // Atomic conditional increment BEFORE OTP verification to prevent concurrent TOCTOU race
+      const { data: bumped, error: bumpErr } = await sb
+        .from("nf_recovery_challenges")
+        .update({ attempt_count: attempts + 1 })
+        .eq("id", challengeId)
+        .eq("tenant_id", tenantId)
+        .eq("attempt_count", attempts)
+        .is("used_at", null)
+        .select("id");
+      if (bumpErr || !bumped || bumped.length === 0) {
+        return new Response(JSON.stringify({ ok: false, error: "Terlalu banyak percobaan bersamaan. Coba lagi." }), { status: 429, headers: CORS_HEADERS });
+      }
       const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
       let ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "email" });
       if (ver.error) {
         ver = await authClient.auth.verifyOtp({ email: ch.email, token: otpCode, type: "magiclink" });
       }
       if (ver.error || !ver.data?.session) {
-        await sb.from("nf_recovery_challenges").update({ attempt_count: attempts + 1 }).eq("id", challengeId).eq("tenant_id", tenantId);
         return new Response(JSON.stringify({ ok: false, error: "Kode OTP salah atau kedaluwarsa. Periksa kembali inbox Anda." }), { status: 400, headers: CORS_HEADERS });
       }
       const { data: consumed, error: consErr } = await sb
@@ -862,13 +909,16 @@ Deno.serve(async (req: Request) => {
 
       if (requestedRole === "store" || requestedRole === "courier") {
         const isSrv = isServiceRoleRequest(req, serviceKey);
-        const expectedStaffTok = await computeStaffReplyToken(serviceKey, ordRec.id, requestedRole);
-        const validStaffTok = timingSafeEqualStr(receiptToken, expectedStaffTok);
-        const staffAuth = (isSrv || validStaffTok)
+        const ordStLower = String(curData.orderStatus || "").trim().toLowerCase();
+        const orderIsActive = !["selesai", "dibatalkan", "dibatalkan (void)"].includes(ordStLower);
+        const validStaffTok = await verifyStaffReplyToken(serviceKey, ordRec.id, requestedRole, receiptToken, orderIsActive);
+        const staffAuth = isSrv
           ? { ok: true, name: String(payload.sender_name || (requestedRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")) }
-          : await verifyAuthenticatedStaff(sb, req, tenantId);
+          : (validStaffTok
+            ? { ok: true, name: String(payload.sender_name || (requestedRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")) }
+            : await verifyAuthenticatedStaff(sb, req, tenantId));
         if (!staffAuth.ok) {
-          return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: balasan sebagai staf wajib login staf aktif." }), { status: 401, headers: CORS_HEADERS });
+          return new Response(JSON.stringify({ ok: false, error: "Akses ditolak: balasan sebagai staf wajib login staf aktif atau token balasan aktif." }), { status: 401, headers: CORS_HEADERS });
         }
         senderRole = requestedRole;
         senderName = String(payload.sender_name || staffAuth.name || (senderRole === "courier" ? "Kurir NutriFresh" : "Toko NutriFresh")).trim().slice(0, 80);
@@ -1644,18 +1694,29 @@ Deno.serve(async (req: Request) => {
           const straightKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
           computedDistKm = Number(Math.max(0.1, straightKm * 1.28).toFixed(2));
           if (canModifyFee && String(oData.deliveryMode || "").trim() === "Kirim ke Rumah") {
-            const feeMode = String(matchedBr?.shippingMode || "ojol").trim().toLowerCase();
+            const delivChannel = String(matchedBr?.deliveryChannel || stData.defaultDeliveryChannel || "").trim().toLowerCase();
+            const feeMode = String(matchedBr?.shippingMode || (delivChannel === "staff" ? "branch_tariff" : "ojol")).trim().toLowerCase();
             const freeMin = Number(matchedBr?.freeShippingMinOrder || stData.freeShippingMinOrder || 0);
+            const freeMaxKm = Number(matchedBr?.freeShippingMaxKm || 0);
             const estTotal = Number(oData.total || oData.estimatedTotal || 0);
-            if (freeMin > 0 && estTotal >= freeMin) {
+            const withinFreeDist = freeMaxKm <= 0 || computedDistKm <= freeMaxKm;
+            if (delivChannel === "ojol" && feeMode === "ojol") {
               computedShipFee = 0;
+            } else if (freeMin > 0 && estTotal >= freeMin && withinFreeDist) {
+              computedShipFee = 0;
+            } else if (delivChannel === "staff" || matchedBr?.shippingBaseFee !== undefined || matchedBr?.shippingPerKmFee !== undefined) {
+              const baseFee = Math.max(0, Number(matchedBr?.shippingBaseFee ?? 0));
+              const baseKm = Math.max(0, Number(matchedBr?.shippingBaseKm ?? 0));
+              const perKm = Math.max(0, Number(matchedBr?.shippingPerKmFee ?? matchedBr?.ratePerKm ?? 2500));
+              const extraKm = computedDistKm > baseKm ? Math.ceil(computedDistKm - baseKm) : 0;
+              const rawFee = baseFee + (extraKm * perKm);
+              computedShipFee = rawFee <= 0 ? 0 : Math.round(rawFee / 500) * 500;
             } else if (feeMode === "flat") {
               computedShipFee = Math.max(0, Math.round(Number(matchedBr?.flatFee ?? 5000)));
             } else if (feeMode === "per_km") {
               const rate = Math.max(0, Number(matchedBr?.ratePerKm ?? 2500));
               computedShipFee = Math.round((computedDistKm * rate) / 500) * 500;
             } else {
-              // Mode ojol / konfirmasi kasir: gunakan nilai yang dikirim client selama non-negatif & wajar (maks Rp 250.000).
               const reqFee = Number(payload.shipping_fee);
               if (Number.isFinite(reqFee) && reqFee >= 0 && reqFee <= 250000) {
                 computedShipFee = Math.round(reqFee);
@@ -1917,19 +1978,33 @@ Deno.serve(async (req: Request) => {
       let targetRoles = rawTargetRoles;
 
       if (!staffAuth.ok) {
-        // Klien anon (pelanggan) HANYA boleh memicu push menuju POS/Staff untuk pesanan nyata dengan receipt_token cocok!
+        // Klien anon (pelanggan) HANYA boleh memicu push menuju POS/Staff untuk pesanan nyata aktif dengan receipt_token cocok!
         const reqTok = String(payload.receipt_token || "").trim().toUpperCase();
         const expectedTok = String(oData.receiptToken || oData.receipt_token || "").trim().toUpperCase();
         if (!ordRec || !timingSafeEqualStr(reqTok, expectedTok)) {
           return new Response(JSON.stringify({ ok: false, error: "Unauthorized: autentikasi staf atau token pesanan diperlukan." }), { status: 401, headers: CORS_HEADERS });
         }
+        const stLow = String(oData.orderStatus || "").trim().toLowerCase();
+        const rawEvt = String(payload.event_type || "").trim().toLowerCase();
+        const cancelAgeMs = oData.cancelledAt ? (Date.now() - new Date(String(oData.cancelledAt)).getTime()) : 9999999;
+        const allowRecentCancel = rawEvt === "customer_cancelled" && stLow.includes("batal") && cancelAgeMs >= 0 && cancelAgeMs <= 180000;
+        if ((stLow === "selesai" || stLow.includes("batal")) && !allowRecentCancel) {
+          return new Response(JSON.stringify({ ok: false, error: "Pesanan sudah selesai/dibatalkan." }), { status: 403, headers: CORS_HEADERS });
+        }
         targetRoles = rawTargetRoles.filter((r) => r === "pos" || r === "staff");
         if (targetRoles.length === 0) {
           return new Response(JSON.stringify({ ok: false, error: "Forbidden target role" }), { status: 403, headers: CORS_HEADERS });
         }
+      } else if (!isSrv && !staffAuth.isOwner && targetRoles.includes("customer")) {
+        // Non-owner staf hanya boleh kirim push ke nomor pelanggan yang terikat pada pesanan nyata
+        const ordPhone = normPhone(oData.customerPhone || "");
+        const reqPhone = normPhone(payload.target_phone || ordPhone);
+        if (!ordRec || !ordPhone || reqPhone !== ordPhone) {
+          return new Response(JSON.stringify({ ok: false, error: "Forbidden: target pelanggan harus sesuai pesanan aktif." }), { status: 403, headers: CORS_HEADERS });
+        }
       }
 
-      const targetPhone = normPhone(payload.target_phone || oData.customerPhone || "");
+      const targetPhone = normPhone(staffAuth.ok ? (payload.target_phone || oData.customerPhone || "") : (oData.customerPhone || ""));
       const targetEmail = staffAuth.ok ? String(payload.target_email || "").trim().toLowerCase() : "";
       const assignedEmail = staffAuth.ok ? String(payload.assigned_email || "").trim().toLowerCase() : "";
       const staffRoutingMode = staffAuth.ok ? String(payload.staff_routing_mode || "auto").trim().toLowerCase() : "auto";
@@ -1954,16 +2029,33 @@ Deno.serve(async (req: Request) => {
                   : (eventType === "customer_cancelled"
                     ? `❌ Pesanan Dibatalkan Pelanggan #${ordCodeSafe}`
                     : `📦 Update Pesanan #${ordCodeSafe}`)))))).slice(0, 140);
-      const body = String(payload.body || "").slice(0, 500);
-      const statusNow = String(oData.orderStatus || payload.order_status || "");
-      const dedupeKey = String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`);
+      // Untuk klien anon, turunkan body/chat/status/cabang langsung dari DB agar tidak bisa di-spoof!
+      const chatsArr = Array.isArray(oData.orderChat) ? oData.orderChat : [];
+      const lastCustChat = [...chatsArr].reverse().find((m: any) => String(m?.sender || "") === "customer");
+      const dbSafeBody = eventType === "chat"
+        ? String(lastCustChat?.text || `Pesan baru dari ${custNameSafe}`).slice(0, 300)
+        : (eventType === "new_order"
+          ? `${custNameSafe} memesan ${buildItemsSummary(oData)} (${formatRp(Number(oData.estimatedTotal) || 0)})`
+          : (eventType === "new_parcel"
+            ? `${custNameSafe} mengajukan PO Parsel (${formatRp(Number(oData.totalAmount) || Number(oData.estimatedTotal) || 0)})`
+            : (eventType === "payment_proof"
+              ? `${custNameSafe} mengunggah bukti bayar untuk #${ordCodeSafe}`
+              : (eventType === "customer_approved"
+                ? `${custNameSafe} menyetujui hasil timbangan #${ordCodeSafe}`
+                : (eventType === "customer_cancelled"
+                  ? `${custNameSafe} membatalkan pesanan #${ordCodeSafe}: ${String(oData.voidReason || "-")}`
+                  : `Update pesanan #${ordCodeSafe} (${String(oData.orderStatus || "-")})`)))));
+      const body = (staffAuth.ok ? String(payload.body || dbSafeBody) : dbSafeBody).slice(0, 500);
+      const statusNow = String(oData.orderStatus || (staffAuth.ok ? payload.order_status : "") || "");
+      const dedupeKey = staffAuth.ok
+        ? String(payload.dedupe_key || `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`)
+        : `${eventType}:${orderId}:${statusNow}:${Math.floor(Date.now() / 15000)}`;
       const isChat = eventType === "chat";
 
       const perRoleResults: Record<string, unknown> = {};
       for (const tRole of targetRoles) {
         let allowedStaff: string[] | null = null;
         if (tRole === "staff" && !targetEmail && ["order_status", "chat", "delivery"].includes(eventType)) {
-          // Jangan bunyikan HP kurir staff bila chat berasal dari order yang sedang dikirim via Ojol/Maxim
           if (isChat && String(oData.deliveryChannel || "").toLowerCase() === "ojol") {
             perRoleResults[tRole] = { skipped: "ojol_order" };
             continue;
@@ -1985,20 +2077,22 @@ Deno.serve(async (req: Request) => {
           dedupe_key: dedupeKey,
           reply_apikey: anonKey,
         };
-        if (payload.silent_live_only) fcmData.silent_live_only = "1";
-        if (payload.skip_live_order) fcmData.skip_live_order = "1";
-        if (payload.sender_name) fcmData.sender_name = String(payload.sender_name);
-        if (payload.chat_text) fcmData.chat_text = String(payload.chat_text);
-        if (payload.order_status) fcmData.order_status = String(payload.order_status);
-        if (payload.courier_name) fcmData.courier_name = String(payload.courier_name);
-        if (payload.receipt_token) fcmData.receipt_token = String(payload.receipt_token);
-        if (payload.total_text) fcmData.total_text = String(payload.total_text);
+        if (staffAuth.ok) {
+          if (payload.silent_live_only) fcmData.silent_live_only = "1";
+          if (payload.skip_live_order) fcmData.skip_live_order = "1";
+          if (payload.sender_name) fcmData.sender_name = String(payload.sender_name);
+          if (payload.chat_text) fcmData.chat_text = String(payload.chat_text);
+          if (payload.order_status) fcmData.order_status = String(payload.order_status);
+          if (payload.courier_name) fcmData.courier_name = String(payload.courier_name);
+          if (payload.receipt_token) fcmData.receipt_token = String(payload.receipt_token);
+          if (payload.total_text) fcmData.total_text = String(payload.total_text);
+        }
 
         if (ordRec) {
           await populateOrderEnrichment(fcmData, ordRec.id, oData, tRole, isChat, body, serviceKey);
         }
 
-        const orderBranchId = String(payload.branch_id || oData.branchId || oData.branch_id || "").trim().toLowerCase();
+        const orderBranchId = String((staffAuth.ok ? payload.branch_id : "") || oData.branchId || oData.branch_id || "").trim().toLowerCase();
         perRoleResults[tRole] = await sendToRoleTargets({
           sb, fcmSaRaw, tgToken, tgChatId, tenantId,
           targetRole: tRole, targetPhone, targetEmail,

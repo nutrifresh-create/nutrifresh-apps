@@ -1071,7 +1071,7 @@ class _NfGoogleLiveTrackingMapState extends State<NfGoogleLiveTrackingMap> {
       'courLng': courLng,
       'courierName': courierName,
       'style': style,
-    });
+    }).replaceAll('<', r'\u003c');
     return '''
 <!doctype html>
 <html lang="id">

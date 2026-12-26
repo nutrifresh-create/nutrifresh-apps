@@ -285,7 +285,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        padding: EdgeInsets.fromLTRB(16, widget.topPad + 14, 16, bodyBottom + 36),
+        padding: EdgeInsets.fromLTRB(16, widget.topPad + 14, 16, bodyBottom + 116),
         children: [
           Container(
             padding: const EdgeInsets.all(22),
@@ -360,7 +360,7 @@ class _MemberPortalViewState extends State<MemberPortalView> {
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),
         ),
-        padding: EdgeInsets.fromLTRB(16, widget.topPad + 12, 16, bodyBottom + 36),
+        padding: EdgeInsets.fromLTRB(16, widget.topPad + 12, 16, bodyBottom + 116),
         children: [
           Row(
             children: [

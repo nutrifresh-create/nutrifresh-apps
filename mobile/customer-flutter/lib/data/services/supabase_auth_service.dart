@@ -316,9 +316,9 @@ class SupabaseAuthService {
   }
 
   Future<List<Map<String, dynamic>>> fetchPublicProducts({int limit = 120}) async {
-    // Sengaja tidak memilih kolom internal `cost`.
+    // Membaca dari view publik `nf_inventory_public` agar kolom internal `cost` tidak pernah diakses.
     final res = await _client
-        .from('nf_inventory')
+        .from('nf_inventory_public')
         .select('id, name, category, unit, price, stock, active, img_url, data')
         .eq('tenant_id', SupabaseConfig.tenantId)
         .eq('active', true)

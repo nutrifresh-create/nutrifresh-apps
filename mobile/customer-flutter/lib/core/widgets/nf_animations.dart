@@ -607,17 +607,23 @@ class _StrokeCheckPainter extends CustomPainter {
       );
     } else {
       final circleP = Curves.easeOutCubic.transform((progress / 0.56).clamp(0.0, 1.0));
-      canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r),
-        -math.pi / 2,
-        math.pi * 2 * circleP,
-        false,
-        Paint()
-          ..color = color
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = sw
-          ..strokeCap = StrokeCap.round,
-      );
+      final ringPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = sw
+        ..strokeCap = StrokeCap.round
+        ..isAntiAlias = true;
+      if (circleP >= 0.995) {
+        canvas.drawCircle(c, r, ringPaint);
+      } else {
+        canvas.drawArc(
+          Rect.fromCircle(center: c, radius: r),
+          -math.pi / 2,
+          math.pi * 2 * circleP,
+          false,
+          ringPaint,
+        );
+      }
     }
 
     final checkP = Curves.easeOutCubic.transform(
@@ -890,90 +896,103 @@ class _NfSuccessVortexOverlayState extends State<NfSuccessVortexOverlay>
       animation: _ctrl,
       builder: (_, __) {
         final t = _ctrl.value;
-        final bgAlpha = Curves.easeOut.transform((t / 0.22).clamp(0.0, 1.0));
-        final checkPhase = (t / 0.46).clamp(0.0, 1.0);
-        final checkFadeOut = 1.0 - ((t - 0.46) / 0.14).clamp(0.0, 1.0);
-        final swirlPhase = ((t - 0.44) / 0.38).clamp(0.0, 1.0);
-        final logoPhase = NfMotion.spring.transform(((t - 0.68) / 0.32).clamp(0.0, 1.0));
+        // Latar penuh 100% solid cepat agar titik PIN & form lama tidak tembus/blur di belakang.
+        final bgAlpha = Curves.easeOut.transform((t / 0.14).clamp(0.0, 1.0));
+        final checkPhase = ((t - 0.10) / 0.36).clamp(0.0, 1.0);
+        final checkFadeOut = 1.0 - ((t - 0.44) / 0.14).clamp(0.0, 1.0);
+        // Pita orbit halus berhenti & memudar tuntas SEBELUM logo muncul (tidak bertabrakan).
+        final swirlPhase = ((t - 0.42) / 0.30).clamp(0.0, 1.0);
+        final logoPhase = NfMotion.spring.transform(((t - 0.66) / 0.34).clamp(0.0, 1.0));
 
         return IgnorePointer(
-          child: ColoredBox(
-            color: const Color(0xFF0E2B1E).withValues(alpha: 0.96 * bgAlpha),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (swirlPhase > 0 && swirlPhase < 1)
-                  CustomPaint(
-                    painter: _VortexSwirlPainter(progress: swirlPhase),
-                  ),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (checkFadeOut > 0.01)
-                        Opacity(
-                          opacity: checkFadeOut,
-                          child: Transform.scale(
-                            scale: 0.85 + 0.15 * checkFadeOut,
-                            child: SizedBox(
-                              width: 84,
-                              height: 84,
-                              child: CustomPaint(
-                                painter: _StrokeCheckPainter(
-                                  progress: checkPhase,
-                                  color: const Color(0xFF4ADE80),
-                                  filledBadge: false,
+          child: Opacity(
+            opacity: bgAlpha.clamp(0.0, 1.0),
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF0A261A), Color(0xFF123D29)],
+                ),
+              ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (swirlPhase > 0 && swirlPhase < 1)
+                    CustomPaint(
+                      painter: _VortexSwirlPainter(progress: swirlPhase),
+                    ),
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (checkFadeOut > 0.01 && checkPhase > 0)
+                          Opacity(
+                            opacity: checkFadeOut.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: 0.88 + 0.12 * checkFadeOut,
+                              child: SizedBox(
+                                width: 82,
+                                height: 82,
+                                child: CustomPaint(
+                                  painter: _StrokeCheckPainter(
+                                    progress: checkPhase,
+                                    color: const Color(0xFF4ADE80),
+                                    filledBadge: false,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      if (logoPhase > 0.01)
-                        Opacity(
-                          opacity: logoPhase.clamp(0.0, 1.0),
-                          child: Transform.scale(
-                            scale: 0.60 + 0.40 * logoPhase,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 68,
-                                  height: 68,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(22),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF4ADE80)
-                                            .withValues(alpha: 0.35),
-                                        blurRadius: 26,
-                                      ),
-                                    ],
+                        if (logoPhase > 0.01)
+                          Opacity(
+                            opacity: logoPhase.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: 0.72 + 0.28 * logoPhase,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 72,
+                                    height: 72,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(22),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.24),
+                                          blurRadius: 18,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    padding: const EdgeInsets.all(9),
+                                    child: Image.asset(
+                                      'assets/images/logo.png',
+                                      fit: BoxFit.contain,
+                                      isAntiAlias: true,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
                                   ),
-                                  padding: const EdgeInsets.all(9),
-                                  child: Image.asset(
-                                    'assets/images/logo.png',
-                                    fit: BoxFit.contain,
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    widget.label,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  widget.label,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.4,
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
@@ -990,27 +1009,37 @@ class _VortexSwirlPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
-    final maxR = size.width * 0.42 * (1.0 - progress * 0.72);
-    const colors = [
-      Color(0xFF4ADE80),
-      Color(0xFF95D5B2),
-      Color(0xFFFDE047),
-      Color(0xFF34D399),
-    ];
-    for (var i = 0; i < colors.length; i++) {
-      final startA = progress * math.pi * 4.2 + (i * math.pi * 0.5);
-      final sweep = math.pi * (1.25 - progress * 0.55);
-      final r = (maxR - i * 11.0).clamp(14.0, 220.0);
+    final eased = Curves.easeOutCubic.transform(progress);
+    final fade = (1.0 - Curves.easeIn.transform(progress)).clamp(0.0, 1.0);
+    if (fade <= 0.01) return;
+
+    // 2 pita orbit vektor tajam (tapered SweepGradient, anti-aliased, tanpa lingkaran blur/pixel).
+    for (var i = 0; i < 2; i++) {
+      final r = 42.0 + eased * (56.0 + i * 24.0);
+      final rot = eased * math.pi * (i == 0 ? 1.8 : -1.4) + (i * math.pi);
+      final rect = Rect.fromCircle(center: c, radius: r);
+      final color = i == 0 ? const Color(0xFF4ADE80) : const Color(0xFFA7F3D0);
+      final shader = SweepGradient(
+        startAngle: 0,
+        endAngle: math.pi * 1.4,
+        colors: [
+          color.withValues(alpha: 0.0),
+          color.withValues(alpha: 0.72 * fade),
+        ],
+        transform: GradientRotation(rot),
+      ).createShader(rect);
+
       canvas.drawArc(
-        Rect.fromCircle(center: c, radius: r),
-        startA,
-        sweep,
+        rect,
+        rot,
+        math.pi * 1.35,
         false,
         Paint()
-          ..color = colors[i].withValues(alpha: (1.0 - progress * 0.65).clamp(0.1, 0.9))
+          ..shader = shader
           ..style = PaintingStyle.stroke
-          ..strokeWidth = (8.0 - i * 1.2).clamp(3.0, 9.0)
-          ..strokeCap = StrokeCap.round,
+          ..strokeWidth = i == 0 ? 3.5 : 2.2
+          ..strokeCap = StrokeCap.round
+          ..isAntiAlias = true,
       );
     }
   }

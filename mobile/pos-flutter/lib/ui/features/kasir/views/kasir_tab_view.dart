@@ -745,7 +745,11 @@ class _KasirTabViewState extends State<KasirTabView> {
               ),
               sliver: SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: isTablet ? 3 : 2,
+                  crossAxisCount: isTablet
+                      ? (MediaQuery.sizeOf(context).width >= 1380
+                          ? 5
+                          : (MediaQuery.sizeOf(context).width >= 1080 ? 4 : 3))
+                      : 2,
                   mainAxisSpacing: 10,
                   crossAxisSpacing: 10,
                   childAspectRatio: isTablet ? 0.84 : 0.78,

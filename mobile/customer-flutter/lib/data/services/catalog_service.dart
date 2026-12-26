@@ -149,8 +149,6 @@ class CatalogService {
     final rawTok = sessionToken.trim().replaceFirst(RegExp(r'^SES:'), '');
     final sesAuth = rawTok.isNotEmpty ? 'SES:$rawTok' : '';
 
-    // Server live NutriFresh memakai signature 3 parameter dengan
-    // memberAuth: 'SES:<sessionToken>' di dalam p_refs (sama persis dengan web/supabase-adapter.js).
     final refsWithAuth = List<Map<String, dynamic>>.from(cleanRefs);
     if (sesAuth.isNotEmpty && cleanPhone.isNotEmpty) {
       refsWithAuth.add({'memberAuth': sesAuth});
@@ -162,19 +160,18 @@ class CatalogService {
           'p_refs': refsWithAuth,
           'p_phone': cleanPhone,
           'p_tenant_id': SupabaseConfig.tenantId,
+          if (rawTok.isNotEmpty) 'p_session_token': rawTok,
         },
       );
       if (res is Map) return Map<String, dynamic>.from(res);
       return const {};
     } catch (_) {
-      // Fallback bila suatu saat server di-upgrade ke signature 4 parameter.
       final res = await _client.rpc(
         'nf_customer_get_orders',
         params: {
-          'p_refs': cleanRefs,
+          'p_refs': refsWithAuth,
           'p_phone': cleanPhone,
           'p_tenant_id': SupabaseConfig.tenantId,
-          'p_session_token': rawTok,
         },
       );
       return res is Map ? Map<String, dynamic>.from(res) : const {};

@@ -345,14 +345,15 @@
                 det.textContent = 'Pilih panduan Android atau iPhone di bawah';
                 selectPlatformTab('android');
             }
-            fetch('https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json')
+            fetch('./version.json', { cache: 'no-cache' })
                 .then(function(r) { return r.ok ? r.json() : null; })
                 .then(function(d) {
-                    if (!d || !d.versionName) return;
+                    var ver = d && (d.version || d.versionName);
+                    if (!ver) return;
                     var badge = document.getElementById('apkVersionBadge');
                     var lbl = document.getElementById('btnDownloadApkLabel');
-                    if (badge) badge.textContent = 'Resmi Pelanggan · v' + d.versionName + ' Native';
-                    if (lbl) lbl.textContent = 'Download NutriFresh v' + d.versionName + ' (.APK)';
+                    if (badge) badge.textContent = 'Resmi Pelanggan · v' + ver + ' Native';
+                    if (lbl) lbl.textContent = 'Download NutriFresh v' + ver + ' (.APK)';
                 })
                 .catch(function() {});
         })();

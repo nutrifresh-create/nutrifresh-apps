@@ -145,12 +145,11 @@ class _PosShellViewState extends State<PosShellView>
         builder: (context, _) {
           return LayoutBuilder(
             builder: (context, constraints) {
-              final isTablet = constraints.maxWidth >= 900;
-              final isDesktopOs = !kIsWeb &&
-                  (defaultTargetPlatform == TargetPlatform.windows ||
-                      defaultTargetPlatform == TargetPlatform.macOS ||
-                      defaultTargetPlatform == TargetPlatform.linux);
-              // Mode Operasional HP: bila login di ponsel (bukan PC/Tablet) & role tidak punya `kasir_on_phone`
+              final isTablet = constraints.maxWidth >= 860;
+              final isDesktopOs = defaultTargetPlatform == TargetPlatform.windows ||
+                  defaultTargetPlatform == TargetPlatform.macOS ||
+                  defaultTargetPlatform == TargetPlatform.linux;
+              // Mode Operasional HP: hanya di HP Android/iOS (bukan Desktop PC/Mac/Web Desktop) & role tanpa `kasir_on_phone`
               final isMobileKasirLocked = !isDesktopOs && !isTablet && !vm.canUseKasirOnPhone;
 
               final allDockMeta = <({int tabIdx, String key, NfDockItem item})>[

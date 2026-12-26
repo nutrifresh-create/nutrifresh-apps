@@ -1117,7 +1117,7 @@ class CourierOrder {
           isWaitingCodDeposit);
 
   int get effectiveSubtotal => finalTotal > 0 ? finalTotal : estimatedTotal;
-  int get grandTotal => (effectiveSubtotal + shippingFee - discountRp).clamp(0, 999999999);
+  int get grandTotal => (effectiveSubtotal + shippingFee).clamp(0, 999999999);
   int get codDueAmount => (grandTotal - dpAmount).clamp(0, grandTotal);
 
   bool get isCodMethod =>

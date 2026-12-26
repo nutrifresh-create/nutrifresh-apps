@@ -918,39 +918,41 @@ class _PosItemInputModalState extends State<PosItemInputModal> {
             ),
           ],
 
-          // Diskon Per Item & Catatan
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: _discCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: _discType == 'nominal'
-                      ? const [NfThousandsInputFormatter()]
-                      : null,
-                  decoration: InputDecoration(
-                    labelText: _discType == 'percent' ? 'Diskon Item (%)' : 'Diskon Item (Rp)',
-                    prefixText: _discType == 'percent' ? null : 'Rp ',
-                    suffixText: _discType == 'percent' ? '%' : null,
+          // Diskon Per Item (dilindungi RBAC canManualDiscountCart) & Catatan
+          if (widget.vm.canManualDiscountCart) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: TextField(
+                    controller: _discCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: _discType == 'nominal'
+                        ? const [NfThousandsInputFormatter()]
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: _discType == 'percent' ? 'Diskon Item (%)' : 'Diskon Item (Rp)',
+                      prefixText: _discType == 'percent' ? null : 'Rp ',
+                      suffixText: _discType == 'percent' ? '%' : null,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 112,
-                child: NfSlidingSegment(
-                  options: const ['nominal', 'percent'],
-                  labels: const ['Rp', '%'],
-                  selected: _discType,
-                  accentColor: accent,
-                  height: 48,
-                  onSelect: (v) => setState(() => _discType = v),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 112,
+                  child: NfSlidingSegment(
+                    options: const ['nominal', 'percent'],
+                    labels: const ['Rp', '%'],
+                    selected: _discType,
+                    accentColor: accent,
+                    height: 48,
+                    onSelect: (v) => setState(() => _discType = v),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           TextField(
             controller: _noteCtrl,

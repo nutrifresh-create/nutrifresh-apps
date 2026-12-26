@@ -172,6 +172,8 @@ class _SplashViewState extends State<SplashView>
                                     child: Image.asset(
                                       'assets/images/logo.png',
                                       fit: BoxFit.contain,
+                                      filterQuality: FilterQuality.medium,
+                                      isAntiAlias: true,
                                     ),
                                   ),
                                 ),

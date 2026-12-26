@@ -178,7 +178,7 @@ class OfficeViewModel extends ChangeNotifier {
   bool get canManageFinance =>
       isStrictOwner ||
       ((effectiveRole == 'bendahara' || (profile?.hasBendahara == true && ownerRolePreview == null)) &&
-          (canAccessKeuangan || canAccessPayroll));
+          canAccessKeuangan);
   bool get canManageHr =>
       isStrictOwner ||
       ((effectiveRole == 'hr' || (profile?.hasHr == true && ownerRolePreview == null)) && canAccessHr);
@@ -545,6 +545,7 @@ class OfficeViewModel extends ChangeNotifier {
     posWasteLogs = const [];
     posExpenses = const [];
     posInventory = const [];
+    posPurchases = const [];
     branchInventory = const [];
     stockTransfers = const [];
     serverCash = const OfficeCashSummary();
@@ -883,6 +884,9 @@ class OfficeViewModel extends ChangeNotifier {
     if (purchase.isVoided) {
       throw Exception('Faktur ini sudah di-VOID.');
     }
+    if (!purchase.isPendingOwner) {
+      throw Exception('Faktur ini sudah diverifikasi sebelumnya.');
+    }
     if (updatedItems.isEmpty) {
       throw Exception('Daftar barang tidak boleh kosong.');
     }
@@ -988,18 +992,18 @@ class OfficeViewModel extends ChangeNotifier {
       );
       await _supa.savePurchaseRecord(updatedRec);
 
-      // 4. Catat Buku Kas Perusahaan bila ada TF Owner (tidak dobel dengan Cash Laci staf!)
+      // 4. Catat Buku Kas Perusahaan bila ada TF Owner (idempoten & jenis KULAKAN_STOK agar tidak double-count HPP di Beban Operasional)
       if (recordCashbookForTransfer && effTransfer > 0) {
         await _supa.upsertCashbookEntry(OfficeCashbookEntry(
-          id: generateOfficeId('CB'),
+          id: 'CB-PUR-${purchase.id}',
           branchId: purchase.branchId,
           date: todayStrWib(),
-          kind: 'BEBAN_PERUSAHAAN',
+          kind: 'KULAKAN_STOK',
           category: 'Kulakan Buah (TF Owner)',
           note:
               'TF Kulakan ${purchase.supplierName}: ${purchase.productName} (${purchase.id})',
           amount: effTransfer,
-          entryGroup: 'OPERASIONAL',
+          entryGroup: 'STOK',
           status: 'active',
           sourceType: 'pos_purchase',
           updatedBy: actor,

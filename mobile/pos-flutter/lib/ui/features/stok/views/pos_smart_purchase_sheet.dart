@@ -178,13 +178,23 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
     return net > 0 ? net : 0;
   }
 
+  /// Berat bersih yang ditagihkan supplier:
+  /// - Jika rijek dipotong supplier (`_rejectCutFromSupplier`), berat bayar = brutto - tara - rijek.
+  /// - Jika rijek ditanggung toko (catat waste), berat bayar supplier tetap = brutto - tara!
+  double get _currentBillableBaseQty {
+    final billable = _rejectCutFromSupplier
+        ? (_currentGrossBaseQty - _currentTareBaseQty - _currentRejectBaseQty)
+        : (_currentGrossBaseQty - _currentTareBaseQty);
+    return billable > 0 ? billable : 0;
+  }
+
   int get _currentItemSubtotal {
     if (!_isOwner || _selectedProduct == null) return 0;
     final entered = parseFormattedInt(_priceInputCtrl.text);
     if (entered <= 0) return 0;
     if (_priceByTotal) return entered;
     final div = unitDivisor(_selectedProduct!.unit);
-    final qtyUnit = _currentNetBaseQty / div;
+    final qtyUnit = _currentBillableBaseQty / div;
     return (qtyUnit * entered).round();
   }
 
@@ -845,7 +855,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
   Future<void> _showPostSaveStaffSheet(PosPurchase saved) async {
     final msg = _buildOwnerWaReportText(saved);
-    final ownerWa = normalizePhoneId(widget.vm.settings.waNumber);
+    final ownerWa = phoneToWa62(widget.vm.settings.waNumber);
     await NfMotion.showSmoothSheet<void>(
       context: context,
       builder: (ctx) => Padding(
@@ -1284,7 +1294,7 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
                                         compact: true,
                                         color: const Color(0xFF15803D),
                                         onTap: () => launchUrl(
-                                          Uri.parse('https://wa.me/${_selectedSupplier!.phone}'),
+                                          Uri.parse('https://wa.me/${phoneToWa62(_selectedSupplier!.phone)}'),
                                           mode: LaunchMode.externalApplication,
                                         ),
                                       ),

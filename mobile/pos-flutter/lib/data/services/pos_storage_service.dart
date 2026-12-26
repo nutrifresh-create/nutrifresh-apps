@@ -193,6 +193,12 @@ class PosStorageService {
     await sp.remove(_kCachedProfileTs);
     await sp.remove(_kTerminalActiveEmp);
     await sp.remove(_kTerminalActiveTs);
+    await sp.remove(_kTerminalPinHashes);
+    await sp.remove(_kCachedEmployees);
+    await sp.remove(_kCachedInventory);
+    await sp.remove(_kCartDraft);
+    await sp.remove(_kHeldBills);
+    await sp.remove(_kShiftCache);
   }
 
   Future<void> saveCachedEmployees(List<PosEmployee> list) async {

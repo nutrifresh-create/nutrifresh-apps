@@ -1483,13 +1483,6 @@
 
         </main>
 
-        <!-- Aksen Buah 3D Acak Depth-of-Field Paling Bawah (Tanpa Teks & Anti-Terpotong) -->
-        <div class="nf-alan-3d-footer" aria-hidden="true">
-            <div class="nf-alan-3d-art-wrap">
-                <img src="assets/alan-fruits-3d.png" alt="" class="nf-alan-3d-art-img" loading="lazy" decoding="async">
-            </div>
-        </div>
-
         <!-- FLOATING BOTTOM DOCK (OTOMATIS RATA 5 ATAU 6 TAB) -->
         <nav class="fixed bottom-3 inset-x-3 z-40">
             <div id="staffBottomDockGrid" class="nf-staff-dock max-w-lg mx-auto rounded-full p-1.5 flex items-center gap-0.5 relative">
@@ -1656,10 +1649,10 @@
             <div class="p-4 bg-white text-center space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <div class="inline-flex items-center gap-1 bg-gray-100 p-0.5 rounded-full border border-gray-200">
-                        <button type="button" id="staffQrisBankBtn-mandiri" onclick="app.switchCourierQrisBank('mandiri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
-                        <button type="button" id="staffQrisBankBtn-bri" onclick="app.switchCourierQrisBank('bri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
+                        <button type="button" id="staffQrisBankBtn-mandiri" onclick="staffApp.switchCourierQrisBank('mandiri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold bg-emerald-700 text-white shadow-sm transition">Mandiri</button>
+                        <button type="button" id="staffQrisBankBtn-bri" onclick="staffApp.switchCourierQrisBank('bri')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-gray-600 hover:bg-white transition">BRI</button>
                     </div>
-                    <button type="button" id="staffQrisModeToggleBtn" onclick="app.toggleCourierQrisStatic()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
+                    <button type="button" id="staffQrisModeToggleBtn" onclick="staffApp.toggleCourierQrisStatic()" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 transition">Mode: Dinamis (Pas)</button>
                 </div>
                 <div id="staffQrisLoading" class="py-10 text-xs font-bold text-gray-500">Menyiapkan QRIS...</div>
                 <img id="staffQrisImg" src="" alt="QRIS NutriFresh" class="hidden w-full max-h-[60vh] object-contain mx-auto rounded-2xl border border-gray-200 shadow-sm">
@@ -2457,8 +2450,14 @@
                         const lat = pos.coords.latitude;
                         const lng = pos.coords.longitude;
                         const s = this.state.settings || {};
-                        const empBr = String(this.state.empRecord?.branchId || this.state.empRecord?.branch || getActiveBranchId() || '').trim();
-                        const brCfg = (s.branches && typeof s.branches === 'object') ? (s.branches[empBr] || s.branches[getActiveBranchId()] || {}) : {};
+                        const empBrId = String(this.state.empRecord?.branchId || 'cabang-1').trim();
+                        const empBrName = String(this.state.empRecord?.branch || '').trim().toLowerCase();
+                        let brCfg = {};
+                        if (Array.isArray(s.branches)) {
+                            brCfg = s.branches.find(b => b && (String(b.id || '').trim() === empBrId || (empBrName && String(b.name || '').trim().toLowerCase() === empBrName))) || s.branches[0] || {};
+                        } else if (s.branches && typeof s.branches === 'object') {
+                            brCfg = s.branches[empBrId] || s.branches['cabang-1'] || {};
+                        }
                         const targetLat = Number(brCfg.storeLat ?? s.storeLat) || -7.705366;
                         const targetLng = Number(brCfg.storeLng ?? s.storeLng) || 109.014959;
                         const dist = this.haversineMeters(lat, lng, targetLat, targetLng);
@@ -3635,9 +3634,10 @@
                 const chatArr = Array.isArray(ord.orderChat) ? ord.orderChat : [];
                 const isPoOrd = !!(ord.isParcelOrder || String(ord.id || '').startsWith('PO-'));
                 const dpAmt = Number(ord.dpAmount) || 0;
+                const codDue = Math.max(0, grand - dpAmt);
                 const dests = Array.isArray(ord.destinations) ? ord.destinations : [];
                 const hasMultiDest = dests.length > 1;
-                const unpaidCod = !isCancelled && isCod && ord.paymentStatus !== 'Lunas' && grand > 0;
+                const unpaidCod = !isCancelled && isCod && ord.paymentStatus !== 'Lunas' && codDue > 0;
                 const parcelPhoto = ord.parcelPhotoUrl || ord.weighPhotoUrl || '';
                 const delivProofPhoto = ord.deliveryProofUrl || '';
                 const itemsSubtotal = items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
@@ -3686,12 +3686,12 @@
                         <div class="flex items-center justify-between gap-2">
                             <div>
                                 <span class="text-[10.5px] font-black uppercase text-amber-800 block">${dpAmt > 0 ? 'TAGIH SISA COD (SUDAH DP ' + this.rp(dpAmt) + ')' : 'TAGIH TUNAI (COD) KE PEMBELI'}</span>
-                                <span class="text-xl font-black text-amber-950 nf-num">${this.rp(grand)}</span>
+                                <span class="text-xl font-black text-amber-950 nf-num">${this.rp(codDue)}</span>
                             </div>
                             <span class="px-3 py-1 rounded-full bg-amber-500 text-white font-black text-[11px]">COD</span>
                         </div>
-                        <button type="button" onclick="staffApp.openCourierDynamicQris(${Math.round(grand)}, '${this.escJs(ord.orderCode || ord.id)}', '${this.escJs(ord.customerName || 'Pembeli')}')" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-                            <i class="fa-solid fa-qrcode text-nutri-green"></i><span>Tampilkan QRIS Nominal Pas (${this.rp(grand)})</span>
+                        <button type="button" onclick="staffApp.openCourierDynamicQris(${Math.round(codDue)}, '${this.escJs(ord.orderCode || ord.id)}', '${this.escJs(ord.customerName || 'Pembeli')}')" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                            <i class="fa-solid fa-qrcode text-nutri-green"></i><span>Tampilkan QRIS Nominal Pas (${this.rp(codDue)})</span>
                         </button>
                     </div>` : `
                     <div class="bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-2">
@@ -5285,6 +5285,7 @@ Alamat ini akan otomatis tercoret di POS & HP Pelanggan.`)) return;
             },
 
             async logout() {
+                try { this.stopCourierLiveTracker(); } catch (_) {}
                 if (Array.isArray(this._unsubs)) {
                     for (const u of this._unsubs) { try { if (typeof u === 'function') u(); } catch (_) {} }
                     this._unsubs = [];

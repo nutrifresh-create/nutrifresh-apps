@@ -47,7 +47,7 @@ class _PosOpnameSheetState extends State<PosOpnameSheet> {
   void initState() {
     super.initState();
     _selected = widget.initialProduct ??
-        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isHiddenInternal));
+        firstOrNullOf(widget.vm.products.where((p) => p.active));
     _syncDefaultPhys();
   }
 
@@ -119,7 +119,7 @@ class _PosOpnameSheetState extends State<PosOpnameSheet> {
     final isGram = p?.unit.toLowerCase() == 'gram';
     final delta = p != null ? (_physBase - p.stock) : 0.0;
     final estDeltaRp = p != null ? ((delta.abs() / unitDivisor(p.unit)) * p.cost).round() : 0;
-    final allProducts = vm.products.where((x) => x.active && !x.isHiddenInternal).toList();
+    final allProducts = vm.products.where((x) => x.active).toList();
 
     return _PosModalScaffold(
       icon: Icons.scale_rounded,
@@ -364,7 +364,7 @@ class _PosWasteAndSupplySheetState extends State<PosWasteAndSupplySheet> {
     final items = widget.vm.products.where((p) {
       if (_tab == 0 && p.isSupply) return false;
       if (_tab == 1 && !p.isSupply) return false;
-      return p.active && !p.isHiddenInternal;
+      return p.active;
     }).toList();
 
     final p = _prod;
@@ -1141,7 +1141,7 @@ class _PosBranchTransferSheetState extends State<PosBranchTransferSheet> {
     _tab = widget.initialTab.clamp(0, 2);
     _syncDefaultBranches('send');
     _pickProd = widget.initialProduct ??
-        firstOrNullOf(widget.vm.products.where((p) => p.active && !p.isHiddenInternal));
+        firstOrNullOf(widget.vm.products.where((p) => p.active));
   }
 
   void _syncDefaultBranches(String mode) {
@@ -1394,7 +1394,7 @@ class _PosBranchTransferSheetState extends State<PosBranchTransferSheet> {
               .where((t) => t.isReceived || t.isCancelled)
               .toList();
           final allActiveProducts =
-              vm.products.where((p) => p.active && !p.isHiddenInternal).toList();
+              vm.products.where((p) => p.active).toList();
           final pickIsGram = _pickProd?.unit.toLowerCase() == 'gram';
 
           return Column(

@@ -2008,18 +2008,34 @@ class OfficeMonthlyFinancials {
           }
           break;
         case 'BEBAN_PERUSAHAAN':
+        case 'KELUAR':
           localMain -= amt;
           if (inMonth) {
+            final isStockOrSupplier = cb.isDebtSettlement ||
+                cb.entryGroup == 'STOK' ||
+                cb.sourceType == 'pos_purchase' ||
+                cb.category.toLowerCase().contains('kulakan');
             if (cb.isCapex) {
               monthCapex += amt;
             } else if (cb.isPrive) {
               monthPrive += amt;
-            } else {
+            } else if (!isStockOrSupplier) {
               monthOfficeOpExp += amt;
               final cat = cb.category.isNotEmpty ? cb.category : 'Beban Lainnya';
               expByCat[cat] = (expByCat[cat] ?? 0) + amt;
             }
           }
+          break;
+        case 'PRIVE':
+        case 'PRIVE_OWNER':
+          localMain -= amt;
+          if (inMonth) {
+            monthPrive += amt;
+          }
+          break;
+        case 'KULAKAN_STOK':
+        case 'PELUNASAN_HUTANG':
+          localMain -= amt;
           break;
         case 'PIUTANG_KARYAWAN':
           localMain -= amt;

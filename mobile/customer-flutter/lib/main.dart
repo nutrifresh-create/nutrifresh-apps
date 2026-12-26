@@ -173,7 +173,12 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
                       ),
                     ],
                   ),
-                  child: child,
+                  child: MediaQuery(
+                    data: MediaQuery.of(ctx).copyWith(
+                      size: Size(460, constraints.maxHeight),
+                    ),
+                    child: child,
+                  ),
                 ),
               ),
             );
@@ -183,23 +188,12 @@ class _NutriFreshAppState extends State<NutriFreshApp> {
       home: SplashView(
         authViewModel: widget.authViewModel,
         onFinished: () async {
-          if (kIsWeb && !widget.authViewModel.isAuthenticatedOrGuest) {
-            final qp = Uri.base.queryParameters;
-            final hasDeepLink = qp.containsKey('cat') ||
-                qp.containsKey('order') ||
-                qp.containsKey('resi') ||
-                qp.containsKey('member') ||
-                Uri.base.fragment == 'parsel';
-            if (hasDeepLink) {
-              await widget.authViewModel.continueAsGuest();
-            }
+          // Langsung buka Katalog Buah Segar tanpa menghadang pengunjung baru di layar Login!
+          if (!widget.authViewModel.isAuthenticatedOrGuest) {
+            await widget.authViewModel.continueAsGuest();
           }
           if (!mounted) return;
-          if (widget.authViewModel.isAuthenticatedOrGuest) {
-            _openHome();
-          } else {
-            _openAuth();
-          }
+          _openHome();
         },
       ),
     );

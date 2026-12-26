@@ -942,11 +942,12 @@
         })();
 
         (function hydrateHeroAppVer() {
-            fetch('https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-customer.json')
+            fetch('./version.json', { cache: 'no-cache' })
                 .then(r => r.ok ? r.json() : null)
                 .then(d => {
                     const el = document.getElementById('bioHeroAppLabel');
-                    if (d && d.versionName && el) el.textContent = 'App v' + d.versionName;
+                    const ver = d && (d.version || d.versionName);
+                    if (ver && el) el.textContent = 'App v' + ver;
                 })
                 .catch(() => {});
         })();
@@ -954,8 +955,7 @@
 
     <script type="module">
         import {
-            SUPABASE_CONFIG, isSupabaseConfigured,
-            initializeApp, getFirestore, collection, doc, getDoc, getDocs
+            SUPABASE_CONFIG, isSupabaseConfigured
         } from "./supabase-adapter.js";
 
         const DEFAULT_SETTINGS = {
@@ -1156,21 +1156,43 @@
         (async function syncLiveBioData() {
             if (!isSupabaseConfigured()) return;
             try {
-                const app = initializeApp(SUPABASE_CONFIG);
-                const db = getFirestore(app);
-                const appId = 'nutrifresh-demo-id';
-                const [setSnap, invSnap] = await Promise.allSettled([
-                    getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'store_settings')),
-                    getDocs(collection(db, 'artifacts', appId, 'public', 'data', 'inventory'))
+                const headers = {
+                    'apikey': SUPABASE_CONFIG.anonKey,
+                    'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+                    'Content-Type': 'application/json'
+                };
+                const [setRes, invRes] = await Promise.allSettled([
+                    fetch(`${SUPABASE_CONFIG.url}/rest/v1/rpc/nf_get_public_store_settings`, {
+                        method: 'POST',
+                        headers,
+                        body: JSON.stringify({ p_tenant_id: 'nutrifresh' })
+                    }).then(r => r.ok ? r.json() : null),
+                    fetch(`${SUPABASE_CONFIG.url}/rest/v1/nf_inventory_public?tenant_id=eq.nutrifresh&select=id,name,category,unit,price,stock,active,img_url,data`, {
+                        method: 'GET',
+                        headers
+                    }).then(r => r.ok ? r.json() : null)
                 ]);
-                if (setSnap.status === 'fulfilled' && setSnap.value && setSnap.value.exists()) {
-                    const data = setSnap.value.data();
+                if (setRes.status === 'fulfilled' && setRes.value && typeof setRes.value === 'object') {
+                    const data = { ...setRes.value };
                     delete data.ownerPinHash;
                     applyStoreSettings(data);
                     try { localStorage.setItem('nutrifresh_offline_set', JSON.stringify(data)); } catch (_e) {}
                 }
-                if (invSnap.status === 'fulfilled' && invSnap.value && Array.isArray(invSnap.value.docs)) {
-                    const list = invSnap.value.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (invRes.status === 'fulfilled' && Array.isArray(invRes.value)) {
+                    const list = invRes.value.map(r => {
+                        const d = (r && typeof r.data === 'object' && r.data) ? r.data : {};
+                        return {
+                            ...d,
+                            id: r.id,
+                            name: r.name ?? d.name,
+                            category: r.category ?? d.category,
+                            unit: r.unit ?? d.unit,
+                            price: r.price ?? d.price,
+                            stock: r.stock ?? d.stock,
+                            active: r.active ?? d.active,
+                            imageUrl: r.img_url || d.imageUrl || d.image || d.img || ''
+                        };
+                    });
                     updateLiveInventoryUI(list);
                     try { localStorage.setItem('nutrifresh_offline_inv', JSON.stringify(list)); } catch (_e) {}
                 }

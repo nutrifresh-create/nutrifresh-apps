@@ -425,6 +425,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                 TextField(
                   controller: priceCtrl,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [NfThousandsInputFormatter()],
                   decoration: InputDecoration(
                     labelText: 'Harga Jual / ${formatPriceUnitLabel(p.unit)}',
                     prefixText: 'Rp ',
@@ -435,6 +436,7 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   TextField(
                     controller: costCtrl,
                     keyboardType: TextInputType.number,
+                    inputFormatters: const [NfThousandsInputFormatter()],
                     decoration: const InputDecoration(
                       labelText: 'HPP Modal (Khusus Strict Owner)',
                       prefixText: 'Rp ',
@@ -448,13 +450,14 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                   colors: const [Color(0xFF15803D), Color(0xFF0F766E)],
                   loading: saving,
                   onTap: () async {
+                    if (saving) return;
                     setS(() => saving = true);
                     try {
                       await widget.vm.quickUpdateProductPrice(
                         product: p,
-                        newPrice: asDouble(priceCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''), p.price),
+                        newPrice: parseFormattedInt(priceCtrl.text, p.price.round()).toDouble(),
                         newCost: widget.vm.canSeeHpp
-                            ? asDouble(costCtrl.text.replaceAll(RegExp(r'[^0-9.]'), ''), p.cost)
+                            ? parseFormattedInt(costCtrl.text, p.cost.round()).toDouble()
                             : null,
                       );
                       if (ctx.mounted) Navigator.pop(ctx);

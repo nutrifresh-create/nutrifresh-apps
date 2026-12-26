@@ -48,8 +48,8 @@ class AppUpdateService {
   AppUpdateService._();
   static final AppUpdateService instance = AppUpdateService._();
 
-  static const String currentAppVersion = '2.6.8';
-  static const int currentBuildNumber = 20000009;
+  static const String currentAppVersion = '2.6.12';
+  static const int currentBuildNumber = 20000013;
 
   static const MethodChannel _channel =
       MethodChannel('id.my.nutrifresh.app/updater');
@@ -221,6 +221,18 @@ class AppUpdateService {
   }) async {
     if (apkUrl.trim().isEmpty) {
       throw Exception('Tautan unduhan APK tidak tersedia.');
+    }
+    final parsedUri = Uri.tryParse(apkUrl.trim());
+    const allowedHosts = {
+      'github.com',
+      'objects.githubusercontent.com',
+      'release-assets.githubusercontent.com',
+      'nutrifresh.my.id',
+    };
+    if (parsedUri == null ||
+        parsedUri.scheme != 'https' ||
+        !allowedHosts.contains(parsedUri.host.toLowerCase())) {
+      throw Exception('Tautan unduhan APK tidak berasal dari sumber resmi NutriFresh.');
     }
     final dirPath = await _channel.invokeMethod<String>('getUpdateCacheDir');
     if (dirPath == null || dirPath.trim().isEmpty) {

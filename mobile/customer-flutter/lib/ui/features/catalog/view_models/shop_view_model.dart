@@ -299,7 +299,8 @@ class ShopViewModel extends ChangeNotifier {
 
   bool get isSelectedVoucherEligible {
     final v = _selectedVoucher;
-    if (v == null || v.discountRp <= 0) return false;
+    if (v == null) return false;
+    if (!v.isFreeProduct && v.discountRp <= 0) return false;
     return v.minSpend <= 0 || selectedCartSubtotal >= v.minSpend;
   }
 
@@ -1096,6 +1097,7 @@ class ShopViewModel extends ChangeNotifier {
     required OnlineOrderSummary order,
     required Uint8List bytes,
     String phone = '',
+    String? paymentMethodOverride,
   }) async {
     final url = await _repository.uploadMediaImage(
       bytes: bytes,
@@ -1105,7 +1107,9 @@ class ShopViewModel extends ChangeNotifier {
       orderId: order.orderId.isNotEmpty ? order.orderId : order.orderCode,
       token: order.receiptToken,
       proofUrl: url,
-      paymentMethod: order.paymentMethod,
+      paymentMethod: (paymentMethodOverride != null && paymentMethodOverride.trim().isNotEmpty)
+          ? paymentMethodOverride.trim()
+          : order.paymentMethod,
     );
     await refreshOrders(phone: phone, silent: true);
   }
@@ -1391,9 +1395,10 @@ class ShopViewModel extends ChangeNotifier {
   Future<String?> applyManualVoucherCode(String rawCode, {String phone = ''}) async {
     final code = rawCode.trim().toUpperCase();
     if (code.isEmpty) return 'Masukkan kode voucher dulu.';
+    final eligibleSub = selectedCartSubtotal > 0 ? selectedCartSubtotal : cartSubtotal;
     for (final v in _vouchers) {
       if (v.voucherCode.toUpperCase() == code) {
-        if (v.minSpend > 0 && cartSubtotal < v.minSpend) {
+        if (v.minSpend > 0 && eligibleSub < v.minSpend) {
           return 'Minimal belanja voucher ini ${formatRupiah(v.minSpend)}.';
         }
         selectVoucher(v);
@@ -1402,7 +1407,7 @@ class ShopViewModel extends ChangeNotifier {
     }
     final res = await _repository.validateManualVoucherCode(
       code: code,
-      subtotal: cartSubtotal,
+      subtotal: eligibleSub,
       phone: phone,
     );
     if (res['ok'] == true) {

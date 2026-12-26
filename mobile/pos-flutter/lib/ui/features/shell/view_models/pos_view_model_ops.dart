@@ -1410,6 +1410,37 @@ extension PosViewModelOps on PosViewModel {
   Future<String> uploadBroadcastImage(Uint8List bytes) =>
       _supa.uploadPosMedia(bytes, folder: 'broadcast', filePrefix: 'push_promo');
 
+  /// Atur Popup Promo Katalog Pelanggan (nyalakan/matikan + batas waktu tayang otomatis).
+  Future<void> saveBroadcastPopupSettings({
+    required bool active,
+    String title = '',
+    String body = '',
+    String imageUrl = '',
+    String targetAction = 'promo_popup',
+    int durationHours = 24,
+  }) async {
+    if (!canManageStoreSettings) {
+      throw Exception('Pengaturan Popup Promo hanya untuk Owner atau Kepala Toko.');
+    }
+    final now = DateTime.now().toUtc();
+    final expiresAt = active && durationHours > 0
+        ? now.add(Duration(hours: durationHours)).toIso8601String()
+        : '';
+    final payload = <String, dynamic>{
+      'id': active ? 'PROMO-${now.millisecondsSinceEpoch}' : '',
+      'active': active,
+      'title': active ? title.trim() : '',
+      'body': active ? body.trim() : '',
+      'imageUrl': active ? imageUrl.trim() : '',
+      'targetAction': targetAction,
+      'startAt': active ? now.toIso8601String() : '',
+      'expiresAt': expiresAt,
+      'sentAt': active ? now.toIso8601String() : '',
+    };
+    settings = await _supa.patchStoreSettings({'latestBroadcastPromo': payload});
+    _notify();
+  }
+
   /// Kirim Broadcast Push Notifikasi Massal ke APK Customer (via Edge Function `send-push`).
   Future<Map<String, dynamic>> sendCustomerPushBroadcast({
     required String title,
@@ -2674,6 +2705,9 @@ extension PosViewModelOps on PosViewModel {
     if (!canVoidReturn) {
       throw Exception('Hanya Owner atau Kepala Toko yang dapat membatalkan Kas Keluar.');
     }
+    if ((expense.isKulakanCash || expense.linkedPurchaseId.isNotEmpty) && !isStrictOwner) {
+      throw Exception('Pembatalan (VOID) Kas Kulakan / Faktur Pembelian khusus Strict Owner.');
+    }
     if (expense.isVoided) return;
     final cleanReason = reason.trim().isEmpty ? 'Salah input kas' : reason.trim();
 
@@ -2754,7 +2788,10 @@ extension PosViewModelOps on PosViewModel {
 
     final restoreItems = <Map<String, dynamic>>[];
     for (final it in tx.items) {
-      if (it.id.startsWith('POITEM-') || it.id == 'PO-ITEM') continue;
+      if (it.id.startsWith('POITEM-') ||
+          it.id.startsWith('PO-') ||
+          it.id.startsWith('ONGKIR-') ||
+          it.id == 'PO-ITEM') continue;
       if (it.skipStockDeduction && it.juiceRecipe.isNotEmpty) {
         for (final ing in it.juiceRecipe) {
           restoreItems.add({
@@ -2883,7 +2920,7 @@ extension PosViewModelOps on PosViewModel {
         cashier: _actorName,
         description: 'Refund Retur ${tx.id} — ${item.name} ($cleanReason)',
         amount: refundAmount,
-        category: 'operasional',
+        category: 'retur_penjualan',
       );
       expenses = [exp, ...expenses];
     }
@@ -2929,6 +2966,7 @@ extension PosViewModelOps on PosViewModel {
     required PosTransaction tx,
     required String paidMethod, // Tunai | QRIS | Transfer
   }) async {
+    if (!tx.isUnpaidPiutang) return;
     final nowIso = DateTime.now().toUtc().toIso8601String();
     await _supa.updateTransactionRecord(
       tx,

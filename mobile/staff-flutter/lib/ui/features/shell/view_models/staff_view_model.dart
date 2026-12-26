@@ -325,9 +325,15 @@ class StaffViewModel extends ChangeNotifier {
   int get cancelledDeliveryCount =>
       _courierOrders.where((o) => o.isCancelledOrVoid).length;
 
-  int get codToDepositTotal => _courierOrders
-      .where((o) => (o.isOnDelivery || o.isWaitingCodDeposit) && o.isUnpaidCod)
-      .fold<int>(0, (sum, o) => sum + o.codDueAmount);
+  int get codToDepositTotal {
+    final p = _profile;
+    return _courierOrders
+        .where((o) =>
+            (o.isOnDelivery || o.isWaitingCodDeposit) &&
+            o.isUnpaidCod &&
+            (p == null || isOwner || o.isOwnedBy(p)))
+        .fold<int>(0, (sum, o) => sum + o.codDueAmount);
+  }
 
   CourierOrder? findOrderById(String idOrCode) {
     for (final o in _courierOrders) {
@@ -522,6 +528,8 @@ class StaffViewModel extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _rtDebounce?.cancel();
+    _rtDebounce = null;
     await _service.removeChannel(_rtChannel);
     _rtChannel = null;
     await StaffCourierGpsBridge.instance.stopLiveTracking();
@@ -529,6 +537,16 @@ class StaffViewModel extends ChangeNotifier {
     await _service.signOutAll();
     _profile = null;
     _empRecord = null;
+    _employees = const [];
+    _attendance = const [];
+    _dzikir = const [];
+    _announcements = const [];
+    _schedules = const [];
+    _hrRequests = const [];
+    _payroll = const [];
+    _loans = const [];
+    _leaveQuotas = const [];
+    _courierOrders = const [];
     _isAuthenticated = false;
     _isOfflineReadOnly = false;
     _safeNotify();
@@ -566,14 +584,20 @@ class StaffViewModel extends ChangeNotifier {
         }
       }
 
-      // Simpan snapshot offline read-only
+      // Simpan snapshot offline read-only (hanya slip gaji milik karyawan aktif!)
+      final myNameLower = _profile!.name.toLowerCase();
+      final myPayrollOnly = _payroll
+          .where((p) =>
+              p.empName.toLowerCase() == myNameLower ||
+              p.id.toLowerCase().endsWith('::$myNameLower'))
+          .toList(growable: false);
       await _storage.saveOfflineSnapshot(
         profile: _profile!,
         empRecord: _empRecord,
         settings: _settings,
         officeConfig: _officeConfig,
         mySchedules: mySchedules,
-        myPayroll: _payroll,
+        myPayroll: myPayrollOnly,
         myAttendance: myAttendance,
         myHrRequests: myHrRequests,
       );

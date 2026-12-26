@@ -558,6 +558,12 @@ class _PosCustomerReturnSheetState extends State<PosCustomerReturnSheet> {
             ],
           ),
           const SizedBox(height: 12),
+          if (widget.tx.items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text('Nota ini tidak memiliki daftar item untuk diretur.'),
+            )
+          else
           DropdownButtonFormField<int>(
             value: widget.tx.items.indexOf(_item).clamp(0, widget.tx.items.length - 1),
             isExpanded: true,

@@ -121,9 +121,10 @@ class PosViewModel extends ChangeNotifier {
   PosMemberVoucher? appliedVoucher;
   int prepaidDp = 0;
 
-  // Idempotency key sesi transaksi aktif
+  // Idempotency key & anti double-submit lock sesi transaksi aktif
   String _pendingTxId = '';
   String _pendingIdemSig = '';
+  bool _checkoutInFlight = false;
 
   RealtimeChannel? _rtChannel;
   StreamSubscription<AuthState>? _authSub;
@@ -517,6 +518,13 @@ class PosViewModel extends ChangeNotifier {
       if (tx.isCancelled) continue;
       if (!tx.date.isBefore(since)) {
         cashSales += tx.effectiveCashInShift;
+      } else if (tx.paymentMethod == 'Piutang' &&
+          tx.piutangStatus.toLowerCase() == 'lunas' &&
+          tx.piutangPaidMethod == 'Tunai') {
+        final paidAt = DateTime.tryParse(asStr(tx.rawData['piutangPaidAt']));
+        if (paidAt != null && !paidAt.isBefore(since)) {
+          cashSales += tx.netDue;
+        }
       }
     }
     var cashExp = 0;
@@ -857,7 +865,7 @@ class PosViewModel extends ChangeNotifier {
     try {
       final res = await Future.wait([
         _supa.fetchStoreSettings(),
-        _supa.fetchActiveShiftState(),
+        _supa.fetchActiveShiftState(activeBranchId),
         _supa.fetchBranchInventory(activeBranchId),
         _supa.fetchEmployees(),
         _supa.fetchMembers(),
@@ -946,7 +954,7 @@ class PosViewModel extends ChangeNotifier {
   Future<void> _refreshLiveShiftAndTx() async {
     try {
       final res = await Future.wait([
-        _supa.fetchActiveShiftState(),
+        _supa.fetchActiveShiftState(activeBranchId),
         _supa.fetchRecentTransactions(activeBranchId, limit: 250),
         _supa.fetchRecentExpenses(activeBranchId, limit: 200),
         _supa.fetchPurchases(activeBranchId, limit: 250),
@@ -1099,6 +1107,9 @@ class PosViewModel extends ChangeNotifier {
   // === GANTI CABANG AKTIF (STRICT OWNER ONLY) ===
   Future<bool> switchActiveBranch(String branchId) async {
     if (!isStrictOwner) return false;
+    if (activeBranchId != branchId && cart.isNotEmpty) {
+      clearCart();
+    }
     activeBranchId = branchId;
     await _store.saveActiveBranchId(branchId);
     await refreshAllData();
@@ -1119,7 +1130,7 @@ class PosViewModel extends ChangeNotifier {
       cashExpenses: 0,
       lastClosedAt: shift.lastClosedAt,
     );
-    await _supa.saveActiveShiftState(opened);
+    await _supa.saveActiveShiftState(opened, activeBranchId);
     shift = opened;
     await _store.saveShiftCache(opened);
     notifyListeners();
@@ -1192,7 +1203,7 @@ class PosViewModel extends ChangeNotifier {
       cashExpenses: 0,
       lastClosedAt: now,
     );
-    await _supa.saveActiveShiftState(closed);
+    await _supa.saveActiveShiftState(closed, activeBranchId);
     shift = closed;
     await _store.saveShiftCache(closed);
     notifyListeners();
@@ -1594,6 +1605,11 @@ class PosViewModel extends ChangeNotifier {
       throw Exception('Pilih nama Reseller terlebih dahulu.');
     }
 
+    if (_checkoutInFlight) {
+      throw Exception('Transaksi sedang diproses, mohon tunggu sebentar...');
+    }
+    _checkoutInFlight = true;
+    try {
     final total = cartGrandTotal;
     final netDue = cartNetDue;
 
@@ -1647,17 +1663,18 @@ class PosViewModel extends ChangeNotifier {
           prod.isMadeToOrderJuice &&
           prod.stock < item.qty &&
           item.juiceRecipe.isNotEmpty;
-      // Item ongkir / layanan tidak mengurangi stok inventori
+      // Item ongkir / layanan / item sintetis PO Parsel tidak mengurangi stok inventori
       final isShip = item.isShippingItem;
+      final isSyntheticPo = item.productId.startsWith('PO-') ||
+          item.productId.startsWith('POITEM-') ||
+          item.productId == 'PO-ITEM';
       // Durian fleksibel Berat/Butir: bila kasir menjual dengan satuan berbeda dari master
-      // (mis. master Gram dijual Butir, atau master Pcs dijual Gram), jangan kurangi stok mentah
-      // lintas satuan agar saldo stok master tidak korup.
       final isDurianCrossUnit = prod != null &&
           item.isDurian &&
           (item.unit.toLowerCase() == 'gram') != (prod.unit.toLowerCase() == 'gram');
 
       txItemsJson.add(
-        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit || isShip),
+        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit || isShip || isSyntheticPo),
       );
       totalCost += item.totalLineCost;
 
@@ -1669,7 +1686,7 @@ class PosViewModel extends ChangeNotifier {
             'reason': 'Bahan Jus Otomatis ($txId)',
           });
         }
-      } else if (!isDurianCrossUnit && !isShip) {
+      } else if (!isDurianCrossUnit && !isShip && !isSyntheticPo) {
         deductions.add({
           'product_id': item.productId,
           'delta_qty': -item.qty.round(),
@@ -1802,6 +1819,9 @@ class PosViewModel extends ChangeNotifier {
         linkedOnlineId: linkedOrdRef?.id,
         linkedPoIds: linkedPoRef != null ? [linkedPoRef.id] : const [],
       );
+      if (res['ok'] == false) {
+        throw Exception(asStr(res['error'], 'Gagal menyimpan transaksi di server.'));
+      }
       final pts = res['points'];
       if (pts is Map) {
         txPayload['pointsBefore'] = asInt(pts['pointsBefore'], ptsBefore);
@@ -1812,7 +1832,7 @@ class PosViewModel extends ChangeNotifier {
           ord: linkedOrdRef,
           po: linkedPoRef,
           txId: txId,
-          finalTotal: total,
+          finalTotal: (total - cartShippingFee).clamp(0, total),
           receiptToken: receiptToken,
         ));
       } else if (linkedPoRef != null) {
@@ -1855,7 +1875,23 @@ class PosViewModel extends ChangeNotifier {
         } catch (_) {}
       }
     } catch (err) {
-      // Fallback ke Antrean Offline agar kasir tetap lancar!
+      final errStr = '$err'.toLowerCase();
+      final isBusinessSqlError = errStr.contains('akses_ditolak') ||
+          errStr.contains('stok_tidak_cukup') ||
+          errStr.contains('not_found') ||
+          errStr.contains('invalid_') ||
+          errStr.contains('postgrestexception');
+      final isNetworkError = !isBusinessSqlError &&
+          (errStr.contains('socketexception') ||
+              errStr.contains('timeoutexception') ||
+              errStr.contains('clientexception') ||
+              errStr.contains('failed host lookup') ||
+              errStr.contains('network') ||
+              errStr.contains('connection'));
+      if (!isNetworkError) {
+        rethrow;
+      }
+      // Fallback ke Antrean Offline HANYA saat error jaringan/koneksi!
       offlineSaved = true;
       final entry = PosOfflineQueueEntry(
         txId: txId,
@@ -1944,6 +1980,9 @@ class PosViewModel extends ChangeNotifier {
     }
     notifyListeners();
     return finalTx;
+    } finally {
+      _checkoutInFlight = false;
+    }
   }
 
   /// Flush antrean transaksi offline ke server secara idempoten.
@@ -2440,6 +2479,7 @@ class PosViewModel extends ChangeNotifier {
     }
 
     if (ord.shippingFee > 0) {
+      final isOjol = ord.deliveryChannel.toLowerCase() == 'ojol';
       nextCart.add(PosCartItem(
         productId: 'ONGKIR-ONLINE',
         name: 'Ongkos Kirim (${ord.deliveryMode})',
@@ -2447,16 +2487,31 @@ class PosViewModel extends ChangeNotifier {
         unit: 'Paket',
         price: ord.shippingFee.toDouble(),
         normalPrice: ord.shippingFee.toDouble(),
-        cost: 0,
+        cost: isOjol ? ord.shippingFee.toDouble() : 0,
         qty: 1,
       ));
     }
 
     cart = nextCart;
     buyerMode = ord.memberId.isNotEmpty ? 'member' : 'reguler';
+    if (ord.memberId.isNotEmpty) {
+      final normOrdPhone = normalizePhoneId(ord.customerPhone);
+      activeMember = firstOrNullOf(members.where((m) =>
+          m.id == ord.memberId || normalizePhoneId(m.phone) == normOrdPhone));
+    }
     customerName = ord.customerName;
     customerPhone = ord.customerPhone;
     salesChannel = 'WhatsApp';
+    if (ord.voucherCode.isNotEmpty && ord.voucherDiscount > 0) {
+      appliedVoucher = PosMemberVoucher(
+        id: asStr(ord.rawData['voucherId'], ord.voucherCode),
+        code: ord.voucherCode,
+        title: ord.voucherTitle.isNotEmpty ? ord.voucherTitle : 'Voucher Online',
+        discountRp: ord.voucherDiscount,
+        minSpend: 0,
+        source: asStr(ord.rawData['voucherSource'], 'member_voucher'),
+      );
+    }
     prepaidDp = po != null ? po.paidSoFar : 0;
     activeLinkedOnlineOrder = ord;
     activeLinkedParcelOrder = po;

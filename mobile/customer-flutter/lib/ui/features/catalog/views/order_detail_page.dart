@@ -1419,7 +1419,7 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                             const Divider(height: 16),
                             _TotalRow(
                               label: 'Subtotal Produk',
-                              value: formatRupiah(ord.total),
+                              value: formatRupiah(ord.total + ord.discountRp),
                               isDark: isDark,
                             ),
                             if (ord.discountRp > 0) ...[
@@ -1435,6 +1435,14 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                               _TotalRow(
                                 label: 'Ongkos Kirim',
                                 value: formatRupiah(ord.shippingFee),
+                                isDark: isDark,
+                              ),
+                            ],
+                            if (ord.dpAmount > 0 && ord.dpAmount < ord.grandTotal) ...[
+                              const SizedBox(height: 4),
+                              _TotalRow(
+                                label: 'DP Sudah Dibayar',
+                                value: '-${formatRupiah(ord.dpAmount)}',
                                 isDark: isDark,
                               ),
                             ],

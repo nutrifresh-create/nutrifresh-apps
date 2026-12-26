@@ -138,7 +138,7 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
               QrImageView(
                 data: payload,
                 version: QrVersions.auto,
-                size: 270,
+                size: (MediaQuery.sizeOf(ctx).width - 110).clamp(180.0, 260.0),
               ),
               const SizedBox(height: 10),
               Text(
@@ -214,6 +214,7 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
         order: widget.order,
         bytes: bytes,
         phone: widget.memberPhone,
+        paymentMethodOverride: _tab == 'transfer' ? 'Transfer Bank' : 'QRIS',
       );
       if (!mounted) return;
       NfMotion.success();
@@ -253,7 +254,9 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     final sheetBg = isDark ? NfColors.surfaceDark : Colors.white;
     final cardBg = isDark ? NfColors.elevatedDark : NfColors.ivory;
     final ord = widget.order;
-    final amount = ord.grandTotal;
+    final amount = (ord.dpAmount > 0 && ord.dpAmount < ord.grandTotal)
+        ? (ord.grandTotal - ord.dpAmount)
+        : ord.grandTotal;
     final staticBase = widget.settings.activeQrisPayload.trim();
     final activePayload = _useStaticFallback
         ? staticBase

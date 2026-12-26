@@ -12,8 +12,8 @@ class StaffConfig {
   static const String oauthRedirectUrl = 'id.my.nutrifresh.staff://login-callback';
 
   static const String packageId = 'id.my.nutrifresh.staff';
-  static const String appVersion = '2.1.4';
-  static const int buildNumber = 20000006;
+  static const String appVersion = '2.1.5';
+  static const int buildNumber = 20000007;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-staff.json';

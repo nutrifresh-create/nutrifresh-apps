@@ -22,10 +22,10 @@ int parseFormattedInt(String raw, [int fallback = 0]) {
 }
 
 /// Parsing aman untuk input desimal/Kg Indonesia:
-/// - `"1,5"` -> `1.5`
+/// - `"1,5"` -> `1.5`, `"5,255"` -> `5.255`
 /// - `"1.250,5"` -> `1250.5`
-/// - `"1.500"` / `"250.000"` (pola titik ribuan persis 3 digit di belakang) -> `1500.0` / `250000.0`
-/// - `"1.5"` / `"0.75"` (desimal dengan 1 atau 2 angka di belakang titik) -> `1.5` / `0.75`
+/// - `"5.255"` / `"0.500"` / `"1.5"` -> `5.255` / `0.5` / `1.5` (titik tunggal selalu desimal agar berat timbangan Kg tidak pernah melompat 1000×!)
+/// - `"1.250.000"` (lebih dari 1 titik tanpa koma) -> `1250000.0`
 double parseFormattedDecimal(String raw) {
   final s = raw.trim().replaceAll(RegExp(r'[^0-9.,]'), '');
   if (s.isEmpty) return 0;
@@ -33,19 +33,12 @@ double parseFormattedDecimal(String raw) {
     final normalized = s.replaceAll('.', '').replaceAll(',', '.');
     return double.tryParse(normalized) ?? 0;
   }
-  // Jika hanya ada titik: cek apakah semua bagian setelah titik pertama berpanjang 3 digit (pemisah ribuan)
   if (s.contains('.')) {
     final parts = s.split('.');
-    final looksLikeThousands = parts.length >= 2 &&
-        parts.first.isNotEmpty &&
-        parts.first.length <= 3 &&
-        parts.skip(1).every((p) => p.length == 3);
-    if (looksLikeThousands) {
-      return double.tryParse(parts.join()) ?? 0;
-    }
     if (parts.length > 2) {
       return double.tryParse(parts.join()) ?? 0;
     }
+    return double.tryParse(s) ?? 0;
   }
   return double.tryParse(s) ?? 0;
 }

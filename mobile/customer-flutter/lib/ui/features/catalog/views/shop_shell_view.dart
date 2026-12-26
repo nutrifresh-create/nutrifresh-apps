@@ -148,21 +148,28 @@ class _ShopShellViewState extends State<ShopShellView>
     final rawCat = (qp['cat'] ?? '').trim().toLowerCase();
     if (rawCat.isNotEmpty) {
       const alias = <String, String>{
-        'semua': 'Semua',
-        'obral': 'Obral',
-        'durian': 'Durian',
-        'duren': 'Durian',
-        'lokal': 'Buah Lokal',
-        'buah lokal': 'Buah Lokal',
-        'impor': 'Buah Impor',
-        'buah impor': 'Buah Impor',
-        'jus': '🍹 Aneka Jus Buah',
-        'aneka jus': '🍹 Aneka Jus Buah',
-        'potong': 'Buah Potong / Pack',
-        'buah potong': 'Buah Potong / Pack',
-        'parsel': 'Parsel & Gift',
+        'semua': 'all',
+        'all': 'all',
+        'obral': 'promo',
+        'promo': 'promo',
+        'durian': 'durian',
+        'duren': 'durian',
+        'lokal': 'lokal',
+        'buah lokal': 'lokal',
+        'impor': 'impor',
+        'buah impor': 'impor',
+        'jus': 'jus',
+        'aneka jus': 'jus',
+        'potong': 'potong',
+        'buah potong': 'potong',
+        'parsel': 'parsel',
       };
-      widget.shopViewModel.selectCategory(alias[rawCat] ?? qp['cat']!.trim());
+      widget.shopViewModel.selectCategory(alias[rawCat] ?? rawCat);
+    }
+    final rawCari = (qp['cari'] ?? qp['q'] ?? '').trim();
+    if (rawCari.isNotEmpty) {
+      _searchCtrl.text = rawCari;
+      widget.shopViewModel.setSearchQuery(rawCari);
     }
   }
 
@@ -454,11 +461,12 @@ class _ShopShellViewState extends State<ShopShellView>
 
   Future<void> _maybeShowBroadcastPopup({bool force = false}) async {
     final bc = widget.shopViewModel.settings.latestBroadcastPromo;
-    if (bc == null || bc.title.isEmpty || !mounted) return;
+    if (bc == null || !bc.isCurrentlyActive || !mounted) return;
+    final seenKey = bc.id.isNotEmpty ? bc.id : bc.title;
     if (!force) {
       final seen = await widget.shopViewModel.readSeenBroadcastTitle();
-      if (seen == bc.title || !mounted) return;
-      await widget.shopViewModel.markBroadcastSeen(bc.title);
+      if (seen == seenKey || seen == bc.title || !mounted) return;
+      await widget.shopViewModel.markBroadcastSeen(seenKey);
       await widget.shopViewModel.recordBroadcastNotification(bc);
     }
     if (!mounted) return;
@@ -1084,7 +1092,12 @@ class _ShopShellViewState extends State<ShopShellView>
                   ],
                 ),
                 padding: const EdgeInsets.all(4),
-                child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  fit: BoxFit.contain,
+                  isAntiAlias: true,
+                  filterQuality: FilterQuality.medium,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1699,8 +1712,8 @@ class _ShopShellViewState extends State<ShopShellView>
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
               sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 12,
                   childAspectRatio: 0.72,

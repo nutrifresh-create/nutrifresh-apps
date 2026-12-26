@@ -1,7 +1,7 @@
 name: nutrifresh_office
 description: NutriFresh Office Native (Android, iOS/Web, Windows & macOS) — Beranda Eksekutif, Buku Kas, Hutang/Piutang, Aset & Penyusutan, HRD, Jadwal Shift, Payroll & Pengaturan Pusat.
 publish_to: "none"
-version: 2.3.3+20000006
+version: 2.3.4+20000007
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

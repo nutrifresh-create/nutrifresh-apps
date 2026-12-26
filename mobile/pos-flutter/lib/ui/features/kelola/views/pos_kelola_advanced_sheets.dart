@@ -43,6 +43,9 @@ class _PosPushBroadcastSheetState extends State<PosPushBroadcastSheet> {
   String _imageUrl = '';
   bool _uploadingImg = false;
   bool _sendingPush = false;
+  bool _showAsCatalogPopup = true;
+  int _popupDurationHours = 24; // 12 | 24 | 72 | 168 (jam)
+  bool _savingPopupToggle = false;
   String? _lastPushResult;
 
   // Tab 1: WA Relay 1-Tap
@@ -141,6 +144,16 @@ class _PosPushBroadcastSheetState extends State<PosPushBroadcastSheet> {
         targetMode: _targetMode,
         targetPhones: targetPhones,
       );
+      if (_showAsCatalogPopup) {
+        await widget.vm.saveBroadcastPopupSettings(
+          active: true,
+          title: title,
+          body: body,
+          imageUrl: _imageUrl,
+          targetAction: _targetAction,
+          durationHours: _popupDurationHours,
+        );
+      }
       final found = asInt(res['tokensFound']);
       final sent = asInt(res['fcmSent']);
       if (mounted) {
@@ -172,7 +185,7 @@ class _PosPushBroadcastSheetState extends State<PosPushBroadcastSheet> {
   }
 
   Future<void> _sendSingleWaRelay(PosMember m) async {
-    final phone = normalizePhoneId(m.phone);
+    final phone = phoneToWa62(m.phone);
     if (phone.length < 10) return;
     final msg = _renderRelayText(m);
     final url = 'https://wa.me/$phone?text=${Uri.encodeComponent(msg)}';
@@ -450,6 +463,82 @@ class _PosPushBroadcastSheetState extends State<PosPushBroadcastSheet> {
                       ),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.14 : 0.06),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: accent.withValues(alpha: 0.22)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: _showAsCatalogPopup,
+                          activeTrackColor: accent,
+                          onChanged: (v) => setState(() => _showAsCatalogPopup = v),
+                          title: const Text(
+                            'Tampilkan juga sebagai Popup Katalog',
+                            style: TextStyle(fontSize: 12.2, fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: Text(
+                            'Otomatis hilang saat batas waktu habis',
+                            style: TextStyle(fontSize: 10.8, color: muted),
+                          ),
+                        ),
+                        if (_showAsCatalogPopup) ...[
+                          const SizedBox(height: 4),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final d in const [
+                                (h: 12, l: '12 Jam'),
+                                (h: 24, l: '1 Hari'),
+                                (h: 72, l: '3 Hari'),
+                                (h: 168, l: '7 Hari'),
+                              ])
+                                PosPillChip(
+                                  label: d.l,
+                                  selected: _popupDurationHours == d.h,
+                                  color: accent,
+                                  compact: true,
+                                  onTap: () => setState(() => _popupDurationHours = d.h),
+                                ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _savingPopupToggle
+                              ? null
+                              : () async {
+                                  setState(() => _savingPopupToggle = true);
+                                  try {
+                                    await widget.vm.saveBroadcastPopupSettings(active: false);
+                                    if (mounted) {
+                                      PosToast.show(context, 'Popup promo katalog berhasil dimatikan!');
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      PosToast.show(context, '$e', isError: true);
+                                    }
+                                  } finally {
+                                    if (mounted) setState(() => _savingPopupToggle = false);
+                                  }
+                                },
+                          icon: const Icon(Icons.visibility_off_rounded, size: 16, color: NfColors.danger),
+                          label: const Text(
+                            'Matikan Popup Promo Aktif Sekarang',
+                            style: TextStyle(fontSize: 11.6, fontWeight: FontWeight.w800, color: NfColors.danger),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   if (_lastPushResult != null) ...[
                     const SizedBox(height: 10),
                     Container(

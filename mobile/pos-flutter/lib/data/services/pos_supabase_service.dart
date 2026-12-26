@@ -198,22 +198,30 @@ class PosSupabaseService {
     return PosStoreSettings.fromRow({'data': nextData});
   }
 
-  Future<PosShiftState> fetchActiveShiftState() async {
+  String _shiftDocIdForBranch(String branchId) {
+    final clean = branchId.trim().toLowerCase();
+    if (clean.isEmpty || clean == 'cabang-1') return 'active_shift_state';
+    return 'active_shift_state__$clean';
+  }
+
+  Future<PosShiftState> fetchActiveShiftState([String branchId = 'cabang-1']) async {
+    final docId = _shiftDocIdForBranch(branchId);
     try {
       final res = await _db
           .from('nf_settings')
           .select()
           .eq('tenant_id', PosConfig.tenantId)
-          .eq('id', 'active_shift_state')
+          .eq('id', docId)
           .maybeSingle();
       if (res != null) return PosShiftState.fromRow(res);
     } catch (_) {}
     return const PosShiftState();
   }
 
-  Future<void> saveActiveShiftState(PosShiftState shift) async {
+  Future<void> saveActiveShiftState(PosShiftState shift, [String branchId = 'cabang-1']) async {
+    final docId = _shiftDocIdForBranch(branchId);
     await _db.from('nf_settings').upsert({
-      'id': 'active_shift_state',
+      'id': docId,
       'tenant_id': PosConfig.tenantId,
       'data': shift.toJson(),
       'updated_at': DateTime.now().toUtc().toIso8601String(),

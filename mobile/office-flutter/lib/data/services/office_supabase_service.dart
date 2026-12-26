@@ -1251,19 +1251,22 @@ class OfficeSupabaseService {
       'status': rec.status,
       'updatedAt': nowIso,
     };
-    await _db.from('nf_purchases').upsert({
-      'id': rec.id,
-      'tenant_id': OfficeConfig.tenantId,
-      'branch_id': rec.branchId,
-      'purchase_date': rec.dateIso.isNotEmpty ? rec.dateIso : nowIso,
-      'supplier_name': rec.supplierName,
-      'product_id': rec.productId,
-      'total_cost': rec.totalCost,
-      'payment_status': rec.paymentStatus,
-      'due_date': rec.dueDate == '-' ? null : rec.dueDate,
-      'data': data,
-      'updated_at': nowIso,
-    });
+    await _db.from('nf_purchases').upsert(
+      {
+        'id': rec.id,
+        'tenant_id': OfficeConfig.tenantId,
+        'branch_id': rec.branchId,
+        'purchase_date': rec.dateIso.isNotEmpty ? rec.dateIso : nowIso,
+        'supplier_name': rec.supplierName,
+        'product_id': rec.productId,
+        'total_cost': rec.totalCost,
+        'payment_status': rec.paymentStatus,
+        'due_date': rec.dueDate == '-' ? null : rec.dueDate,
+        'data': data,
+        'updated_at': nowIso,
+      },
+      onConflict: 'tenant_id,id',
+    );
   }
 
   Future<void> batchAdjustStockAtomicRpc({

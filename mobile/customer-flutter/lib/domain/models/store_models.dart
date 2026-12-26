@@ -154,17 +154,52 @@ class BroadcastPromo {
   const BroadcastPromo({
     required this.title,
     required this.body,
+    this.id = '',
     this.imageUrl = '',
+    this.active = true,
+    this.startAt = '',
+    this.expiresAt = '',
+    this.sentAt = '',
   });
 
+  final String id;
   final String title;
   final String body;
   final String imageUrl;
+  final bool active;
+  final String startAt;
+  final String expiresAt;
+  final String sentAt;
+
+  /// Cek apakah popup promo sedang ON dan berada di dalam rentang waktu tayang aktif.
+  bool get isCurrentlyActive {
+    if (!active) return false;
+    if (title.isEmpty && body.isEmpty) return false;
+    final now = DateTime.now().toUtc();
+    if (startAt.isNotEmpty) {
+      final st = DateTime.tryParse(startAt)?.toUtc();
+      if (st != null && now.isBefore(st)) return false;
+    }
+    if (expiresAt.isNotEmpty) {
+      final ex = DateTime.tryParse(expiresAt)?.toUtc();
+      if (ex != null && now.isAfter(ex)) return false;
+    } else if (sentAt.isNotEmpty) {
+      // Pengaman otomatis: broadcast lama tanpa expiresAt berhenti tampil setelah 7 hari.
+      final s = DateTime.tryParse(sentAt)?.toUtc();
+      if (s != null && now.difference(s).inDays >= 7) return false;
+    }
+    return true;
+  }
 
   factory BroadcastPromo.fromMap(Map<String, dynamic> map) => BroadcastPromo(
+        id: (map['id'] ?? '').toString().trim(),
         title: (map['title'] ?? '').toString().trim(),
         body: (map['body'] ?? '').toString().trim(),
         imageUrl: (map['imageUrl'] ?? map['imgUrl'] ?? '').toString().trim(),
+        active: map['active'] != false,
+        startAt: (map['startAt'] ?? map['start_at'] ?? '').toString().trim(),
+        expiresAt: (map['expiresAt'] ?? map['expires_at'] ?? map['endDate'] ?? '').toString().trim(),
+        sentAt: (map['sentAt'] ?? map['sent_at'] ?? '').toString().trim(),
       );
 }
 

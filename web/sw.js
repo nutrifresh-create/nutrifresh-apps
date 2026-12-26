@@ -1,5 +1,5 @@
-const SW_VERSION = 'v167.2';
-const CACHE_NAME = 'nutrifresh-v167.2';
+const SW_VERSION = 'v169.0';
+const CACHE_NAME = 'nutrifresh-v169.0';
 const CDN_CACHE_NAME = 'nutrifresh-cdn-static-v1580';
 const CACHEABLE_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -12,40 +12,15 @@ const CACHEABLE_CDN_HOSTS = [
 ];
 const CORE_ASSETS = [
   '/',
-  '/pos-classic.html',
-  '/office-classic.html',
-  '/staff.html',
-  '/download.html',
-  '/export-download.html',
-  '/download-staff.html',
-  '/download-owner.html',
   '/bio.html',
+  '/download.html',
   '/assets/bio-bg.jpg',
-  '/assets/alan-fruits-3d.png',
-  '/vendor/tailwind.min.css',
-  '/vendor/supabase.min.js',
-  '/vendor/qrcode.min.js',
-  '/vendor/fa/css/all.min.css',
-  '/vendor/fa/webfonts/fa-solid-900.woff2',
-  '/vendor/fa/webfonts/fa-regular-400.woff2',
-  '/vendor/fa/webfonts/fa-brands-400.woff2',
-  '/supabase-adapter.js',
-  '/pos-ops-suite.js',
   '/nutri-theme.css',
-  '/nf-customer-flutter-skin.css',
   '/nf-motion.css',
   '/nf-motion.js',
-  '/native-bridge.js',
-  '/manifest-staff.json',
-  '/manifest-pos.json',
-  '/manifest-office.json',
-  '/icon-pos.png',
-  '/icon-staff.png',
-  '/icon-office.png',
   '/manifest.json',
   '/icon.png',
-  '/logo.png',
-  '/iconP.png'
+  '/logo.png'
 ];
 
 // Hapus flag `redirected: true` (misal 308 Pretty URL Cloudflare Pages: /pos.html -> /pos)
@@ -206,7 +181,7 @@ self.addEventListener('fetch', (event) => {
   if (isCodeFile) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
-        const cachedRaw = await cache.match(cacheKey, { ignoreSearch: true });
+        const cachedRaw = await cache.match(cacheKey, isNav ? { ignoreSearch: true } : undefined);
         const cached = (cachedRaw && cachedRaw.redirected) ? await toCleanResponse(cachedRaw) : cachedRaw;
 
         const controller = new AbortController();
@@ -258,10 +233,10 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      let cached = await cache.match(cacheKey, { ignoreSearch: true });
+      let cached = await cache.match(cacheKey);
       if (cached && cached.redirected) cached = await toCleanResponse(cached);
       if (cached && !isValidAssetRes(cached)) {
-        await cache.delete(cacheKey, { ignoreSearch: true }).catch(() => {});
+        await cache.delete(cacheKey).catch(() => {});
         cached = undefined;
       }
 

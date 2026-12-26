@@ -247,6 +247,11 @@ Future<bool> nfOpenExternalUrl(
   if (clean.isEmpty) return false;
   final uri = Uri.tryParse(clean);
   if (uri == null) return false;
+  // Security: izinkan hanya skema tautan aman (blokir javascript:, intent:, file:, dll.)
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme != 'https' && scheme != 'http' && scheme != 'mailto' && scheme != 'tel') {
+    return false;
+  }
   try {
     final launched = await launchUrl(
       uri,

@@ -194,6 +194,7 @@ class _PosPaymentModalState extends State<PosPaymentModal> {
   }
 
   Future<void> _commit() async {
+    if (_submitting) return;
     final vm = widget.vm;
     final cashVal = parseFormattedInt(_cashCtrl.text);
     final spNonCash = parseFormattedInt(_splitQrisCtrl.text);

@@ -466,9 +466,9 @@ class _OfficeHrTabViewState extends State<OfficeHrTabView> {
               style: TextStyle(fontSize: 10.8, color: muted, fontWeight: FontWeight.w600),
             ),
           ],
-          if (vm.canManageHr) ...[
+          if (vm.canManageHr && r.isPending) ...[
             const SizedBox(height: 12),
-            if (r.reqType == 'Lembur' && r.isPending) ...[
+            if (r.reqType == 'Lembur') ...[
               Row(
                 children: [
                   Text('Koreksi Jam Lembur:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: muted)),
