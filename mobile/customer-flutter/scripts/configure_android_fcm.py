@@ -1008,9 +1008,15 @@ def ensure_official_package_id(app_dir: Path, android_dir: Path) -> None:
     if plist.exists():
         pt = plist.read_text(encoding="utf-8")
         new_pt = pt.replace("id.my.nutrifresh.customer", official_id)
+        if "<string>nutrifresh</string>" not in new_pt and f"<string>{official_id}</string>" in new_pt:
+            new_pt = new_pt.replace(
+                f"<string>{official_id}</string>",
+                f"<string>{official_id}</string>\n\t\t\t\t<string>nutrifresh</string>",
+                1,
+            )
         if new_pt != pt:
             plist.write_text(new_pt, encoding="utf-8")
-            print(f"[fcm] Switched iOS Info.plist URL scheme -> {official_id}")
+            print(f"[fcm] Switched iOS Info.plist URL scheme -> {official_id} + nutrifresh")
 
 
 def main() -> int:
@@ -1076,18 +1082,38 @@ def main() -> int:
             changed = True
             print("[fcm] Added Android 11+ <queries> (https/http/tel) to AndroidManifest.xml.")
 
+        if 'android:launchMode="singleTop"' in mt:
+            mt = mt.replace('android:launchMode="singleTop"', 'android:launchMode="singleTask"', 1)
+            changed = True
+            print("[fcm] Switched MainActivity launchMode -> singleTask (seamless WA deep-link resume).")
+
+        if 'flutter_deeplinking_enabled' not in mt and '</activity>' in mt:
+            mt = mt.replace(
+                '</activity>',
+                '\n            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />\n        </activity>',
+                1,
+            )
+            changed = True
+            print("[fcm] Disabled Flutter Navigator auto-route override for /open deep links.")
+
         if 'android:host="nutrifresh.my.id"' not in mt and '</activity>' in mt:
             web_intent = (
-                '\n            <intent-filter>\n'
+                '\n            <intent-filter android:autoVerify="true">\n'
                 '                <action android:name="android.intent.action.VIEW" />\n'
                 '                <category android:name="android.intent.category.DEFAULT" />\n'
                 '                <category android:name="android.intent.category.BROWSABLE" />\n'
-                '                <data android:scheme="https" android:host="nutrifresh.my.id" />\n'
+                '                <data android:scheme="https" android:host="nutrifresh.my.id" android:pathPrefix="/open" />\n'
+                '            </intent-filter>\n'
+                '            <intent-filter>\n'
+                '                <action android:name="android.intent.action.VIEW" />\n'
+                '                <category android:name="android.intent.category.DEFAULT" />\n'
+                '                <category android:name="android.intent.category.BROWSABLE" />\n'
+                '                <data android:scheme="nutrifresh" android:host="open" />\n'
                 '            </intent-filter>'
             )
             mt = mt.replace('</activity>', web_intent + '\n        </activity>', 1)
             changed = True
-            print("[fcm] Added nutrifresh.my.id web link intent-filter.")
+            print("[fcm] Added verified Android App Links (/open) + nutrifresh://open intent-filters.")
 
         meta_blocks = []
         if "default_notification_channel_id" not in mt:

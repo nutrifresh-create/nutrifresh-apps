@@ -7,7 +7,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const VERSION = "v170.1";
+const VERSION = "v170.2";
+const APP_OPEN_URL = "https://nutrifresh.my.id/open";
 const DEFAULT_TENANT_ID = "nutrifresh";
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Tanpa 0/O/1/I agar mudah dibaca
 
@@ -158,6 +159,67 @@ async function sendMetaTextReply(
   }
 }
 
+async function sendMetaCtaReply(
+  phoneNumberId: string,
+  accessToken: string,
+  toPhone: string,
+  headerText: string,
+  bodyText: string,
+  buttonLabel: string,
+  targetUrl: string,
+): Promise<void> {
+  if (!phoneNumberId || !accessToken || !toPhone || !bodyText) return;
+  try {
+    const resp = await fetch(
+      `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to: toPhone,
+          type: "interactive",
+          interactive: {
+            type: "cta_url",
+            header: { type: "text", text: headerText.slice(0, 60) },
+            body: { text: bodyText },
+            footer: { text: "NutriFresh • Segar Setiap Hari" },
+            action: {
+              name: "cta_url",
+              parameters: {
+                display_text: buttonLabel.slice(0, 20),
+                url: targetUrl,
+              },
+            },
+          },
+        }),
+      },
+    );
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => "");
+      console.warn("[whatsapp-verify] cta_url fallback to text:", resp.status, errTxt);
+      await sendMetaTextReply(
+        phoneNumberId,
+        accessToken,
+        toPhone,
+        `${headerText}\n\n${bodyText}\n${targetUrl}`,
+      );
+    }
+  } catch (err) {
+    console.warn("[whatsapp-verify] cta_url failed, fallback to text:", err);
+    await sendMetaTextReply(
+      phoneNumberId,
+      accessToken,
+      toPhone,
+      `${headerText}\n\n${bodyText}\n${targetUrl}`,
+    );
+  }
+}
+
 async function resolveBotConfig(
   supabase: ReturnType<typeof createClient>,
   tenantId: string,
@@ -304,13 +366,27 @@ Deno.serve(async (req: Request) => {
             if (sendTextReply) {
               const name = String(res.member_name ?? "Pelanggan");
               const purpose = String(res.purpose ?? "register");
-              const replyText =
+              const headerText =
                 purpose === "reset_pin"
-                  ? `✅ Halo ${name}! PIN baru NutriFresh Anda sudah aktif.\n\nSilakan kembali ke aplikasi NutriFresh — akun Anda otomatis masuk.\nhttps://nutrifresh.my.id/`
+                  ? "✅ PIN Baru NutriFresh Aktif"
                   : purpose === "change_phone"
-                  ? `✅ Halo ${name}! Nomor WhatsApp akun member NutriFresh Anda sudah terverifikasi & diperbarui.\n\nSilakan kembali ke aplikasi NutriFresh.\nhttps://nutrifresh.my.id/`
-                  : `✅ Halo ${name}! Nomor WhatsApp Anda terverifikasi di NutriFresh.\n\nSilakan kembali ke aplikasi NutriFresh — akun member Anda otomatis aktif!\nhttps://nutrifresh.my.id/`;
-              await sendMetaTextReply(phoneNumberId, accessToken, sender, replyText);
+                  ? "✅ Nomor WhatsApp Terverifikasi"
+                  : "✅ Akun Member NutriFresh Aktif";
+              const bodyText =
+                purpose === "reset_pin"
+                  ? `Halo ${name}! PIN baru Anda sudah aktif.\n\nKetuk tombol di bawah untuk langsung kembali ke aplikasi NutriFresh — akun Anda otomatis masuk.`
+                  : purpose === "change_phone"
+                  ? `Halo ${name}! Nomor WhatsApp akun member Anda sudah terverifikasi & diperbarui.\n\nKetuk tombol di bawah untuk kembali ke aplikasi NutriFresh.`
+                  : `Halo ${name}! Nomor WhatsApp Anda sudah terverifikasi.\n\nKetuk tombol di bawah untuk langsung masuk ke aplikasi NutriFresh!`;
+              await sendMetaCtaReply(
+                phoneNumberId,
+                accessToken,
+                sender,
+                headerText,
+                bodyText,
+                "Buka NutriFresh",
+                APP_OPEN_URL,
+              );
             }
           } else if (res.reason === "phone_mismatch") {
             await sendMetaReaction(phoneNumberId, accessToken, sender, wamid, "❌");

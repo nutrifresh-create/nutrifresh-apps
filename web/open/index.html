@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0F3D2E" />
+  <title>Buka Aplikasi NutriFresh</title>
+  <link rel="icon" type="image/png" href="/icons/Icon-192.png" />
+  <style>
+    :root {
+      --bg-light: #eef6f1;
+      --bg-dark: #07120d;
+      --card-light: #ffffff;
+      --card-dark: #102019;
+      --text-light: #0f261d;
+      --text-dark: #eaf7f0;
+      --muted-light: #527063;
+      --muted-dark: #93b3a4;
+      --border-light: rgba(15, 61, 46, 0.12);
+      --border-dark: rgba(147, 179, 164, 0.18);
+      --brand-light: #0f3d2e;
+      --brand-dark: #22c55e;
+      --brand-text-light: #ffffff;
+      --brand-text-dark: #052014;
+      --soft-light: rgba(15, 61, 46, 0.08);
+      --soft-dark: rgba(34, 197, 94, 0.14);
+
+      --bg: var(--bg-light);
+      --card: var(--card-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --brand: var(--brand-light);
+      --brand-text: var(--brand-text-light);
+      --soft: var(--soft-light);
+
+      color-scheme: light dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --card: var(--card-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --brand: var(--brand-dark);
+        --brand-text: var(--brand-text-dark);
+        --soft: var(--soft-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --card: light-dark(var(--card-light), var(--card-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+        --soft: light-dark(var(--soft-light), var(--soft-dark));
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    main {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 22px 22px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.10);
+    }
+
+    .badge {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: var(--soft);
+      display: grid;
+      place-items: center;
+      color: var(--brand);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 0 0 20px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 48px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-decoration: none;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn:active { transform: scale(0.985); }
+
+    .btn-primary {
+      background: var(--brand);
+      color: var(--brand-text);
+    }
+
+    .btn-secondary {
+      background: var(--soft);
+      color: var(--text);
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card" aria-live="polite">
+      <div class="badge" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+      </div>
+      <h1>Membuka NutriFresh...</h1>
+      <p id="statusText">Mengalihkan Anda langsung ke aplikasi NutriFresh agar akun otomatis masuk.</p>
+      <div class="actions">
+        <a id="openAppBtn" class="btn btn-primary" href="/">Buka Aplikasi NutriFresh</a>
+        <a class="btn btn-secondary" href="/">Lanjutkan di Web</a>
+      </div>
+      <div class="hint">Jika belum terpasang di HP, aplikasi web akan terbuka otomatis.</div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua);
+      var webUrl = "https://nutrifresh.my.id/";
+      var androidIntent =
+        "intent://open#Intent;scheme=nutrifresh;package=id.my.nutrifresh.app;S.browser_fallback_url=" +
+        encodeURIComponent(webUrl) +
+        ";end";
+      var btn = document.getElementById("openAppBtn");
+      var statusText = document.getElementById("statusText");
+
+      if (isAndroid) {
+        btn.href = androidIntent;
+        var hidden = false;
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) hidden = true;
+        });
+        // Segera picu intent ke aplikasi Android terpasang (fallback otomatis ke web jika belum terpasang).
+        window.setTimeout(function () {
+          window.location.href = androidIntent;
+        }, 120);
+        window.setTimeout(function () {
+          if (!hidden) {
+            statusText.textContent =
+              "Ketuk tombol hijau di bawah untuk membuka aplikasi NutriFresh, atau lanjutkan lewat web.";
+          }
+        }, 1800);
+      } else if (isIOS) {
+        btn.href = "nutrifresh://open";
+        var leftPage = false;
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) leftPage = true;
+        });
+        window.location.href = "nutrifresh://open";
+        window.setTimeout(function () {
+          if (!leftPage) window.location.replace(webUrl);
+        }, 900);
+      } else {
+        btn.href = webUrl;
+        window.location.replace(webUrl);
+      }
+    })();
+  </script>
+</body>
+</html>

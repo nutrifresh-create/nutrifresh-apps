@@ -28,6 +28,12 @@
 /bio
   Cache-Control: public, max-age=0, must-revalidate
 
+/open
+  Cache-Control: public, max-age=0, must-revalidate
+
+/open/*
+  Cache-Control: public, max-age=0, must-revalidate
+
 /download
   Cache-Control: public, max-age=0, must-revalidate
 

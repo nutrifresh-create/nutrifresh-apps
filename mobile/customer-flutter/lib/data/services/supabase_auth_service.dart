@@ -377,6 +377,98 @@ class SupabaseAuthService {
     );
   }
 
+  /// Kirim kode OTP verifikasi ke alamat email yang ingin ditautkan / diubah pada Data Member.
+  Future<void> sendEmailVerificationOtp(String email) async {
+    final clean = email.trim().toLowerCase();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(clean)) {
+      throw const AuthFriendlyException('Format alamat email tidak valid.');
+    }
+    try {
+      await _client.auth.signInWithOtp(
+        email: clean,
+        shouldCreateUser: true,
+      );
+    } on AuthException catch (e) {
+      final msg = e.message.toLowerCase();
+      if (msg.contains('rate limit') ||
+          msg.contains('too many') ||
+          msg.contains('seconds')) {
+        throw const AuthFriendlyException(
+          'Tunggu sebentar (60 detik) sebelum meminta kode OTP email lagi.',
+        );
+      }
+      throw AuthFriendlyException(
+        e.message.isNotEmpty ? e.message : 'Gagal mengirim kode OTP ke email.',
+      );
+    }
+  }
+
+  /// Verifikasi kode OTP 6–8 digit dari email lalu tautkan & tandai `emailVerified = true` di server.
+  Future<Map<String, dynamic>> verifyEmailOtpAndLinkMember({
+    required String phone,
+    required String email,
+    required String otpCode,
+    required String sessionToken,
+  }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanOtp = otpCode.replaceAll(RegExp(r'\D'), '').trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleanEmail)) {
+      throw const AuthFriendlyException('Format alamat email tidak valid.');
+    }
+    if (cleanOtp.length < 6 || cleanOtp.length > 8) {
+      throw const AuthFriendlyException(
+        'Masukkan kode OTP 6–8 digit yang dikirim ke email Anda.',
+      );
+    }
+
+    try {
+      try {
+        await _client.auth.verifyOTP(
+          email: cleanEmail,
+          token: cleanOtp,
+          type: OtpType.email,
+        );
+      } catch (_) {
+        await _client.auth.verifyOTP(
+          email: cleanEmail,
+          token: cleanOtp,
+          type: OtpType.magiclink,
+        );
+      }
+    } on AuthException {
+      throw const AuthFriendlyException(
+        'Kode OTP email salah atau sudah kedaluwarsa. Periksa kotak masuk/spam Anda.',
+      );
+    } catch (_) {
+      throw const AuthFriendlyException(
+        'Kode OTP email salah atau sudah kedaluwarsa. Coba kirim ulang kode baru.',
+      );
+    }
+
+    try {
+      final raw = await _client.rpc(
+        'nf_member_verify_and_set_email',
+        params: {
+          'p_phone': normalizeIdPhone(phone),
+          'p_session_token': sessionToken.trim(),
+          'p_tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+      throw const AuthFriendlyException(
+        'Gagal menyinkronkan email terverifikasi.',
+      );
+    } on PostgrestException catch (e) {
+      throw AuthFriendlyException(_cleanError(e.message));
+    } finally {
+      try {
+        await _client.auth.signOut();
+      } catch (_) {}
+    }
+  }
+
   Future<Map<String, dynamic>> sendServerResetOtp(String identifier) async {
     final res = await _client.functions.invoke(
       'send-push',
@@ -514,6 +606,15 @@ class SupabaseAuthService {
     }
     if (msg.contains('NOT_FOUND')) {
       return 'Nomor WhatsApp belum terdaftar. Silakan daftar baru.';
+    }
+    if (msg.contains('EMAIL_IN_USE')) {
+      return 'Email ini sudah tertaut ke akun member lain.';
+    }
+    if (msg.contains('UNAUTHORIZED_EMAIL')) {
+      return 'Verifikasi kode OTP email diperlukan terlebih dahulu.';
+    }
+    if (msg.contains('UNAUTHORIZED')) {
+      return 'Sesi member habis. Silakan keluar lalu masuk ulang.';
     }
     return msg
         .replaceFirst(RegExp(r'^[A-Z_]+:\s*'), '')

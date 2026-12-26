@@ -4,6 +4,8 @@ pos.html, staff.html, office.html, bio.html, download*.html, vendor/, maupun ass
 """
 from __future__ import annotations
 
+import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -42,6 +44,37 @@ def main() -> int:
         if src.is_file():
             copy_file(src, DEST_WEB / name)
             print(f"  synced web/{name}")
+
+    # 1b. Auto-pin query cache-bust (?v=<version>) di index.html & flutter_bootstrap.js
+    #     agar Cloudflare Edge (4 jam default .js cache) selalu memuat bundle terbaru.
+    ver_file = DEST_WEB / "version.json"
+    if ver_file.is_file():
+        try:
+            ver_data = json.loads(ver_file.read_text(encoding="utf-8"))
+            ver_str = str(ver_data.get("version") or "").strip()
+        except Exception:
+            ver_str = ""
+        if ver_str:
+            idx_file = DEST_WEB / "index.html"
+            if idx_file.is_file():
+                idx_txt = idx_file.read_text(encoding="utf-8")
+                idx_txt = re.sub(
+                    r'src="flutter_bootstrap\.js(?:\?v=[^"]*)?"',
+                    f'src="flutter_bootstrap.js?v={ver_str}"',
+                    idx_txt,
+                )
+                idx_file.write_text(idx_txt, encoding="utf-8")
+                print(f"  pinned web/index.html -> flutter_bootstrap.js?v={ver_str}")
+            boot_file = DEST_WEB / "flutter_bootstrap.js"
+            if boot_file.is_file():
+                boot_txt = boot_file.read_text(encoding="utf-8")
+                boot_txt = re.sub(
+                    r'"mainJsPath":"main\.dart\.js(?:\?v=[^"]*)?"',
+                    f'"mainJsPath":"main.dart.js?v={ver_str}"',
+                    boot_txt,
+                )
+                boot_file.write_text(boot_txt, encoding="utf-8")
+                print(f"  pinned web/flutter_bootstrap.js -> main.dart.js?v={ver_str}")
 
     # 2. CanvasKit runtime (jika di-bundle lokal)
     ck_src = BUILD_WEB / "canvaskit"

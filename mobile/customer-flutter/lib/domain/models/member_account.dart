@@ -98,6 +98,7 @@ class MemberAccount {
     required this.phone,
     required this.name,
     this.email = '',
+    this.emailVerified = false,
     this.address = '',
     this.addressNote = '',
     this.birthDate = '',
@@ -116,6 +117,7 @@ class MemberAccount {
   final String phone;
   final String name;
   final String email;
+  final bool emailVerified;
   final String address;
   final String addressNote;
   final String birthDate;
@@ -169,6 +171,8 @@ class MemberAccount {
     final salutation = (map['salutation'] ?? '').toString().trim();
     final waVerified =
         map['waVerified'] == true || map['wa_verified'] == true;
+    final emailVerified =
+        map['emailVerified'] == true || map['email_verified'] == true;
     if (parsedAddrs.isEmpty && singleAddr.isNotEmpty) {
       parsedAddrs.add(
         SavedAddress(
@@ -185,6 +189,7 @@ class MemberAccount {
       phone: (map['phone'] ?? '').toString(),
       name: (map['name'] ?? 'Member NutriFresh').toString(),
       email: (map['email'] ?? '').toString(),
+      emailVerified: emailVerified,
       address: singleAddr,
       addressNote: singleNote,
       birthDate: birthDate,
@@ -205,6 +210,7 @@ class MemberAccount {
         'phone': phone,
         'name': name,
         'email': email,
+        'emailVerified': emailVerified,
         'address': address,
         'addressNote': addressNote,
         'birthDate': birthDate,

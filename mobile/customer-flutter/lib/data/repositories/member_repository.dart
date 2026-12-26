@@ -179,6 +179,30 @@ class MemberRepository {
     return member;
   }
 
+  Future<void> sendEmailVerificationOtp(String email) =>
+      _authService.sendEmailVerificationOtp(email);
+
+  Future<MemberAccount> verifyEmailOtpAndLinkMember({
+    required String phone,
+    required String email,
+    required String otpCode,
+    required String sessionToken,
+  }) async {
+    final portal = await _authService.verifyEmailOtpAndLinkMember(
+      phone: phone,
+      email: email,
+      otpCode: otpCode,
+      sessionToken: sessionToken,
+    );
+    final rawMember = portal['member'];
+    if (rawMember is! Map) {
+      throw const AuthFriendlyException('Data akun tidak lengkap setelah verifikasi email.');
+    }
+    final member = MemberAccount.fromMap(Map<String, dynamic>.from(rawMember));
+    await _storage.saveMember(member);
+    return member;
+  }
+
   Future<GoogleAuthResult> signInWithGoogle() async {
     if (kIsWeb) {
       try {

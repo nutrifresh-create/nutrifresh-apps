@@ -382,7 +382,8 @@ class _WaVerifySheetState extends State<WaVerifySheet>
                 const SizedBox(height: 6),
                 _StepBullet(
                   num: '3',
-                  text: 'Kembali ke sini — akun otomatis aktif dalam 1 detik!',
+                  text:
+                      'Ketuk tombol "Buka NutriFresh" di balasan WA (atau kembali ke sini) — akun langsung aktif!',
                   isDark: isDark,
                 ),
                 const SizedBox(height: 14),

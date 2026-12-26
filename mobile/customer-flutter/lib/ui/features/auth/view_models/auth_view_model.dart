@@ -407,6 +407,29 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
+  Future<void> sendEmailVerificationOtp(String email) =>
+      _repository.sendEmailVerificationOtp(email);
+
+  Future<MemberAccount> verifyEmailOtpAndLinkMember({
+    required String phone,
+    required String email,
+    required String otpCode,
+    String? sessionToken,
+  }) async {
+    final tok = (sessionToken ?? _sessionToken).trim();
+    final updated = await _repository.verifyEmailOtpAndLinkMember(
+      phone: phone,
+      email: email,
+      otpCode: otpCode,
+      sessionToken: tok,
+    );
+    _member = updated;
+    _isGuest = false;
+    _errorMessage = null;
+    notifyListeners();
+    return updated;
+  }
+
   Future<Map<String, dynamic>> sendServerResetOtp(String identifier) {
     return _repository.sendServerResetOtp(identifier);
   }
