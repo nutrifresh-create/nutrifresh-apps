@@ -881,6 +881,10 @@ void main() {
       expect(parseFormattedDecimal('1,5'), 1.5);
       expect(parseFormattedDecimal('1.250,5'), 1250.5);
       expect(parseFormattedDecimal('1.5'), 1.5);
+      expect(parseFormattedDecimal('0.500'), 0.5);
+      expect(parseKgDecimal('5.255'), 5.255);
+      expect(parseKgDecimal('0.500'), 0.5);
+      expect(parseKgDecimal('1.500'), 1.5);
 
       const fmt = NfThousandsInputFormatter();
       final resFmt = fmt.formatEditUpdate(
@@ -1530,8 +1534,8 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.10');
-      expect(PosConfig.buildNumber, 20000031);
+      expect(PosConfig.appVersion, '2.8.11');
+      expect(PosConfig.buildNumber, 20000032);
     });
   });
 

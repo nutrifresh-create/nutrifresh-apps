@@ -22,8 +22,8 @@ class _WeighRow {
   final TextEditingController grossCtrl;
   final TextEditingController tareCtrl;
 
-  double get grossKg => parseFormattedDecimal(grossCtrl.text).clamp(0.0, 999999.0);
-  double get tareKg => parseFormattedDecimal(tareCtrl.text).clamp(0.0, 999999.0);
+  double get grossKg => parseKgDecimal(grossCtrl.text).clamp(0.0, 999999.0);
+  double get tareKg => parseKgDecimal(tareCtrl.text).clamp(0.0, 999999.0);
   double get netKg => (grossKg - tareKg).clamp(0.0, 999999.0);
 
   void dispose() {
@@ -169,7 +169,10 @@ class _PosSmartPurchaseSheetState extends State<PosSmartPurchaseSheet> {
 
   double get _currentRejectBaseQty {
     if (_selectedProduct == null) return 0;
-    final raw = parseFormattedDecimal(_rejectCtrl.text).clamp(0.0, 999999.0);
+    final raw = (_isWeightUnit
+            ? parseKgDecimal(_rejectCtrl.text)
+            : parseFormattedDecimal(_rejectCtrl.text))
+        .clamp(0.0, 999999.0);
     return _isWeightUnit ? (raw * 1000.0).roundToDouble() : raw.roundToDouble();
   }
 
@@ -2707,7 +2710,7 @@ class _PosVerifyPendingPurchaseSheetState extends State<PosVerifyPendingPurchase
     final isGram = it.unit.toLowerCase() == 'gram';
     if (!isGram) return it.baseQty;
     final gross = it.effectiveGrossBaseQty;
-    final tareBase = (parseFormattedDecimal(_tareCtrls[i].text).clamp(0.0, 999999.0) * 1000.0);
+    final tareBase = (parseKgDecimal(_tareCtrls[i].text).clamp(0.0, 999999.0) * 1000.0);
     return (gross - tareBase - it.rejectBaseQty).clamp(0.0, 99999999.0);
   }
 
@@ -2756,7 +2759,7 @@ class _PosVerifyPendingPurchaseSheetState extends State<PosVerifyPendingPurchase
         return;
       }
       final tareBase = isGram
-          ? (parseFormattedDecimal(_tareCtrls[i].text).clamp(0.0, 999999.0) * 1000.0)
+          ? (parseKgDecimal(_tareCtrls[i].text).clamp(0.0, 999999.0) * 1000.0)
           : 0.0;
       updated.add(
         it.copyWith(
@@ -2929,7 +2932,7 @@ class _PosVerifyPendingPurchaseSheetState extends State<PosVerifyPendingPurchase
                                         padding: const EdgeInsets.only(left: 4),
                                         child: PosPillChip(
                                           label: '${pr == 0 ? "0" : pr}',
-                                          selected: (parseFormattedDecimal(_tareCtrls[i].text) - pr).abs() < 0.01,
+                                          selected: (parseKgDecimal(_tareCtrls[i].text) - pr).abs() < 0.01,
                                           compact: true,
                                           color: const Color(0xFF0284C7),
                                           onTap: () => setState(() => _tareCtrls[i].text = pr == 0 ? '0' : '$pr'),

@@ -80,7 +80,9 @@ class _PosOpnameSheetState extends State<PosOpnameSheet> {
     if (isGram && _unitMode == 'Gram') {
       return parseFormattedInt(_physCtrl.text).toDouble();
     }
-    final raw = parseFormattedDecimal(_physCtrl.text);
+    final raw = isGram
+        ? parseKgDecimal(_physCtrl.text)
+        : parseFormattedDecimal(_physCtrl.text);
     return isGram ? (raw * 1000).roundToDouble() : raw.roundToDouble();
   }
 

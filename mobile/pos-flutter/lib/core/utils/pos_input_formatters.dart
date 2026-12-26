@@ -21,12 +21,37 @@ int parseFormattedInt(String raw, [int fallback = 0]) {
   return int.tryParse(clean) ?? fallback;
 }
 
-/// Parsing aman untuk input desimal/Kg Indonesia:
-/// - `"1,5"` -> `1.5`, `"5,255"` -> `5.255`
-/// - `"1.250,5"` -> `1250.5`
-/// - `"5.255"` / `"0.500"` / `"1.5"` -> `5.255` / `0.5` / `1.5` (titik tunggal selalu desimal agar berat timbangan Kg tidak pernah melompat 1000×!)
-/// - `"1.250.000"` (lebih dari 1 titik tanpa koma) -> `1250000.0`
+/// Parsing aman untuk input desimal/angka bertitik Indonesia:
+/// - `"1.500"` -> `1500.0`, `"250.000"` -> `250000.0` (kompatibel dengan `NfThousandsInputFormatter`)
+/// - `"0.500"` -> `0.5` (nol di depan selalu desimal, bukan ribuan)
+/// - `"1,5"` -> `1.5`, `"1.250,5"` -> `1250.5`, `"1.5"` -> `1.5`
 double parseFormattedDecimal(String raw) {
+  final s = raw.trim().replaceAll(RegExp(r'[^0-9.,]'), '');
+  if (s.isEmpty) return 0;
+  if (s.contains(',')) {
+    final normalized = s.replaceAll('.', '').replaceAll(',', '.');
+    return double.tryParse(normalized) ?? 0;
+  }
+  if (s.contains('.')) {
+    final parts = s.split('.');
+    if (parts.length > 2) {
+      return double.tryParse(parts.join()) ?? 0;
+    }
+    if (parts.length == 2 &&
+        parts[0] != '0' &&
+        parts[1].length == 3 &&
+        RegExp(r'^\d{3}$').hasMatch(parts[1])) {
+      return double.tryParse('${parts[0]}${parts[1]}') ?? 0;
+    }
+    return double.tryParse(s) ?? 0;
+  }
+  return double.tryParse(s) ?? 0;
+}
+
+/// Parsing khusus input berat **Kilogram** (timbangan 3 angka di belakang titik/koma):
+/// - `"5.255"` -> `5.255`, `"0.500"` -> `0.5`, `"1.500"` -> `1.5`, `"5,255"` -> `5.255`
+/// Mencegah bug timbangan Kg 3 desimal melompat 1000× menjadi ton!
+double parseKgDecimal(String raw) {
   final s = raw.trim().replaceAll(RegExp(r'[^0-9.,]'), '');
   if (s.isEmpty) return 0;
   if (s.contains(',')) {

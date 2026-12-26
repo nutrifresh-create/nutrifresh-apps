@@ -662,8 +662,8 @@ void main() {
         unit: 'Gram',
       );
       expect(freshAvg, 80000);
-      expect(OfficeConfig.appVersion, '2.3.3');
-      expect(OfficeConfig.buildNumber, 20000006);
+      expect(OfficeConfig.appVersion, '2.3.4');
+      expect(OfficeConfig.buildNumber, 20000007);
     });
   });
 
