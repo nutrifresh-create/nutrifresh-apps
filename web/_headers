@@ -47,7 +47,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /main.dart.js
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /version.json
   Cache-Control: no-store, max-age=0, must-revalidate
@@ -68,7 +68,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /pos/main.dart.js
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /pos/version.json
   Cache-Control: no-store, max-age=0, must-revalidate
@@ -89,7 +89,7 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /office/main.dart.js
-  Cache-Control: public, max-age=300, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /office/version.json
   Cache-Control: no-store, max-age=0, must-revalidate
