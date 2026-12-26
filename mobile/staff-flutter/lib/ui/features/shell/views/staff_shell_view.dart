@@ -760,7 +760,7 @@ class _StaffShellViewState extends State<StaffShellView>
         final att = vm.todayAttendance;
         final dz = vm.todayDzikir;
         final dzDone =
-            (dz?.pagiDone == true ? 1 : 0) + (dz?.petangDone == true ? 1 : 0);
+            (dz?.hasPagi == true ? 1 : 0) + (dz?.hasPetang == true ? 1 : 0);
         final statusLabel = att == null
             ? 'Dzikir $dzDone/2 • Siap Tugas'
             : (att.hasClockedOut
