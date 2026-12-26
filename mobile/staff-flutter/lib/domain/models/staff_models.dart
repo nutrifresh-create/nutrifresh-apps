@@ -100,10 +100,10 @@ class StaffTabMood {
     ),
     StaffTabMood(
       key: 'absensi_mango',
-      accent: Color(0xFFD97706),
+      accent: Color(0xFFE07A12),
       accentDark: Color(0xFFFCD34D),
-      heroStart: Color(0xFF92400E),
-      heroEnd: Color(0xFFD97706),
+      heroStart: Color(0xFFC25E00),
+      heroEnd: Color(0xFFF59E0B),
       softBg: Color(0xFFFFFBEB),
       darkTop: Color(0xFF211708),
     ),

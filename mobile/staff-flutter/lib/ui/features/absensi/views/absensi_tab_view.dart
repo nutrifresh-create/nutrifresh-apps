@@ -456,8 +456,9 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     final dz = vm.todayDzikir;
     final history = vm.myAttendance.take(15).toList(growable: false);
     final accent = widget.accentColor ?? StaffTabMood.absensi.accent;
+    final gradStart = Color.lerp(accent, Colors.white, 0.08)!;
+    final gradEnd = Color.lerp(accent, NfColors.obsidian, 0.28)!;
     final solidAccent = accent;
-    final gradEnd = Color.lerp(solidAccent, NfColors.obsidian, 0.44)!;
 
     const shiftMeta = <({String name, Color color, IconData icon})>[
       (name: 'Shift 1', color: Color(0xFF0D7A5F), icon: Icons.wb_sunny_rounded),
@@ -477,7 +478,7 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [solidAccent, gradEnd],
+              colors: [gradStart, gradEnd],
             ),
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
@@ -799,11 +800,11 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
 
                       const SizedBox(height: 12),
 
-                      // Panel Kaca Status GPS + Tombol Cek GPS Emas (1:1 panel poin + tombol Tukar di Kartu Member!)
+                      // Panel Kaca Status GPS + Tombol Cek GPS yang proporsional (tidak menyaingi tombol utama!)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 10,
+                          vertical: 9.5,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.14),
@@ -811,14 +812,14 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                           border: Border.all(
                             color: gps.withinRadius
                                 ? const Color(0xFF4ADE80).withValues(alpha: 0.45)
-                                : Colors.white.withValues(alpha: 0.18),
+                                : Colors.white.withValues(alpha: 0.20),
                           ),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 36,
-                              height: 36,
+                              width: 34,
+                              height: 34,
                               decoration: BoxDecoration(
                                 color: gps.withinRadius
                                     ? const Color(0xFF4ADE80)
@@ -828,13 +829,13 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                         ? const Color(0xFFFCA5A5)
                                             .withValues(alpha: 0.24)
                                         : Colors.white.withValues(alpha: 0.16)),
-                                borderRadius: BorderRadius.circular(11),
+                                borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
                                 gps.withinRadius
                                     ? Icons.verified_rounded
                                     : Icons.my_location_rounded,
-                                size: 19,
+                                size: 18,
                                 color: gps.withinRadius
                                     ? const Color(0xFF86EFAC)
                                     : (gps.hasCoords ||
@@ -855,11 +856,13 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                             ? gps.errorMessage
                                             : (gps.hasCoords
                                                 ? (gps.withinRadius
-                                                    ? 'Di Dalam Radius (${gps.distanceMeters!.round()} m / ${geo.radiusMeters.round()} m)'
-                                                    : 'Di Luar Radius (${gps.distanceMeters!.round()} m, maks ${geo.radiusMeters.round()} m)')
+                                                    ? 'Di Dalam Radius (${gps.distanceMeters!.round()}m / ${geo.radiusMeters.round()}m)'
+                                                    : 'Di Luar Radius (${gps.distanceMeters!.round()}m • maks ${geo.radiusMeters.round()}m)')
                                                 : 'GPS belum diperiksa')),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 11.8,
+                                      fontSize: 11.6,
                                       fontWeight: FontWeight.w800,
                                       color: gps.withinRadius
                                           ? const Color(0xFFBBF7D0)
@@ -871,11 +874,13 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                   ),
                                   if (gps.accuracyMeters != null)
                                     Text(
-                                      '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()} m',
+                                      '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()}m',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 10.4,
                                         color:
-                                            Colors.white.withValues(alpha: 0.78),
+                                            Colors.white.withValues(alpha: 0.80),
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -887,27 +892,42 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                               onTap: gps.checking ? null : vm.refreshGps,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 6.5,
+                                  horizontal: 10.5,
+                                  vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFBBF24),
+                                  color: gps.withinRadius
+                                      ? Colors.white.withValues(alpha: 0.20)
+                                      : Colors.white.withValues(alpha: 0.94),
                                   borderRadius: BorderRadius.circular(99),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.16),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 3),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(
+                                      alpha: gps.withinRadius ? 0.28 : 0.0,
+                                    ),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.gps_fixed_rounded,
+                                      size: 12.5,
+                                      color: gps.withinRadius
+                                          ? Colors.white
+                                          : gradEnd,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      gps.checking ? 'Cek...' : 'Cek GPS',
+                                      style: TextStyle(
+                                        fontSize: 10.8,
+                                        fontWeight: FontWeight.w900,
+                                        color: gps.withinRadius
+                                            ? Colors.white
+                                            : gradEnd,
+                                      ),
                                     ),
                                   ],
-                                ),
-                                child: Text(
-                                  gps.checking ? 'Cek...' : 'Cek GPS',
-                                  style: const TextStyle(
-                                    fontSize: 11.2,
-                                    fontWeight: FontWeight.w900,
-                                    color: Color(0xFF3B2A00),
-                                  ),
                                 ),
                               ),
                             ),
@@ -1035,92 +1055,70 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                           curve: NfMotion.glide,
                           child: _showReasonDrawer
                               ? Padding(
-                                  padding: const EdgeInsets.only(top: 10),
+                                  padding: const EdgeInsets.only(top: 9),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      for (var row = 0; row < 2; row++) ...[
-                                        if (row > 0) const SizedBox(height: 6),
-                                        Row(
-                                          children: [
-                                            for (var col = 0;
-                                                col < 2;
-                                                col++) ...[
-                                              if (col > 0)
-                                                const SizedBox(width: 6),
-                                              Expanded(
-                                                child: Builder(builder: (_) {
-                                                  final r = _quickReasons[
-                                                      row * 2 + col];
-                                                  final sel =
-                                                      _reasonCtrl.text.trim() ==
-                                                          r;
-                                                  return NfPressScale(
-                                                    onTap: () => setState(
-                                                      () =>
-                                                          _reasonCtrl.text = r,
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          for (final r in _quickReasons)
+                                            Builder(builder: (_) {
+                                              final sel =
+                                                  _reasonCtrl.text.trim() == r;
+                                              return NfPressScale(
+                                                onTap: () => setState(
+                                                  () => _reasonCtrl.text = r,
+                                                ),
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 5.5,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: sel
+                                                        ? Colors.white
+                                                        : Colors.white
+                                                            .withValues(
+                                                              alpha: 0.16,
+                                                            ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                      999,
                                                     ),
-                                                    child: Container(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 7.5,
-                                                      ),
-                                                      decoration: BoxDecoration(
-                                                        color: sel
-                                                            ? const Color(
-                                                                0xFFFBBF24,
-                                                              )
-                                                            : Colors.white
-                                                                .withValues(
-                                                                  alpha: 0.14,
-                                                                ),
-                                                        borderRadius:
-                                                            BorderRadius
-                                                                .circular(12),
-                                                        border: Border.all(
-                                                          color: Colors.white
-                                                              .withValues(
-                                                                alpha: sel
-                                                                    ? 0.5
-                                                                    : 0.18,
-                                                              ),
-                                                        ),
-                                                      ),
-                                                      child: Text(
-                                                        r,
-                                                        maxLines: 1,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
-                                                        textAlign:
-                                                            TextAlign.center,
-                                                        style: TextStyle(
-                                                          fontSize: 11,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: sel
-                                                              ? const Color(
-                                                                  0xFF3B2A00,
-                                                                )
-                                                              : Colors.white,
-                                                        ),
+                                                    border: Border.all(
+                                                      color: Colors.white
+                                                          .withValues(
+                                                        alpha: sel ? 0.9 : 0.22,
                                                       ),
                                                     ),
-                                                  );
-                                                }),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ],
+                                                  ),
+                                                  child: Text(
+                                                    r,
+                                                    style: TextStyle(
+                                                      fontSize: 10.8,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: sel
+                                                          ? gradEnd
+                                                          : Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
+                                              );
+                                            }),
+                                        ],
+                                      ),
                                       const SizedBox(height: 8),
                                       TextField(
                                         controller: _reasonCtrl,
                                         onChanged: (_) => setState(() {}),
                                         style: const TextStyle(
                                           color: NfColors.inkLight,
-                                          fontSize: 12.5,
+                                          fontSize: 12.2,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         decoration: InputDecoration(
@@ -1129,7 +1127,12 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                           hintStyle: TextStyle(
                                             color: NfColors.mutedLight
                                                 .withValues(alpha: 0.85),
-                                            fontSize: 12,
+                                            fontSize: 11.8,
+                                          ),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 10,
                                           ),
                                           isDense: true,
                                           filled: true,
@@ -1137,7 +1140,7 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                               .withValues(alpha: 0.96),
                                           border: OutlineInputBorder(
                                             borderRadius:
-                                                BorderRadius.circular(14),
+                                                BorderRadius.circular(13),
                                             borderSide: BorderSide.none,
                                           ),
                                         ),
@@ -1149,19 +1152,17 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                         ),
                       ],
 
-                      const SizedBox(height: 13),
+                      const SizedBox(height: 12),
 
-                      // Tombol Aksi Utama (Absen Masuk & Absen Pulang — Kontras Tajam di atas Kartu Member!)
+                      // Tombol Aksi Utama: Aksi aktif tampil putih solid kontras tinggi di atas semua warna mood!
                       Row(
                         children: [
                           Expanded(
                             child: _HeroClockButton(
                               label: 'Absen Masuk',
                               icon: Icons.camera_alt_rounded,
-                              colors: const [
-                                Color(0xFF22C55E),
-                                Color(0xFF059669),
-                              ],
+                              primaryAccent: gradEnd,
+                              isPrimaryAction: att == null,
                               loading: _submitting && !_pendingIsClockOut,
                               disabled: att != null || !gps.withinRadius,
                               onTap: () {
@@ -1178,10 +1179,8 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                             child: _HeroClockButton(
                               label: 'Absen Pulang',
                               icon: Icons.logout_rounded,
-                              colors: const [
-                                Color(0xFF38BDF8),
-                                Color(0xFF2563EB),
-                              ],
+                              primaryAccent: gradEnd,
+                              isPrimaryAction: att != null && !att.hasClockedOut,
                               loading: _submitting && _pendingIsClockOut,
                               disabled: att == null ||
                                   att.hasClockedOut ||
@@ -1199,10 +1198,8 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                               ? 'Lanjut Absen Pulang Tanpa Foto'
                               : 'Lanjut Absen Masuk Tanpa Foto',
                           icon: Icons.bolt_rounded,
-                          colors: const [
-                            Color(0xFFFBBF24),
-                            Color(0xFFD97706),
-                          ],
+                          primaryAccent: const Color(0xFFB45309),
+                          isPrimaryAction: true,
                           loading: _submitting,
                           disabled: false,
                           height: 44,
@@ -1214,53 +1211,53 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                       ],
 
                       const SizedBox(height: 11),
-                      // Strip Status Absen Hari Ini (1:1 strip bawah Riwayat Poin di Kartu Member!)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 9.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.12),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            if (att != null && att.hasClockedOut)
-                              const NfStrokeCheckmark(
-                                size: 20,
-                                color: Color(0xFF86EFAC),
-                              )
-                            else
-                              Icon(
-                                att == null
-                                    ? Icons.schedule_rounded
-                                    : Icons.work_history_rounded,
-                                size: 17,
-                                color: att == null
-                                    ? Colors.white.withValues(alpha: 0.85)
-                                    : const Color(0xFFFDE047),
-                              ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                att == null
-                                    ? 'Belum absen masuk hari ini.'
-                                    : (att.hasClockedOut
-                                        ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
-                                        : 'Sedang bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
-                                style: const TextStyle(
-                                  fontSize: 11.6,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
+                      Divider(
+                        height: 1,
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                      const SizedBox(height: 9),
+                      // Status Ringkas Tanpa Kotak Bersarang (bersih & informatif!)
+                      Row(
+                        children: [
+                          if (att != null && att.hasClockedOut)
+                            const NfStrokeCheckmark(
+                              size: 18,
+                              color: Color(0xFF86EFAC),
+                            )
+                          else
+                            Icon(
+                              att == null
+                                  ? (gps.withinRadius
+                                      ? Icons.check_circle_outline_rounded
+                                      : Icons.location_off_outlined)
+                                  : Icons.work_history_rounded,
+                              size: 15.5,
+                              color: att == null
+                                  ? (gps.withinRadius
+                                      ? const Color(0xFF86EFAC)
+                                      : Colors.white.withValues(alpha: 0.85))
+                                  : const Color(0xFFFDE047),
+                            ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              att == null
+                                  ? (gps.withinRadius
+                                      ? 'GPS terverifikasi • Siap Absen Masuk sekarang.'
+                                      : 'Dekati lokasi toko (maks ${geo.radiusMeters.round()}m) untuk mengaktifkan Absen Masuk.')
+                                  : (att.hasClockedOut
+                                      ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
+                                      : 'Bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.2,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.92),
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1924,22 +1921,26 @@ class _ShiftPill extends StatelessWidget {
   }
 }
 
-/// Tombol aksi Absen Masuk / Pulang berbingkai terang agar menonjol di atas kartu gradien ala Kartu Member.
+/// Tombol aksi Absen Masuk / Pulang:
+/// - Aksi utama yang siap ditekan tampil **putih solid** berbayangan lembut agar kontras tajam di semua warna mood.
+/// - Aksi utama yang menunggu GPS tampil **kaca terang berbingkai tegas** (terbedakan jelas dari tombol sekunder nonaktif).
 class _HeroClockButton extends StatelessWidget {
   const _HeroClockButton({
     required this.label,
     required this.icon,
-    required this.colors,
+    required this.primaryAccent,
     required this.onTap,
+    this.isPrimaryAction = false,
     this.loading = false,
     this.disabled = false,
-    this.height = 48,
+    this.height = 46,
   });
 
   final String label;
   final IconData icon;
-  final List<Color> colors;
+  final Color primaryAccent;
   final VoidCallback? onTap;
+  final bool isPrimaryAction;
   final bool loading;
   final bool disabled;
   final double height;
@@ -1948,6 +1949,12 @@ class _HeroClockButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isOff = disabled || onTap == null;
     final active = !isOff && !loading;
+    final solidWhite = !isOff && isPrimaryAction;
+    final fgColor = solidWhite
+        ? primaryAccent
+        : Colors.white.withValues(
+            alpha: isOff ? (isPrimaryAction ? 0.84 : 0.56) : 1.0,
+          );
     return NfPressScale(
       onTap: active ? onTap : null,
       child: AnimatedContainer(
@@ -1955,59 +1962,55 @@ class _HeroClockButton extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          gradient: isOff
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: colors,
+          color: solidWhite
+              ? Colors.white
+              : Colors.white.withValues(
+                  alpha: isOff ? (isPrimaryAction ? 0.22 : 0.10) : 0.24,
                 ),
-          color: isOff ? Colors.white.withValues(alpha: 0.14) : null,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(15),
           border: Border.all(
-            color: Colors.white.withValues(alpha: isOff ? 0.20 : 0.36),
-            width: 1.15,
+            color: solidWhite
+                ? Colors.white
+                : Colors.white.withValues(
+                    alpha: isOff ? (isPrimaryAction ? 0.40 : 0.16) : 0.42,
+                  ),
+            width: isPrimaryAction ? 1.25 : 1.0,
           ),
-          boxShadow: isOff
-              ? null
-              : [
+          boxShadow: solidWhite
+              ? [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.22),
+                    color: Colors.black.withValues(alpha: 0.18),
                     blurRadius: 12,
                     offset: const Offset(0, 5),
                   ),
-                ],
+                ]
+              : null,
         ),
         child: Center(
           child: AnimatedSwitcher(
             duration: NfMotion.d(NfMotion.fast),
             child: loading
-                ? const NfFruitMorphLoader(
-                    key: ValueKey('hero_btn_load'),
+                ? NfFruitMorphLoader(
+                    key: const ValueKey('hero_btn_load'),
                     size: 20,
                     strokeWidth: 2.0,
-                    color: Colors.white,
+                    color: solidWhite ? primaryAccent : Colors.white,
                   )
                 : Row(
-                    key: ValueKey('$label-$isOff'),
+                    key: ValueKey('$label-$isOff-$isPrimaryAction'),
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        icon,
-                        size: 17.5,
-                        color: Colors.white.withValues(alpha: isOff ? 0.65 : 1),
-                      ),
-                      const SizedBox(width: 7),
+                      Icon(icon, size: 17, color: fgColor),
+                      const SizedBox(width: 6.5),
                       Flexible(
                         child: Text(
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.white
-                                .withValues(alpha: isOff ? 0.72 : 1),
+                            color: fgColor,
                             fontWeight: FontWeight.w900,
-                            fontSize: 13,
+                            fontSize: 12.8,
                           ),
                         ),
                       ),

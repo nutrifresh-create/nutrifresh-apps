@@ -393,19 +393,45 @@ class _StaffShellViewState extends State<StaffShellView>
                                                     ],
                                                   ),
                                                   const SizedBox(height: 1),
-                                                  Text(
-                                                    '${vm.profile?.formattedRole ?? 'Karyawan'} • ${vm.myBranchName}',
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w600,
-                                                      color: isDark
-                                                          ? NfColors.mutedDark
-                                                          : NfColors.mutedLight,
-                                                    ),
+                                                  Builder(
+                                                    builder: (_) {
+                                                      final pName =
+                                                          (vm.profile?.name ??
+                                                                  '')
+                                                              .trim();
+                                                      final pRole = (vm.profile
+                                                                  ?.formattedRole ??
+                                                              'Karyawan')
+                                                          .trim();
+                                                      final sameRole = pName
+                                                              .isNotEmpty &&
+                                                          (pName.toLowerCase() ==
+                                                                  pRole
+                                                                      .toLowerCase() ||
+                                                              pName
+                                                                  .toLowerCase()
+                                                                  .contains(pRole
+                                                                      .toLowerCase()));
+                                                      final subLine = sameRole
+                                                          ? vm.myBranchName
+                                                          : '$pRole • ${vm.myBranchName}';
+                                                      return Text(
+                                                        subLine,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: isDark
+                                                              ? NfColors
+                                                                  .mutedDark
+                                                              : NfColors
+                                                                  .mutedLight,
+                                                        ),
+                                                      );
+                                                    },
                                                   ),
                                                 ],
                                               ),
@@ -525,6 +551,34 @@ class _StaffShellViewState extends State<StaffShellView>
                         ),
                       ),
                     ],
+                  ),
+
+                  // Gradasi fade halus di belakang floating dock agar konten scroll tidak tampak terpotong di bawah nav
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 108 + MediaQuery.paddingOf(context).bottom,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.0, 0.42, 0.78, 1.0],
+                            colors: [
+                              (isDark ? NfColors.obsidian : NfColors.ivory)
+                                  .withValues(alpha: 0.0),
+                              (isDark ? NfColors.obsidian : NfColors.ivory)
+                                  .withValues(alpha: 0.72),
+                              (isDark ? NfColors.obsidian : NfColors.ivory)
+                                  .withValues(alpha: 0.96),
+                              isDark ? NfColors.obsidian : NfColors.ivory,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
 
                   // Floating Frosted Glass Dock (identik Customer Flutter!)
@@ -703,8 +757,19 @@ class _StaffShellViewState extends State<StaffShellView>
           ],
         );
       default:
-        final gps = vm.gps;
-        final inRad = gps.hasCoords && gps.withinRadius;
+        final att = vm.todayAttendance;
+        final dz = vm.todayDzikir;
+        final dzDone = (dz.pagiDone ? 1 : 0) + (dz.petangDone ? 1 : 0);
+        final statusLabel = att == null
+            ? 'Dzikir $dzDone/2 • Siap Tugas'
+            : (att.hasClockedOut
+                ? 'Selesai • ${att.durationText}'
+                : 'Aktif • ${att.shiftName}');
+        final statusDot = att == null
+            ? (dzDone == 2
+                ? const Color(0xFF4ADE80)
+                : const Color(0xFFFDE047))
+            : const Color(0xFF4ADE80);
         return Row(
           children: [
             glassChip(
@@ -725,19 +790,9 @@ class _StaffShellViewState extends State<StaffShellView>
               child: Align(
                 alignment: Alignment.centerRight,
                 child: glassChip(
-                  icon: Icons.my_location_rounded,
-                  dotColor: gps.checking
-                      ? const Color(0xFFFDE047)
-                      : (inRad
-                          ? const Color(0xFF4ADE80)
-                          : const Color(0xFFFCA5A5)),
-                  text: gps.checking
-                      ? 'Cek GPS...'
-                      : (gps.hasCoords
-                          ? (inRad
-                              ? 'Di Radius (${gps.distanceMeters!.round()} m)'
-                              : 'Luar Radius (${gps.distanceMeters!.round()} m)')
-                          : 'GPS Belum Aktif'),
+                  icon: Icons.verified_rounded,
+                  dotColor: statusDot,
+                  text: statusLabel,
                 ),
               ),
             ),
