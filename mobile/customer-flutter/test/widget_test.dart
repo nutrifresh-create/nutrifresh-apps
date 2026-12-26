@@ -50,6 +50,21 @@ class _FakeAuthService extends SupabaseAuthService {
   }
 
   @override
+  Future<Map<String, dynamic>> fetchWaVerifyConfig() async =>
+      const {'enabled': false, 'bot_phone': ''};
+
+  @override
+  Future<Map<String, dynamic>> startWaRegisterVerification({
+    required String phone,
+    required String name,
+    required String pin,
+    String address = '',
+    String addressNote = '',
+    String email = '',
+  }) async =>
+      const {'ok': false, 'fallback_direct': true};
+
+  @override
   Future<List<Map<String, dynamic>>> fetchPublicProducts({
     int limit = 120,
   }) async {
@@ -1744,6 +1759,19 @@ void main() {
       final outImg = img.decodeJpg(jpg);
       expect(outImg, isNotNull);
       expect(outImg!.width, lessThanOrEqualTo(960));
+    });
+  });
+
+  group('v2.6.13 — Strict Indo Phone Filter & Reverse WA Verification', () {
+    test('SupabaseAuthService.isValidIndoPhone accepts real numbers and rejects fake patterns', () {
+      expect(SupabaseAuthService.normalizeIndoPhone('0813-3808-2277'), '6281338082277');
+      expect(SupabaseAuthService.isValidIndoPhone('081338082277'), isTrue);
+      expect(SupabaseAuthService.isValidIndoPhone('6289508011241'), isTrue);
+      expect(SupabaseAuthService.isValidIndoPhone('081234567890'), isFalse);
+      expect(SupabaseAuthService.isValidIndoPhone('08111111111'), isFalse);
+      expect(SupabaseAuthService.isValidIndoPhone('08000000000'), isFalse);
+      expect(SupabaseAuthService.isValidIndoPhone('0215551234'), isFalse);
+      expect(SupabaseAuthService.isValidIndoPhone('12345'), isFalse);
     });
   });
 }

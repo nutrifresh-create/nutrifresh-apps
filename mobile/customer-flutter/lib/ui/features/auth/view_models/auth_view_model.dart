@@ -47,7 +47,26 @@ class AuthViewModel extends ChangeNotifier {
   bool _isGuest = false;
   bool get isGuest => _isGuest;
 
+  bool _waVerifyEnabled = false;
+  bool get waVerifyEnabled => _waVerifyEnabled;
+
+  String _waVerifyBotPhone = '';
+  String get waVerifyBotPhone => _waVerifyBotPhone;
+
   bool get isAuthenticatedOrGuest => _member != null || _isGuest;
+
+  Future<void> refreshWaVerifyConfig() async {
+    try {
+      final cfg = await _repository.fetchWaVerifyConfig();
+      final enabled = cfg['enabled'] == true;
+      final bot = '${cfg['bot_phone'] ?? ''}'.trim();
+      if (_waVerifyEnabled != enabled || _waVerifyBotPhone != bot) {
+        _waVerifyEnabled = enabled;
+        _waVerifyBotPhone = bot;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
 
   void setMode(AuthMode next) {
     if (_mode == next) return;
@@ -153,8 +172,10 @@ class AuthViewModel extends ChangeNotifier {
       _setError('Masukkan nama lengkap atau panggilan Anda.');
       return false;
     }
-    if (cleanPhone.length < 10) {
-      _setError('Masukkan nomor WhatsApp aktif minimal 10 digit.');
+    if (!SupabaseAuthService.isValidIndoPhone(cleanPhone)) {
+      _setError(
+        'Nomor WhatsApp tidak valid atau terdeteksi palsu. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).',
+      );
       return false;
     }
     if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
@@ -230,8 +251,10 @@ class AuthViewModel extends ChangeNotifier {
     String addressNote = '',
   }) async {
     final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
-    if (cleanPhone.length < 10) {
-      _setError('Masukkan nomor WhatsApp aktif minimal 10 digit.');
+    if (!SupabaseAuthService.isValidIndoPhone(cleanPhone)) {
+      _setError(
+        'Nomor WhatsApp tidak valid atau terdeteksi palsu. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).',
+      );
       return false;
     }
     _isLoading = true;
@@ -253,6 +276,110 @@ class AuthViewModel extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>?> startWaRegister({
+    required String name,
+    required String phone,
+    required String pin,
+    required String confirmPin,
+    String email = '',
+    String address = '',
+    String addressNote = '',
+  }) async {
+    final cleanName = name.trim();
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    final cleanPin = pin.trim();
+    final cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
+      _setError('Masukkan nama lengkap atau panggilan Anda.');
+      return null;
+    }
+    if (!SupabaseAuthService.isValidIndoPhone(cleanPhone)) {
+      _setError(
+        'Nomor WhatsApp tidak valid atau terdeteksi palsu. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).',
+      );
+      return null;
+    }
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanPin)) {
+      _setError('PIN baru harus tepat 6 digit angka.');
+      return null;
+    }
+    if (cleanPin != confirmPin.trim()) {
+      _setError('Konfirmasi PIN belum cocok.');
+      return null;
+    }
+    if (cleanEmail.isNotEmpty && !cleanEmail.contains('@')) {
+      _setError('Format email pemulihan tidak valid.');
+      return null;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      return await _repository.startWaRegisterVerification(
+        phone: cleanPhone,
+        name: cleanName,
+        pin: cleanPin,
+        address: address,
+        addressNote: addressNote,
+        email: cleanEmail,
+      );
+    } on AuthFriendlyException catch (e) {
+      _errorMessage = e.message;
+      return null;
+    } catch (e) {
+      _errorMessage = _formatUnexpected(e);
+      return null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Map<String, dynamic>> startWaResetPin({
+    required String phone,
+    required String newPin,
+  }) async {
+    final cleanPhone = phone.replaceAll(RegExp(r'\D'), '');
+    if (!SupabaseAuthService.isValidIndoPhone(cleanPhone)) {
+      throw const AuthFriendlyException(
+        'Nomor WhatsApp tidak valid. Gunakan nomor HP Indonesia aktif (contoh: 0812xxxxxxxx).',
+      );
+    }
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(newPin.trim())) {
+      throw const AuthFriendlyException('PIN baru harus tepat 6 digit angka.');
+    }
+    return _repository.startWaResetPinVerification(
+      phone: cleanPhone,
+      newPin: newPin.trim(),
+    );
+  }
+
+  Future<Map<String, dynamic>> checkWaVerificationStatus({
+    required String verificationId,
+    required String pollSecret,
+  }) =>
+      _repository.checkWaVerificationStatus(
+        verificationId: verificationId,
+        pollSecret: pollSecret,
+      );
+
+  Future<bool> completeWaVerifiedSession(Map<String, dynamic> payload) async {
+    try {
+      _member = await _repository.applyVerifiedMemberPayload(payload);
+      _sessionToken = await _repository.readSessionToken();
+      _isGuest = false;
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _errorMessage = _formatUnexpected(e);
+      notifyListeners();
+      return false;
     }
   }
 

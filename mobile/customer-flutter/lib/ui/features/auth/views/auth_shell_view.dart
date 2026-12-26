@@ -10,6 +10,7 @@ import '../../../../core/widgets/nf_underline_field.dart';
 import '../../../../core/widgets/nf_wave_painter.dart';
 import '../view_models/auth_view_model.dart';
 import 'forgot_pin_sheet.dart';
+import 'wa_verify_sheet.dart';
 
 /// Layar Masuk & Daftar NutriFresh bergaya `Duet`:
 /// - Gelombang organik GPU berlapis yang bermorfing mulus antara mode Masuk & Daftar.
@@ -77,6 +78,7 @@ class _AuthShellViewState extends State<AuthShellView>
       duration: NfMotion.d(const Duration(milliseconds: 780)),
     )..forward();
     _entryCurve = CurvedAnimation(parent: _entryAnim, curve: NfMotion.glide);
+    widget.viewModel.refreshWaVerifyConfig();
   }
 
   @override
@@ -149,7 +151,8 @@ class _AuthShellViewState extends State<AuthShellView>
 
   Future<void> _submitRegister() async {
     FocusScope.of(context).unfocus();
-    final ok = await widget.viewModel.register(
+    // 1. Coba alur Reverse WhatsApp Verification (Meta Cloud API) bila aktif di server.
+    final waStart = await widget.viewModel.startWaRegister(
       name: _regNameCtrl.text,
       phone: _regPhoneCtrl.text,
       pin: _regPinCtrl.text,
@@ -159,11 +162,54 @@ class _AuthShellViewState extends State<AuthShellView>
       addressNote: _regAddressNoteCtrl.text,
     );
     if (!mounted) return;
-    if (ok) {
-      _playSuccessAndEnter('Akun Member Siap!');
-    } else {
-      NfMotion.light();
+
+    if (waStart != null && waStart['ok'] == true) {
+      final verified = await WaVerifySheet.show(
+        context,
+        viewModel: widget.viewModel,
+        verificationId: '${waStart['verification_id'] ?? ''}',
+        pollSecret: '${waStart['poll_secret'] ?? ''}',
+        code: '${waStart['code'] ?? ''}',
+        waUrl: '${waStart['wa_url'] ?? ''}',
+        phoneDisplay: _regPhoneCtrl.text.trim(),
+        isResetPin: false,
+        isExistingClaim: waStart['is_existing_claim'] == true,
+        expiresInSec: (waStart['expires_in_sec'] is num)
+            ? (waStart['expires_in_sec'] as num).round()
+            : 600,
+      );
+      if (!mounted || verified == null) return;
+      final done = await widget.viewModel.completeWaVerifiedSession(verified);
+      if (!mounted) return;
+      if (done) {
+        _playSuccessAndEnter('Akun Member Siap!');
+      } else {
+        NfMotion.light();
+      }
+      return;
     }
+
+    // 2. Jika Verifikasi WA belum dinyalakan di server (`fallback_direct`), lanjut pendaftaran standar.
+    if (waStart != null && waStart['fallback_direct'] == true) {
+      final ok = await widget.viewModel.register(
+        name: _regNameCtrl.text,
+        phone: _regPhoneCtrl.text,
+        pin: _regPinCtrl.text,
+        confirmPin: _regPinConfirmCtrl.text,
+        email: _regEmailCtrl.text,
+        address: _regAddressCtrl.text,
+        addressNote: _regAddressNoteCtrl.text,
+      );
+      if (!mounted) return;
+      if (ok) {
+        _playSuccessAndEnter('Akun Member Siap!');
+      } else {
+        NfMotion.light();
+      }
+      return;
+    }
+
+    NfMotion.light();
   }
 
   Future<void> _handleGoogle() async {
@@ -934,11 +980,16 @@ class _AuthShellViewState extends State<AuthShellView>
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
-            onPressed: () => ForgotPinSheet.show(
-              context,
-              viewModel: widget.viewModel,
-              initialPhone: _loginPhoneCtrl.text.trim(),
-            ),
+            onPressed: () async {
+              final autoLoggedIn = await ForgotPinSheet.show(
+                context,
+                viewModel: widget.viewModel,
+                initialPhone: _loginPhoneCtrl.text.trim(),
+              );
+              if (mounted && autoLoggedIn == true) {
+                _playSuccessAndEnter('PIN Baru Aktif!');
+              }
+            },
             style: TextButton.styleFrom(
               foregroundColor: isDark ? NfColors.mint : NfColors.pine,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),

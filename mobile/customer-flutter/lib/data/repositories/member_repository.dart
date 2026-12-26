@@ -116,6 +116,58 @@ class MemberRepository {
     return member;
   }
 
+  Future<Map<String, dynamic>> fetchWaVerifyConfig() =>
+      _authService.fetchWaVerifyConfig();
+
+  Future<Map<String, dynamic>> startWaRegisterVerification({
+    required String phone,
+    required String name,
+    required String pin,
+    String address = '',
+    String addressNote = '',
+    String email = '',
+  }) =>
+      _authService.startWaRegisterVerification(
+        phone: phone,
+        name: name,
+        pin: pin,
+        address: address,
+        addressNote: addressNote,
+        email: email,
+      );
+
+  Future<Map<String, dynamic>> startWaResetPinVerification({
+    required String phone,
+    required String newPin,
+  }) =>
+      _authService.startWaResetPinVerification(phone: phone, newPin: newPin);
+
+  Future<Map<String, dynamic>> checkWaVerificationStatus({
+    required String verificationId,
+    required String pollSecret,
+  }) =>
+      _authService.checkWaVerificationStatus(
+        verificationId: verificationId,
+        pollSecret: pollSecret,
+      );
+
+  Future<MemberAccount> applyVerifiedMemberPayload(
+    Map<String, dynamic> payload,
+  ) async {
+    final rawMember = payload['member'] ??
+        (payload['portal'] is Map ? (payload['portal'] as Map)['member'] : null);
+    if (rawMember is! Map) {
+      throw const AuthFriendlyException('Data akun terverifikasi tidak lengkap.');
+    }
+    final member = MemberAccount.fromMap(Map<String, dynamic>.from(rawMember));
+    await _storage.saveMember(member);
+    final tok = '${payload['sessionToken'] ?? ''}'.trim();
+    if (tok.isNotEmpty) {
+      await _storage.saveSessionToken(tok);
+    }
+    return member;
+  }
+
   Future<GoogleAuthResult> signInWithGoogle() async {
     if (kIsWeb) {
       try {

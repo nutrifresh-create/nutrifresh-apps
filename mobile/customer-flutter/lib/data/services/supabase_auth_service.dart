@@ -4,13 +4,156 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/config/supabase_config.dart';
 
-/// Service autentikasi Member NutriFresh (WA+PIN, Email OTP, dan Google Sign-In Native!).
+/// Service autentikasi Member NutriFresh (WA+PIN, Reverse WA Verify, Email OTP, dan Google Sign-In Native!).
 class SupabaseAuthService {
   SupabaseAuthService({SupabaseClient? client}) : _overrideClient = client;
 
   final SupabaseClient? _overrideClient;
 
   SupabaseClient get _client => _overrideClient ?? Supabase.instance.client;
+
+  /// Normalisasi nomor HP Indonesia ke format `628...`.
+  static String normalizeIndoPhone(String raw) {
+    var d = raw.replaceAll(RegExp(r'\D'), '');
+    if (d.isEmpty) return '';
+    if (d.startsWith('0')) {
+      d = '62${d.substring(1)}';
+    } else if (d.startsWith('8')) {
+      d = '62$d';
+    }
+    return d;
+  }
+
+  /// Validasi ketat nomor HP Indonesia (blokir pola angka palsu berulang/berurutan).
+  static bool isValidIndoPhone(String raw) {
+    final v = normalizeIndoPhone(raw);
+    if (!RegExp(r'^628[1-9][0-9]{7,11}$').hasMatch(v)) return false;
+    final local = v.substring(2);
+    if (RegExp(r'([0-9])\1{6,}').hasMatch(local)) return false;
+    if (local.contains('12345678') ||
+        local.contains('23456789') ||
+        local.contains('87654321') ||
+        local.contains('98765432') ||
+        local.contains('01234567')) {
+      return false;
+    }
+    return true;
+  }
+
+  Future<Map<String, dynamic>> fetchWaVerifyConfig() async {
+    try {
+      final res = await _client.functions.invoke(
+        'whatsapp-verify',
+        body: {
+          'action': 'get_config',
+          'tenant_id': SupabaseConfig.tenantId,
+        },
+      );
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+    } catch (_) {}
+    return const <String, dynamic>{'enabled': false, 'bot_phone': ''};
+  }
+
+  Future<Map<String, dynamic>> startWaRegisterVerification({
+    required String phone,
+    required String name,
+    required String pin,
+    String address = '',
+    String addressNote = '',
+    String email = '',
+  }) async {
+    try {
+      final res = await _client.functions.invoke(
+        'whatsapp-verify',
+        body: {
+          'action': 'start_register',
+          'tenant_id': SupabaseConfig.tenantId,
+          'phone': phone.trim(),
+          'name': name.trim(),
+          'pin': pin.trim(),
+          'address': address.trim(),
+          'address_note': addressNote.trim(),
+          'email': email.trim().toLowerCase(),
+        },
+      );
+      final map =
+          res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+      if (map['fallback_direct'] == true) return map;
+      if (map['ok'] != true) {
+        throw AuthFriendlyException(
+          _cleanError('${map['error'] ?? 'Gagal memulai verifikasi WhatsApp.'}'),
+        );
+      }
+      return map;
+    } on FunctionException catch (e) {
+      throw AuthFriendlyException(_extractFunctionError(e, 'Gagal memulai verifikasi WhatsApp.'));
+    }
+  }
+
+  Future<Map<String, dynamic>> startWaResetPinVerification({
+    required String phone,
+    required String newPin,
+  }) async {
+    try {
+      final res = await _client.functions.invoke(
+        'whatsapp-verify',
+        body: {
+          'action': 'start_reset_pin',
+          'tenant_id': SupabaseConfig.tenantId,
+          'phone': phone.trim(),
+          'new_pin': newPin.trim(),
+        },
+      );
+      final map =
+          res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};
+      if (map['fallback_direct'] == true) return map;
+      if (map['ok'] != true) {
+        throw AuthFriendlyException(
+          _cleanError('${map['error'] ?? 'Gagal memulai verifikasi reset PIN via WhatsApp.'}'),
+        );
+      }
+      return map;
+    } on FunctionException catch (e) {
+      throw AuthFriendlyException(
+        _extractFunctionError(e, 'Gagal memulai verifikasi reset PIN via WhatsApp.'),
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> checkWaVerificationStatus({
+    required String verificationId,
+    required String pollSecret,
+  }) async {
+    try {
+      final res = await _client.functions.invoke(
+        'whatsapp-verify',
+        body: {
+          'action': 'check_status',
+          'tenant_id': SupabaseConfig.tenantId,
+          'verification_id': verificationId.trim(),
+          'poll_secret': pollSecret.trim(),
+        },
+      );
+      return res.data is Map
+          ? Map<String, dynamic>.from(res.data as Map)
+          : <String, dynamic>{'status': 'pending'};
+    } on FunctionException catch (e) {
+      throw AuthFriendlyException(_extractFunctionError(e, 'Gagal memeriksa status verifikasi.'));
+    }
+  }
+
+  static String _extractFunctionError(FunctionException e, String fallback) {
+    final det = e.details;
+    if (det is Map && det['error'] != null) {
+      return _cleanError('${det['error']}');
+    }
+    if (det is String && det.trim().isNotEmpty) {
+      return _cleanError(det);
+    }
+    return fallback;
+  }
 
   Future<Map<String, dynamic>> loginMemberPin({
     required String phone,
