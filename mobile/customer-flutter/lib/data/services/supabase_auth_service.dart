@@ -449,7 +449,7 @@ class SupabaseAuthService {
       final raw = await _client.rpc(
         'nf_member_verify_and_set_email',
         params: {
-          'p_phone': normalizeIdPhone(phone),
+          'p_phone': normalizeIndoPhone(phone),
           'p_session_token': sessionToken.trim(),
           'p_tenant_id': SupabaseConfig.tenantId,
         },
