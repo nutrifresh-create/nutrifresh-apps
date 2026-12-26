@@ -8,6 +8,7 @@ import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
+import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../core/widgets/nf_pull_refresh.dart';
 import '../../../../core/widgets/staff_ui_kit.dart';
@@ -455,6 +456,8 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     final dz = vm.todayDzikir;
     final history = vm.myAttendance.take(15).toList(growable: false);
     final accent = widget.accentColor ?? StaffTabMood.absensi.accent;
+    final solidAccent = accent;
+    final gradEnd = Color.lerp(solidAccent, NfColors.obsidian, 0.44)!;
 
     const shiftMeta = <({String name, Color color, IconData icon})>[
       (name: 'Shift 1', color: Color(0xFF0D7A5F), icon: Icons.wb_sunny_rounded),
@@ -464,500 +467,806 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
     ];
 
     return [
-      // Kartu Utama Absensi (Bersih, Terstruktur & Penuh Warna ala Grab)
+      // Kartu Utama Absensi bergaya Kartu Member (Gradien dinamis mencolok + panel kaca internal!)
       NfStaggeredEntrance(
         index: 1,
-        child: StaffCard(
-          padding: const EdgeInsets.all(16),
-          borderColor: accent.withValues(alpha: isDark ? 0.25 : 0.16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Baris Tanggal & Shift Aktif
-              Row(
-                children: [
-                  StaffSquircleIcon(
-                    icon: Icons.fingerprint_rounded,
-                    color: accent,
-                    size: 40,
-                    iconSize: 22,
-                  ),
-                  const SizedBox(width: 11),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          formatFullDateId(_now),
-                          style: const TextStyle(
-                            fontSize: 13.8,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '$_activeShift • ${_shiftTimeLabel(_activeShift)} WIB',
-                          style: TextStyle(
-                            fontSize: 11.4,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
-                        ),
-                      ],
+        child: AnimatedContainer(
+          duration: NfMotion.d(const Duration(milliseconds: 900)),
+          curve: Curves.easeInOutCubic,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [solidAccent, gradEnd],
+            ),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: solidAccent.withValues(alpha: isDark ? 0.42 : 0.30),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child: Stack(
+              children: [
+                // Aksen cahaya melingkar halus ala kartu VIP/Member
+                Positioned(
+                  right: -28,
+                  top: -28,
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.08),
                     ),
                   ),
-                  if (att == null)
-                    StaffPillChip(
-                      label: _showShiftPicker ? 'Tutup' : 'Ganti Shift',
-                      icon: _showShiftPicker
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.tune_rounded,
-                      selected: _showShiftPicker,
-                      color: accent,
-                      compact: true,
-                      onTap: () =>
-                          setState(() => _showShiftPicker = !_showShiftPicker),
-                    ),
-                ],
-              ),
-
-              // Grid 2x2 Pemilih Shift Simetris (expand halus dengan AnimatedSize, tanpa border hitam!)
-              AnimatedSize(
-                duration: NfMotion.d(NfMotion.medium),
-                curve: NfMotion.glide,
-                child: (_showShiftPicker && att == null)
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Column(
-                          children: [
-                            for (var row = 0; row < 2; row++) ...[
-                              if (row > 0) const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  for (var col = 0; col < 2; col++) ...[
-                                    if (col > 0) const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Builder(builder: (_) {
-                                        final sm = shiftMeta[row * 2 + col];
-                                        final sel = _activeShift == sm.name;
-                                        return NfPressScale(
-                                          onTap: () => setState(() {
-                                            _selectedShift = sm.name;
-                                            _showShiftPicker = false;
-                                          }),
-                                          child: AnimatedContainer(
-                                            duration: NfMotion.d(NfMotion.fast),
-                                            padding: const EdgeInsets.all(10),
-                                            decoration: BoxDecoration(
-                                              color: sel
-                                                  ? sm.color.withValues(
-                                                      alpha: isDark ? 0.28 : 0.14,
-                                                    )
-                                                  : (isDark
-                                                      ? NfColors.elevatedDark
-                                                      : NfColors.ivory),
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              border: Border.all(
-                                                color: sel
-                                                    ? sm.color
-                                                    : Colors.transparent,
-                                                width: 1.5,
-                                              ),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                StaffSquircleIcon(
-                                                  icon: sm.icon,
-                                                  color: sm.color,
-                                                  size: 28,
-                                                  iconSize: 15,
-                                                  radius: 9,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment.start,
-                                                    children: [
-                                                      Text(
-                                                        sm.name,
-                                                        maxLines: 1,
-                                                        overflow:
-                                                            TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 11.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                          color: sel
-                                                              ? sm.color
-                                                              : null,
-                                                        ),
-                                                      ),
-                                                      Text(
-                                                        _shiftTimeLabel(sm.name),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: muted,
-                                                          fontWeight:
-                                                              FontWeight.w600,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        );
-                                      }),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-
-              const SizedBox(height: 12),
-
-              // Strip Status GPS Berwarna + Tombol Cek GPS Taktil
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: gps.withinRadius
-                      ? const Color(0xFF16A34A)
-                          .withValues(alpha: isDark ? 0.20 : 0.10)
-                      : (gps.errorMessage.isNotEmpty ||
-                              (gps.hasCoords && !gps.withinRadius)
-                          ? NfColors.danger
-                              .withValues(alpha: isDark ? 0.20 : 0.09)
-                          : (isDark ? Colors.white10 : NfColors.ivory)),
-                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: Row(
-                  children: [
-                    StaffSquircleIcon(
-                      icon: gps.withinRadius
-                          ? Icons.verified_rounded
-                          : Icons.my_location_rounded,
-                      color: gps.withinRadius
-                          ? const Color(0xFF16A34A)
-                          : (gps.hasCoords ? NfColors.danger : accent),
-                      size: 34,
-                      iconSize: 18,
-                      radius: 11,
+                Positioned(
+                  left: -26,
+                  bottom: -34,
+                  child: Container(
+                    width: 108,
+                    height: 108,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.05),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 14, 15, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Baris Atas 1:1 Kartu Member: Badge Shift Emas + Tanggal + Pill Kaca Ganti Shift
+                      Row(
                         children: [
-                          Text(
-                            gps.checking
-                                ? 'Memeriksa posisi GPS...'
-                                : (gps.errorMessage.isNotEmpty
-                                    ? gps.errorMessage
-                                    : (gps.hasCoords
-                                        ? (gps.withinRadius
-                                            ? 'Di Dalam Radius (${gps.distanceMeters!.round()} m / ${geo.radiusMeters.round()} m)'
-                                            : 'Di Luar Radius (${gps.distanceMeters!.round()} m, maks ${geo.radiusMeters.round()} m)')
-                                        : 'GPS belum diperiksa')),
-                            style: TextStyle(
-                              fontSize: 11.8,
-                              fontWeight: FontWeight.w800,
-                              color: gps.withinRadius
-                                  ? const Color(0xFF15803D)
-                                  : (gps.errorMessage.isNotEmpty || gps.hasCoords
-                                      ? NfColors.danger
-                                      : null),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: att != null && att.hasClockedOut
+                                  ? const Color(0xFF4ADE80)
+                                  : const Color(0xFFFBBF24),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  att != null && att.hasClockedOut
+                                      ? Icons.verified_rounded
+                                      : Icons.fingerprint_rounded,
+                                  size: 12,
+                                  color: const Color(0xFF3B2A00),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  att != null && att.hasClockedOut
+                                      ? 'SELESAI'
+                                      : _activeShift.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 9.8,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.3,
+                                    color: Color(0xFF3B2A00),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          if (gps.accuracyMeters != null)
-                            Text(
-                              '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()} m',
-                              style: TextStyle(fontSize: 10.5, color: muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  formatFullDateId(_now),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.2,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  '${_shiftTimeLabel(_activeShift)} WIB',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFDE047),
+                                    fontSize: 11.2,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (att == null)
+                            NfPressScale(
+                              onTap: () {
+                                NfMotion.tap();
+                                setState(
+                                  () => _showShiftPicker = !_showShiftPicker,
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _showShiftPicker
+                                      ? const Color(0xFFFBBF24)
+                                      : Colors.white.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _showShiftPicker
+                                          ? Icons.keyboard_arrow_up_rounded
+                                          : Icons.tune_rounded,
+                                      size: 13.5,
+                                      color: _showShiftPicker
+                                          ? const Color(0xFF3B2A00)
+                                          : Colors.white,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _showShiftPicker ? 'Tutup' : 'Ganti Shift',
+                                      style: TextStyle(
+                                        color: _showShiftPicker
+                                            ? const Color(0xFF3B2A00)
+                                            : Colors.white,
+                                        fontSize: 10.6,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    StaffPillChip(
-                      label: 'Cek GPS',
-                      selected: false,
-                      color: gps.withinRadius
-                          ? const Color(0xFF16A34A)
-                          : NfColors.sky,
-                      compact: true,
-                      onTap: gps.checking ? () {} : vm.refreshGps,
-                    ),
-                  ],
-                ),
-              ),
 
-              // Info Jadwal Hari Ini (jika ada)
-              if (vm.todaySchedule != null) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: vm.todaySchedule!.isNonWork
-                        ? const Color(0xFFFEF3C7)
-                        : accent.withValues(alpha: isDark ? 0.18 : 0.09),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.event_available_rounded,
-                        size: 16,
-                        color: vm.todaySchedule!.isNonWork
-                            ? const Color(0xFF92400E)
-                            : accent,
+                      // Grid 2x2 Pemilih Shift Kaca Transparan
+                      AnimatedSize(
+                        duration: NfMotion.d(NfMotion.medium),
+                        curve: NfMotion.glide,
+                        child: (_showShiftPicker && att == null)
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Column(
+                                  children: [
+                                    for (var row = 0; row < 2; row++) ...[
+                                      if (row > 0) const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          for (var col = 0; col < 2; col++) ...[
+                                            if (col > 0) const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Builder(builder: (_) {
+                                                final sm =
+                                                    shiftMeta[row * 2 + col];
+                                                final sel =
+                                                    _activeShift == sm.name;
+                                                return NfPressScale(
+                                                  onTap: () => setState(() {
+                                                    _selectedShift = sm.name;
+                                                    _showShiftPicker = false;
+                                                  }),
+                                                  child: AnimatedContainer(
+                                                    duration: NfMotion.d(
+                                                      NfMotion.fast,
+                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.all(10),
+                                                    decoration: BoxDecoration(
+                                                      color: sel
+                                                          ? const Color(0xFFFBBF24)
+                                                          : Colors.white
+                                                              .withValues(
+                                                                alpha: 0.14,
+                                                              ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            14,
+                                                          ),
+                                                      border: Border.all(
+                                                        color: sel
+                                                            ? Colors.white
+                                                                .withValues(
+                                                                  alpha: 0.5,
+                                                                )
+                                                            : Colors.white
+                                                                .withValues(
+                                                                  alpha: 0.18,
+                                                                ),
+                                                        width: 1.2,
+                                                      ),
+                                                    ),
+                                                    child: Row(
+                                                      children: [
+                                                        Container(
+                                                          width: 28,
+                                                          height: 28,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: sel
+                                                                ? const Color(
+                                                                        0xFF3B2A00)
+                                                                    .withValues(
+                                                                      alpha: 0.12,
+                                                                    )
+                                                                : Colors.white
+                                                                    .withValues(
+                                                                      alpha: 0.16,
+                                                                    ),
+                                                            borderRadius:
+                                                                BorderRadius
+                                                                    .circular(9),
+                                                          ),
+                                                          child: Icon(
+                                                            sm.icon,
+                                                            size: 15,
+                                                            color: sel
+                                                                ? const Color(
+                                                                    0xFF3B2A00,
+                                                                  )
+                                                                : Colors.white,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(width: 8),
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: [
+                                                              Text(
+                                                                sm.name,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style: TextStyle(
+                                                                  fontSize: 11.5,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w900,
+                                                                  color: sel
+                                                                      ? const Color(
+                                                                          0xFF3B2A00,
+                                                                        )
+                                                                      : Colors
+                                                                          .white,
+                                                                ),
+                                                              ),
+                                                              Text(
+                                                                _shiftTimeLabel(
+                                                                  sm.name,
+                                                                ),
+                                                                style: TextStyle(
+                                                                  fontSize: 10,
+                                                                  color: sel
+                                                                      ? const Color(
+                                                                              0xFF3B2A00)
+                                                                          .withValues(
+                                                                            alpha:
+                                                                                0.78,
+                                                                          )
+                                                                      : Colors
+                                                                          .white
+                                                                          .withValues(
+                                                                            alpha:
+                                                                                0.78,
+                                                                          ),
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
+                                              }),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          vm.todaySchedule!.isNonWork
-                              ? 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}. Masuk darurat wajib isi alasan.'
-                              : 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}${vm.todaySchedule!.note.isNotEmpty ? ' • ${vm.todaySchedule!.note}' : ''}',
-                          style: TextStyle(
-                            fontSize: 11.4,
-                            fontWeight: FontWeight.w700,
-                            color: vm.todaySchedule!.isNonWork
-                                ? const Color(0xFF92400E)
-                                : (isDark ? const Color(0xFF99F6E4) : accent),
+
+                      const SizedBox(height: 12),
+
+                      // Panel Kaca Status GPS + Tombol Cek GPS Emas (1:1 panel poin + tombol Tukar di Kartu Member!)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: gps.withinRadius
+                                ? const Color(0xFF4ADE80).withValues(alpha: 0.45)
+                                : Colors.white.withValues(alpha: 0.18),
                           ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: gps.withinRadius
+                                    ? const Color(0xFF4ADE80)
+                                        .withValues(alpha: 0.24)
+                                    : (gps.hasCoords ||
+                                            gps.errorMessage.isNotEmpty
+                                        ? const Color(0xFFFCA5A5)
+                                            .withValues(alpha: 0.24)
+                                        : Colors.white.withValues(alpha: 0.16)),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: Icon(
+                                gps.withinRadius
+                                    ? Icons.verified_rounded
+                                    : Icons.my_location_rounded,
+                                size: 19,
+                                color: gps.withinRadius
+                                    ? const Color(0xFF86EFAC)
+                                    : (gps.hasCoords ||
+                                            gps.errorMessage.isNotEmpty
+                                        ? const Color(0xFFFECACA)
+                                        : Colors.white),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    gps.checking
+                                        ? 'Memeriksa posisi GPS...'
+                                        : (gps.errorMessage.isNotEmpty
+                                            ? gps.errorMessage
+                                            : (gps.hasCoords
+                                                ? (gps.withinRadius
+                                                    ? 'Di Dalam Radius (${gps.distanceMeters!.round()} m / ${geo.radiusMeters.round()} m)'
+                                                    : 'Di Luar Radius (${gps.distanceMeters!.round()} m, maks ${geo.radiusMeters.round()} m)')
+                                                : 'GPS belum diperiksa')),
+                                    style: TextStyle(
+                                      fontSize: 11.8,
+                                      fontWeight: FontWeight.w800,
+                                      color: gps.withinRadius
+                                          ? const Color(0xFFBBF7D0)
+                                          : (gps.errorMessage.isNotEmpty ||
+                                                  gps.hasCoords
+                                              ? const Color(0xFFFEE2E2)
+                                              : Colors.white),
+                                    ),
+                                  ),
+                                  if (gps.accuracyMeters != null)
+                                    Text(
+                                      '${geo.name} • Akurasi ±${gps.accuracyMeters!.round()} m',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        color:
+                                            Colors.white.withValues(alpha: 0.78),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            NfPressScale(
+                              onTap: gps.checking ? null : vm.refreshGps,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 6.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFBBF24),
+                                  borderRadius: BorderRadius.circular(99),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.16),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  gps.checking ? 'Cek...' : 'Cek GPS',
+                                  style: const TextStyle(
+                                    fontSize: 11.2,
+                                    fontWeight: FontWeight.w900,
+                                    color: Color(0xFF3B2A00),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Info Jadwal Hari Ini (jika ada)
+                      if (vm.todaySchedule != null) ...[
+                        const SizedBox(height: 9),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: vm.todaySchedule!.isNonWork
+                                ? const Color(0xFFFBBF24).withValues(alpha: 0.24)
+                                : Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: vm.todaySchedule!.isNonWork
+                                  ? const Color(0xFFFBBF24)
+                                      .withValues(alpha: 0.48)
+                                  : Colors.white.withValues(alpha: 0.14),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.event_available_rounded,
+                                size: 16,
+                                color: vm.todaySchedule!.isNonWork
+                                    ? const Color(0xFFFDE047)
+                                    : Colors.white,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  vm.todaySchedule!.isNonWork
+                                      ? 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}. Masuk darurat wajib isi alasan.'
+                                      : 'Jadwal hari ini: ${vm.todaySchedule!.shiftName}${vm.todaySchedule!.note.isNotEmpty ? ' • ${vm.todaySchedule!.note}' : ''}',
+                                  style: const TextStyle(
+                                    fontSize: 11.4,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // Banner Alasan Ringkas Kaca Transparan
+                      if (att == null) ...[
+                        const SizedBox(height: 9),
+                        NfPressScale(
+                          onTap: () => setState(
+                            () => _showReasonDrawer = !_showReasonDrawer,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 9,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _needsReason
+                                  ? const Color(0xFFFBBF24)
+                                      .withValues(alpha: 0.22)
+                                  : Colors.white.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: _needsReason
+                                    ? const Color(0xFFFBBF24)
+                                        .withValues(alpha: 0.55)
+                                    : Colors.white.withValues(alpha: 0.15),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  _needsReason
+                                      ? Icons.warning_amber_rounded
+                                      : Icons.edit_note_rounded,
+                                  size: 17,
+                                  color: _needsReason
+                                      ? const Color(0xFFFDE047)
+                                      : Colors.white,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _reasonCtrl.text.trim().isNotEmpty
+                                        ? 'Alasan: ${_reasonCtrl.text.trim()}'
+                                        : (_isLateNow
+                                            ? 'Lewat toleransi ${vm.settings.lateToleranceMinutes} mnt • Ketuk isi alasan'
+                                            : (_isScheduleMismatch
+                                                ? 'Shift beda dari jadwal • Ketuk isi alasan'
+                                                : 'Tambah catatan / alasan absen (opsional)')),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: _needsReason
+                                          ? const Color(0xFFFEF08A)
+                                          : Colors.white,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  _showReasonDrawer
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  size: 18,
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        AnimatedSize(
+                          duration: NfMotion.d(NfMotion.medium),
+                          curve: NfMotion.glide,
+                          child: _showReasonDrawer
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var row = 0; row < 2; row++) ...[
+                                        if (row > 0) const SizedBox(height: 6),
+                                        Row(
+                                          children: [
+                                            for (var col = 0;
+                                                col < 2;
+                                                col++) ...[
+                                              if (col > 0)
+                                                const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Builder(builder: (_) {
+                                                  final r = _quickReasons[
+                                                      row * 2 + col];
+                                                  final sel =
+                                                      _reasonCtrl.text.trim() ==
+                                                          r;
+                                                  return NfPressScale(
+                                                    onTap: () => setState(
+                                                      () =>
+                                                          _reasonCtrl.text = r,
+                                                    ),
+                                                    child: Container(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 7.5,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: sel
+                                                            ? const Color(
+                                                                0xFFFBBF24,
+                                                              )
+                                                            : Colors.white
+                                                                .withValues(
+                                                                  alpha: 0.14,
+                                                                ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(12),
+                                                        border: Border.all(
+                                                          color: Colors.white
+                                                              .withValues(
+                                                                alpha: sel
+                                                                    ? 0.5
+                                                                    : 0.18,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                      child: Text(
+                                                        r,
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                        textAlign:
+                                                            TextAlign.center,
+                                                        style: TextStyle(
+                                                          fontSize: 11,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: sel
+                                                              ? const Color(
+                                                                  0xFF3B2A00,
+                                                                )
+                                                              : Colors.white,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                }),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ],
+                                      const SizedBox(height: 8),
+                                      TextField(
+                                        controller: _reasonCtrl,
+                                        onChanged: (_) => setState(() {}),
+                                        style: const TextStyle(
+                                          color: NfColors.inkLight,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText:
+                                              'Tulis alasan keterlambatan / beda jadwal...',
+                                          hintStyle: TextStyle(
+                                            color: NfColors.mutedLight
+                                                .withValues(alpha: 0.85),
+                                            fontSize: 12,
+                                          ),
+                                          isDense: true,
+                                          filled: true,
+                                          fillColor: Colors.white
+                                              .withValues(alpha: 0.96),
+                                          border: OutlineInputBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            borderSide: BorderSide.none,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+
+                      const SizedBox(height: 13),
+
+                      // Tombol Aksi Utama (Absen Masuk & Absen Pulang — Kontras Tajam di atas Kartu Member!)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _HeroClockButton(
+                              label: 'Absen Masuk',
+                              icon: Icons.camera_alt_rounded,
+                              colors: const [
+                                Color(0xFF22C55E),
+                                Color(0xFF059669),
+                              ],
+                              loading: _submitting && !_pendingIsClockOut,
+                              disabled: att != null || !gps.withinRadius,
+                              onTap: () {
+                                if (_needsReason &&
+                                    _reasonCtrl.text.trim().isEmpty) {
+                                  setState(() => _showReasonDrawer = true);
+                                }
+                                _handleClockAction(isOut: false);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _HeroClockButton(
+                              label: 'Absen Pulang',
+                              icon: Icons.logout_rounded,
+                              colors: const [
+                                Color(0xFF38BDF8),
+                                Color(0xFF2563EB),
+                              ],
+                              loading: _submitting && _pendingIsClockOut,
+                              disabled: att == null ||
+                                  att.hasClockedOut ||
+                                  !gps.withinRadius,
+                              onTap: () => _handleClockAction(isOut: true),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      if (_showNoPhotoFallback) ...[
+                        const SizedBox(height: 10),
+                        _HeroClockButton(
+                          label: _pendingIsClockOut
+                              ? 'Lanjut Absen Pulang Tanpa Foto'
+                              : 'Lanjut Absen Masuk Tanpa Foto',
+                          icon: Icons.bolt_rounded,
+                          colors: const [
+                            Color(0xFFFBBF24),
+                            Color(0xFFD97706),
+                          ],
+                          loading: _submitting,
+                          disabled: false,
+                          height: 44,
+                          onTap: () => _handleClockAction(
+                            isOut: _pendingIsClockOut,
+                            skipCamera: true,
+                          ),
+                        ),
+                      ],
+
+                      const SizedBox(height: 11),
+                      // Strip Status Absen Hari Ini (1:1 strip bawah Riwayat Poin di Kartu Member!)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 9.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            if (att != null && att.hasClockedOut)
+                              const NfStrokeCheckmark(
+                                size: 20,
+                                color: Color(0xFF86EFAC),
+                              )
+                            else
+                              Icon(
+                                att == null
+                                    ? Icons.schedule_rounded
+                                    : Icons.work_history_rounded,
+                                size: 17,
+                                color: att == null
+                                    ? Colors.white.withValues(alpha: 0.85)
+                                    : const Color(0xFFFDE047),
+                              ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                att == null
+                                    ? 'Belum absen masuk hari ini.'
+                                    : (att.hasClockedOut
+                                        ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
+                                        : 'Sedang bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
+                                style: const TextStyle(
+                                  fontSize: 11.6,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-
-              // Banner Alasan Ringkas (Tertutup rapi secara default agar tidak menumpuk!)
-              if (att == null) ...[
-                const SizedBox(height: 10),
-                NfPressScale(
-                  onTap: () =>
-                      setState(() => _showReasonDrawer = !_showReasonDrawer),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _needsReason
-                          ? const Color(0xFFEA580C)
-                              .withValues(alpha: isDark ? 0.22 : 0.10)
-                          : (isDark ? Colors.white.withValues(alpha: 0.05) : NfColors.ivory),
-                      borderRadius: BorderRadius.circular(14),
-                      border: _needsReason
-                          ? Border.all(
-                              color: const Color(0xFFEA580C)
-                                  .withValues(alpha: 0.28),
-                            )
-                          : null,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _needsReason
-                              ? Icons.warning_amber_rounded
-                              : Icons.edit_note_rounded,
-                          size: 17,
-                          color: _needsReason
-                              ? const Color(0xFFEA580C)
-                              : accent,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            _reasonCtrl.text.trim().isNotEmpty
-                                ? 'Alasan: ${_reasonCtrl.text.trim()}'
-                                : (_isLateNow
-                                    ? 'Lewat toleransi ${vm.settings.lateToleranceMinutes} mnt • Ketuk isi alasan'
-                                    : (_isScheduleMismatch
-                                        ? 'Shift beda dari jadwal • Ketuk isi alasan'
-                                        : 'Tambah catatan / alasan absen (opsional)')),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: _needsReason
-                                  ? const Color(0xFFC2410C)
-                                  : (isDark ? NfColors.inkDark : NfColors.inkLight),
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          _showReasonDrawer
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          size: 18,
-                          color: _needsReason ? const Color(0xFFEA580C) : muted,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                AnimatedSize(
-                  duration: NfMotion.d(NfMotion.medium),
-                  curve: NfMotion.glide,
-                  child: _showReasonDrawer
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var row = 0; row < 2; row++) ...[
-                                if (row > 0) const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    for (var col = 0; col < 2; col++) ...[
-                                      if (col > 0) const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Builder(builder: (_) {
-                                          final r = _quickReasons[row * 2 + col];
-                                          final sel =
-                                              _reasonCtrl.text.trim() == r;
-                                          return StaffPillChip(
-                                            label: r,
-                                            selected: sel,
-                                            color: const Color(0xFFEA580C),
-                                            compact: true,
-                                            onTap: () => setState(
-                                              () => _reasonCtrl.text = r,
-                                            ),
-                                          );
-                                        }),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ],
-                              const SizedBox(height: 8),
-                              TextField(
-                                controller: _reasonCtrl,
-                                onChanged: (_) => setState(() {}),
-                                decoration: InputDecoration(
-                                  hintText:
-                                      'Tulis alasan keterlambatan / beda jadwal...',
-                                  isDense: true,
-                                  filled: true,
-                                  fillColor: isDark
-                                      ? NfColors.elevatedDark
-                                      : NfColors.ivory,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide.none,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-
-              const SizedBox(height: 14),
-
-              // Tombol Aksi Gradien Penuh Warna (Absen Masuk & Absen Pulang)
-              Row(
-                children: [
-                  Expanded(
-                    child: StaffGradientButton(
-                      label: 'Absen Masuk',
-                      icon: Icons.camera_alt_rounded,
-                      colors: const [Color(0xFF10B981), Color(0xFF0F766E)],
-                      loading: _submitting && !_pendingIsClockOut,
-                      disabled: att != null || !gps.withinRadius,
-                      onTap: () {
-                        if (_needsReason && _reasonCtrl.text.trim().isEmpty) {
-                          setState(() => _showReasonDrawer = true);
-                        }
-                        _handleClockAction(isOut: false);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: StaffGradientButton(
-                      label: 'Absen Pulang',
-                      icon: Icons.logout_rounded,
-                      colors: const [Color(0xFF0EA5E9), Color(0xFF2563EB)],
-                      loading: _submitting && _pendingIsClockOut,
-                      disabled:
-                          att == null || att.hasClockedOut || !gps.withinRadius,
-                      onTap: () => _handleClockAction(isOut: true),
-                    ),
-                  ),
-                ],
-              ),
-
-              if (_showNoPhotoFallback) ...[
-                const SizedBox(height: 10),
-                StaffGradientButton(
-                  label: _pendingIsClockOut
-                      ? 'Lanjut Absen Pulang Tanpa Foto'
-                      : 'Lanjut Absen Masuk Tanpa Foto',
-                  icon: Icons.bolt_rounded,
-                  colors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
-                  loading: _submitting,
-                  height: 42,
-                  onTap: () => _handleClockAction(
-                    isOut: _pendingIsClockOut,
-                    skipCamera: true,
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 12),
-              // Box Status Absen Hari Ini
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: att == null
-                      ? (isDark ? Colors.white.withValues(alpha: 0.05) : NfColors.ivory)
-                      : accent.withValues(alpha: isDark ? 0.20 : 0.10),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(
-                  children: [
-                    if (att != null && att.hasClockedOut)
-                      NfStrokeCheckmark(size: 22, color: accent)
-                    else
-                      Icon(
-                        att == null
-                            ? Icons.schedule_rounded
-                            : Icons.work_history_rounded,
-                        size: 18,
-                        color: att == null ? muted : accent,
-                      ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        att == null
-                            ? 'Belum absen masuk hari ini.'
-                            : (att.hasClockedOut
-                                ? 'Selesai bertugas • ${formatIsoTimeWib(att.clockInTime)} – ${formatIsoTimeWib(att.clockOutTime)} (${att.durationText})'
-                                : 'Sedang bertugas (${att.shiftName}) sejak ${formatIsoTimeWib(att.clockInTime)} WIB • ${att.status}'),
-                        style: const TextStyle(
-                          fontSize: 11.8,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1610,6 +1919,102 @@ class _ShiftPill extends StatelessWidget {
       child: Text(
         shiftName,
         style: TextStyle(fontSize: 10.8, fontWeight: FontWeight.w800, color: c),
+      ),
+    );
+  }
+}
+
+/// Tombol aksi Absen Masuk / Pulang berbingkai terang agar menonjol di atas kartu gradien ala Kartu Member.
+class _HeroClockButton extends StatelessWidget {
+  const _HeroClockButton({
+    required this.label,
+    required this.icon,
+    required this.colors,
+    required this.onTap,
+    this.loading = false,
+    this.disabled = false,
+    this.height = 48,
+  });
+
+  final String label;
+  final IconData icon;
+  final List<Color> colors;
+  final VoidCallback? onTap;
+  final bool loading;
+  final bool disabled;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOff = disabled || onTap == null;
+    final active = !isOff && !loading;
+    return NfPressScale(
+      onTap: active ? onTap : null,
+      child: AnimatedContainer(
+        duration: NfMotion.d(NfMotion.fast),
+        height: height,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          gradient: isOff
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: colors,
+                ),
+          color: isOff ? Colors.white.withValues(alpha: 0.14) : null,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: isOff ? 0.20 : 0.36),
+            width: 1.15,
+          ),
+          boxShadow: isOff
+              ? null
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 12,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+        ),
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: NfMotion.d(NfMotion.fast),
+            child: loading
+                ? const NfFruitMorphLoader(
+                    key: ValueKey('hero_btn_load'),
+                    size: 20,
+                    strokeWidth: 2.0,
+                    color: Colors.white,
+                  )
+                : Row(
+                    key: ValueKey('$label-$isOff'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        icon,
+                        size: 17.5,
+                        color: Colors.white.withValues(alpha: isOff ? 0.65 : 1),
+                      ),
+                      const SizedBox(width: 7),
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white
+                                .withValues(alpha: isOff ? 0.72 : 1),
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
