@@ -15,8 +15,8 @@ class OfficeConfig {
   static const String oauthRedirectUrl =
       'id.my.nutrifresh.office://login-callback';
 
-  static const String appVersion = '2.3.4';
-  static const int buildNumber = 20000007;
+  static const String appVersion = '2.3.5';
+  static const int buildNumber = 20000008;
 
   static const String updateManifestUrl =
       'https://github.com/nutrifresh-create/nutrifresh-apps/releases/download/latest-apks/update-office.json';

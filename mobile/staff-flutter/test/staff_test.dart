@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:nutrifresh_staff/core/config/staff_config.dart';
+import 'package:nutrifresh_staff/core/services/staff_permission_helper.dart';
 import 'package:nutrifresh_staff/core/utils/staff_image_compressor.dart';
 
 import 'package:nutrifresh_staff/core/utils/qris_engine.dart';
@@ -228,6 +230,42 @@ void main() {
       final outImg = img.decodeJpg(jpg);
       expect(outImg, isNotNull);
       expect(outImg!.width, lessThanOrEqualTo(640));
+    });
+  });
+
+  group('v2.1.8 — Smart Pre-Permission & Direct Settings', () {
+    test('StaffPermissionHelper enforces 3-day cooldown & max 3 auto prompts', () {
+      const dayMs = 24 * 60 * 60 * 1000;
+      const now = 1700000000000;
+      expect(
+        StaffPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: true,
+          dismissCount: 0,
+          lastDismissMs: 0,
+          nowMs: now,
+        ),
+        isFalse,
+      );
+      expect(
+        StaffPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs,
+          nowMs: now,
+        ),
+        isFalse,
+      );
+      expect(
+        StaffPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs * 3,
+          nowMs: now,
+        ),
+        isTrue,
+      );
+      expect(StaffConfig.appVersion, '2.1.8');
+      expect(StaffConfig.buildNumber, 20000010);
     });
   });
 }

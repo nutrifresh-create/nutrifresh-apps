@@ -2382,6 +2382,7 @@ class _PosBannerStudioSheetState extends State<PosBannerStudioSheet> {
                       child: TextField(
                         controller: _tickerCtrl,
                         decoration: const InputDecoration(
+                          labelText: 'Teks Pengumuman Berjalan',
                           hintText: 'Misal: Durian Montong baru turun hari ini! Pengiriman mulai 08.00 WIB',
                           isDense: true,
                         ),

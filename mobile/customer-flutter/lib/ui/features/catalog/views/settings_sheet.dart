@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -107,22 +108,14 @@ class _CatalogSettingsSheetState extends State<CatalogSettingsSheet>
 
   Future<void> _requestPermission(Permission p) async {
     if (kIsWeb) return;
-    NfMotion.tap();
-    try {
-      final res = await p.request();
-      if (res.isPermanentlyDenied) {
-        await openAppSettings();
-      }
-      await _loadPermissions();
-    } catch (_) {
-      await openAppSettings();
-    }
+    await NfPermissionHelper.requestOrOpenDirect(context, p);
+    await _loadPermissions();
   }
 
   String _permLabel(PermissionStatus? st) {
     if (st == null) return 'Cek...';
     if (st.isGranted || st.isLimited) return 'Aktif';
-    if (st.isPermanentlyDenied) return 'Pengaturan HP';
+    if (st.isPermanentlyDenied) return 'Buka Saklar';
     return 'Izinkan';
   }
 

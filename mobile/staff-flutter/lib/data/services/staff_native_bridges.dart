@@ -95,7 +95,7 @@ class StaffPushBridge {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(nfStaffFirebaseBgHandler);
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission(alert: true, badge: true, sound: true);
+      await fm.getNotificationSettings();
       final tok = await fm.getToken();
       if (tok != null && tok.isNotEmpty) {
         _lastToken = tok;

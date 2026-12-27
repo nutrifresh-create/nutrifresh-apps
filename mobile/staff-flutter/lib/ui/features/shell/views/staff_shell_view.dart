@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/config/staff_config.dart';
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/staff_permission_helper.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -66,6 +67,7 @@ class _StaffShellViewState extends State<StaffShellView>
   Timer? _ambientTimer;
   Timer? _clockTimer;
   Timer? _updateTimer;
+  Timer? _notifPromptTimer;
   bool _updateChecked = false;
   DateTime _now = DateTime.now();
   late final AnimationController _artCtrl;
@@ -124,6 +126,9 @@ class _StaffShellViewState extends State<StaffShellView>
       );
     });
     _updateTimer = Timer(const Duration(seconds: 3), _checkAutoUpdate);
+    _notifPromptTimer = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) StaffPermissionHelper.maybePromptNotification(context);
+    });
   }
 
   Future<void> _checkAutoUpdate() async {
@@ -151,6 +156,7 @@ class _StaffShellViewState extends State<StaffShellView>
     _ambientTimer?.cancel();
     _clockTimer?.cancel();
     _updateTimer?.cancel();
+    _notifPromptTimer?.cancel();
     _artCtrl.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();

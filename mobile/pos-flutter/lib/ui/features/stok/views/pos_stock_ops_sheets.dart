@@ -2713,24 +2713,29 @@ class _PosDurianHoldsSheetState extends State<PosDurianHoldsSheet> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButtonFormField<String>(
-                            key: ValueKey('dur_pay_$_payStatus'),
-                            initialValue: _payStatus,
-                            isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Status Bayar', isDense: true),
-                            items: const [
-                              DropdownMenuItem(value: 'Lunas', child: Text('Lunas')),
-                              DropdownMenuItem(value: 'DP', child: Text('DP')),
-                              DropdownMenuItem(value: 'Belum Bayar', child: Text('Belum Bayar')),
-                              DropdownMenuItem(value: 'Garansi Tukar', child: Text('Garansi Tukar')),
-                            ],
-                            onChanged: (v) {
-                              if (v != null) setState(() => _payStatus = v);
-                            },
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Status Bayar',
+                        style: TextStyle(fontSize: 11.4, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final st in const ['Lunas', 'DP', 'Belum Bayar', 'Garansi Tukar'])
+                          PosPillChip(
+                            label: st,
+                            selected: _payStatus == st,
+                            color: const Color(0xFFD97706),
+                            compact: true,
+                            onTap: () => setState(() => _payStatus = st),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 8),

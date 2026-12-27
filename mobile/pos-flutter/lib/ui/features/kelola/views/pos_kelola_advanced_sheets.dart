@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/pos_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -777,18 +778,14 @@ class _PosBranchShippingSheetState extends State<PosBranchShippingSheet> {
   }
 
   Future<void> _captureGps() async {
+    final allowed = await PosPermissionHelper.ensureLocation(
+      context,
+      subtitle:
+          'Lokasi dipakai untuk menangkap koordinat gerai cabang secara otomatis.',
+    );
+    if (!allowed || !mounted) return;
     setState(() => _capturingGps = true);
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        if (mounted) {
-          PosToast.show(context, 'Izin lokasi GPS ditolak. Aktifkan izin lokasi di Pengaturan HP.', isWarning: true);
-        }
-        return;
-      }
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,

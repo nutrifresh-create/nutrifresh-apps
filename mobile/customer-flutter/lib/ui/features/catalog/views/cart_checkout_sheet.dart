@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -67,6 +69,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
   String _paymentMethod = 'QRIS'; // 'QRIS' | 'Transfer Bank' | 'Cash / Tunai'
   String? _createdOrderCode;
   String? _createdReceiptToken;
+  bool _notifGrantedOnSuccess = true;
   String? _errorMsg;
   bool _showWaFallback = false;
   String? _voucherFeedback;
@@ -325,6 +328,12 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
         _createdOrderCode = code;
         _createdReceiptToken = tok;
       });
+      if (!kIsWeb) {
+        unawaited(() async {
+          final ok = await NfPermissionHelper.isNotificationGranted();
+          if (mounted) setState(() => _notifGrantedOnSuccess = ok);
+        }());
+      }
       if (openWaAfter && code.isNotEmpty) {
         final itemsText = cartSnapshot
             .map((e) => '• ${e.displayQty} ${e.name} (${formatRupiah(e.subtotal)})')
@@ -1372,6 +1381,15 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(
+                'Kode Voucher / Promo (opsional)',
+                style: TextStyle(
+                  fontSize: 11.2,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                ),
+              ),
+              const SizedBox(height: 5),
               Row(
                 children: [
                   Expanded(
@@ -1394,7 +1412,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           isDense: true,
-                          hintText: 'Ketik kode voucher (jika ada)',
+                          hintText: 'Contoh: FRESH10',
                           hintStyle: TextStyle(fontSize: 12.2),
                         ),
                       ),
@@ -1821,7 +1839,75 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             ),
           ),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 16),
+        if (!kIsWeb && !_notifGrantedOnSuccess) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF152920)
+                  : const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: NfColors.emerald.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.notifications_active_rounded,
+                  color: NfColors.emerald,
+                  size: 22,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Mau langsung dikabari begitu buah selesai ditimbang & QRIS siap?',
+                    style: TextStyle(
+                      fontSize: 12.2,
+                      fontWeight: FontWeight.w700,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: NfColors.emerald,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                  onPressed: () async {
+                    final ok = await NfPermissionHelper.ensureNotification(
+                      context,
+                      contextual: true,
+                      recordDismiss: true,
+                      title: 'Kabari Saat Buah Ditimbang?',
+                      subtitle:
+                          'Aktifkan notifikasi agar Anda langsung dapat info total final, QRIS siap bayar, dan kurir OTW untuk pesanan #$_createdOrderCode.',
+                    );
+                    if (mounted && ok) {
+                      setState(() => _notifGrantedOnSuccess = true);
+                    }
+                  },
+                  child: const Text(
+                    'Aktifkan',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         NfStaggeredEntrance(
           index: 4,
           child: NfPrimaryButton(

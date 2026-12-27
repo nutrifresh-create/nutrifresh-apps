@@ -288,6 +288,7 @@ class PushNotificationService {
     required ValueChanged<NfIncomingPush> onForegroundMessage,
     required ValueChanged<NfIncomingPush> onMessageTap,
     String currentPhone = '',
+    bool requestSystemPermission = false,
   }) async {
     // Selalu perbarui referensi callback terbaru agar tidak memanggil ShopShellView yang sudah disposed.
     _onTokenCb = onToken;
@@ -339,11 +340,13 @@ class PushNotificationService {
         sound: true,
       );
 
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      final settings = requestSystemPermission
+          ? await messaging.requestPermission(
+              alert: true,
+              badge: true,
+              sound: true,
+            )
+          : await messaging.getNotificationSettings();
       final granted = settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional;
       diagnostics.value = diagnostics.value.copyWith(permissionGranted: granted);

@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/pos_permission_helper.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 
@@ -274,12 +275,12 @@ class _PosScannerPageState extends State<PosScannerPage> {
               icon: Icons.camera_alt_rounded,
               title: 'Izin Kamera Diperlukan',
               subtitle: _permPermanentlyDenied
-                  ? 'Izin kamera ditolak permanen. Buka Pengaturan Aplikasi lalu aktifkan Kamera.'
+                  ? 'Izin kamera ditolak permanen. Buka halaman izin lalu aktifkan Kamera.'
                   : 'Aktifkan akses kamera untuk memindai stiker timbangan EAN-13, PLU buah & QR Member.',
-              primaryLabel: _permPermanentlyDenied ? 'Buka Pengaturan Izin' : 'Izinkan Kamera',
+              primaryLabel: _permPermanentlyDenied ? 'Buka Izin Kamera' : 'Izinkan Kamera',
               onPrimary: () async {
                 if (_permPermanentlyDenied) {
-                  await openAppSettings();
+                  await PosPermissionHelper.openDirectSetting('camera');
                 }
                 await _initCamera();
               },

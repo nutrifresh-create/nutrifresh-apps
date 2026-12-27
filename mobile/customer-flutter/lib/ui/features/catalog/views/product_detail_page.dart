@@ -1751,7 +1751,8 @@ class _NotesCard extends StatelessWidget {
               onChanged: (_) => onChanged(),
               decoration: const InputDecoration(
                 border: InputBorder.none,
-                hintText: 'Atau ketik catatan lain...',
+                labelText: 'Catatan Khusus (opsional)',
+                hintText: 'Contoh: Pilih yang agak mengkal / kupas sekalian',
               ),
             ),
           ),

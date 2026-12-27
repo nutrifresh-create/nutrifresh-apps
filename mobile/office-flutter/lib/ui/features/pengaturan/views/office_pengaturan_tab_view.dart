@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/config/office_config.dart';
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/office_permission_helper.dart';
 import '../../../../core/services/office_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/office_input_formatters.dart';
@@ -329,23 +330,13 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
   }
 
   Future<void> _captureCurrentGps() async {
+    final allowed = await OfficePermissionHelper.ensureLocation(
+      context,
+      subtitle: 'Lokasi dipakai untuk mengambil koordinat toko cabang secara otomatis.',
+    );
+    if (!allowed || !mounted) return;
     setState(() => _capturingGps = true);
     try {
-      final svcEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!svcEnabled) {
-        if (mounted) {
-          OfficeToast.show(context, 'Layanan GPS perangkat mati. Aktifkan Lokasi/GPS terlebih dahulu.', isWarning: true);
-        }
-        return;
-      }
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        if (mounted) OfficeToast.show(context, 'Izin lokasi diperlukan untuk mengambil titik GPS toko.', isWarning: true);
-        return;
-      }
       final pos = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
       );
@@ -934,31 +925,105 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
               const SizedBox(height: 10),
               TextField(controller: _mapsUrlCtrl, decoration: const InputDecoration(labelText: 'URL Google Maps Toko', prefixIcon: Icon(Icons.map_outlined))),
               const SizedBox(height: 10),
+              // 2 opsi Kurir Default: Radio Card full-tappable (SlavaUX Ep. 09 — bukan dropdown 2 opsi!)
+              const Text(
+                'Kurir Default Pengiriman',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
               Row(
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: OfficeStoreSettings.normalizeDeliveryChannel(_deliveryChannel),
-                      decoration: const InputDecoration(labelText: 'Kurir Default'),
-                      items: const [
-                        DropdownMenuItem(value: 'ojol', child: Text('Ojol / Maxim (Pihak Ketiga)')),
-                        DropdownMenuItem(value: 'staff', child: Text('Kurir Internal Staf')),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _deliveryChannel = v);
-                      },
+                  for (final opt in const [
+                    (value: 'ojol', label: 'Ojol / Maxim', sub: 'Pihak Ketiga', icon: Icons.local_taxi_rounded),
+                    (value: 'staff', label: 'Kurir Internal', sub: 'Staf Toko', icon: Icons.two_wheeler_rounded),
+                  ]) ...[
+                    if (opt.value == 'staff') const SizedBox(width: 8),
+                    Expanded(
+                      child: Builder(
+                        builder: (ctx) {
+                          final active =
+                              OfficeStoreSettings.normalizeDeliveryChannel(_deliveryChannel) ==
+                                  opt.value;
+                          final isDark = Theme.of(ctx).brightness == Brightness.dark;
+                          const c = Color(0xFF0F766E);
+                          return NfPressScale(
+                            onTap: () => setState(() => _deliveryChannel = opt.value),
+                            child: AnimatedContainer(
+                              duration: NfMotion.fast,
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? c.withValues(alpha: isDark ? 0.24 : 0.09)
+                                    : (isDark
+                                        ? Colors.white.withValues(alpha: 0.04)
+                                        : const Color(0xFFF6F8F5)),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  width: active ? 1.8 : 1,
+                                  color: active
+                                      ? c
+                                      : (isDark
+                                          ? NfColors.hairlineDark
+                                          : NfColors.hairlineLight),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    active
+                                        ? Icons.radio_button_checked_rounded
+                                        : Icons.radio_button_off_rounded,
+                                    size: 18,
+                                    color: active ? c : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          opt.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.2,
+                                            fontWeight: FontWeight.w800,
+                                            color: active ? c : null,
+                                          ),
+                                        ),
+                                        Text(
+                                          opt.sub,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            color: isDark
+                                                ? NfColors.mutedDark
+                                                : NfColors.mutedLight,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _freeShipCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [NfThousandsInputFormatter()],
-                      decoration: const InputDecoration(labelText: 'Min. Gratis Ongkir', prefixText: 'Rp '),
-                    ),
-                  ),
+                  ],
                 ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _freeShipCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [NfThousandsInputFormatter()],
+                decoration: const InputDecoration(
+                  labelText: 'Min. Gratis Ongkir',
+                  prefixText: 'Rp ',
+                ),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -1814,7 +1879,9 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          await Permission.notification.request();
+                          await OfficePermissionHelper.requestOrOpenDirect(
+                            Permission.notification,
+                          );
                           if (context.mounted) OfficeToast.show(context, 'Status izin notifikasi diperbarui.', isSuccess: true);
                         },
                         icon: const Icon(Icons.notifications_active_outlined, size: 17),
@@ -1825,7 +1892,9 @@ class _OfficePengaturanTabViewState extends State<OfficePengaturanTabView> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () async {
-                          await Permission.locationWhenInUse.request();
+                          await OfficePermissionHelper.requestOrOpenDirect(
+                            Permission.locationWhenInUse,
+                          );
                           if (context.mounted) OfficeToast.show(context, 'Status izin lokasi diperbarui.', isSuccess: true);
                         },
                         icon: const Icon(Icons.location_on_outlined, size: 17),

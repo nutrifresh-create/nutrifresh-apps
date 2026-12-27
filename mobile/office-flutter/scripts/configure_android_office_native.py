@@ -212,6 +212,7 @@ class MainActivity : FlutterActivity() {
         private const val NOTIF_CHANNEL = "id.my.nutrifresh.office/notif"
         private const val UPDATER_CHANNEL = "id.my.nutrifresh.office/updater"
         private const val FILES_CHANNEL = "id.my.nutrifresh.office/files"
+        private const val SETTINGS_CHANNEL = "id.my.nutrifresh/settings"
 
         @Volatile
         var isForeground: Boolean = false
@@ -480,6 +481,79 @@ class MainActivity : FlutterActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+
+        // 4. Channel Lompat Langsung ke Saklar Izin Perangkat Android
+        MethodChannel(messenger, SETTINGS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "openDirectSetting" -> {
+                    val target = (call.argument<String>("target") ?: "app_details").trim().lowercase()
+                    result.success(openDirectSetting(target))
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun openDirectSetting(target: String): String {
+        fun openAppDetails(highlightPerm: Boolean): String {
+            return try {
+                val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (highlightPerm) {
+                        putExtra(":settings:fragment_args_key", "permission_settings")
+                        val b = Bundle().apply {
+                            putString(":settings:fragment_args_key", "permission_settings")
+                        }
+                        putExtra(":settings:show_fragment_args", b)
+                    }
+                }
+                startActivity(i)
+                "app_details"
+            } catch (_: Throwable) {
+                "failed"
+            }
+        }
+
+        return when (target) {
+            "notification" -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    try {
+                        val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                            putExtra("app_package", packageName)
+                            putExtra("app_uid", applicationInfo.uid)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(i)
+                        return "direct_toggle"
+                    } catch (_: Throwable) {}
+                }
+                openAppDetails(false)
+            }
+            "location_service" -> {
+                try {
+                    val i = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(i)
+                    return "direct_toggle"
+                } catch (_: Throwable) {}
+                openAppDetails(true)
+            }
+            "location", "camera", "photos" -> {
+                try {
+                    val miui = Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                        putExtra("extra_pkgname", packageName)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(miui)
+                    return "direct_permissions"
+                } catch (_: Throwable) {}
+                openAppDetails(true)
+            }
+            else -> openAppDetails(true)
         }
     }
 

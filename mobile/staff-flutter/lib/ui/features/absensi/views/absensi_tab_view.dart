@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/staff_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -150,6 +151,20 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
 
     Uint8List? photoBytes;
     if (!skipCamera) {
+      final camOk = await StaffPermissionHelper.ensureCamera(
+        context,
+        subtitle: 'Kamera depan dipakai untuk foto selfie absensi masuk/pulang.',
+      );
+      if (!camOk) {
+        if (mounted) {
+          setState(() {
+            _showNoPhotoFallback = true;
+            _pendingIsClockOut = isOut;
+          });
+        }
+        return;
+      }
+      if (!mounted) return;
       try {
         final shot = await _picker.pickImage(
           source: ImageSource.camera,
@@ -889,7 +904,19 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                             ),
                             const SizedBox(width: 8),
                             NfPressScale(
-                              onTap: gps.checking ? null : vm.refreshGps,
+                              onTap: gps.checking
+                                  ? null
+                                  : () async {
+                                      final ok =
+                                          await StaffPermissionHelper.ensureLocation(
+                                        context,
+                                        subtitle:
+                                            'GPS dibutuhkan untuk memverifikasi jarak radius toko saat absensi.',
+                                      );
+                                      if (ok && mounted) {
+                                        await vm.refreshGps();
+                                      }
+                                    },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 10.5,
@@ -1113,6 +1140,19 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                         ],
                                       ),
                                       const SizedBox(height: 8),
+                                      Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          'Alasan Keterlambatan / Beda Jadwal',
+                                          style: TextStyle(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.90),
+                                            fontSize: 11.2,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
                                       TextField(
                                         controller: _reasonCtrl,
                                         onChanged: (_) => setState(() {}),
@@ -1123,7 +1163,7 @@ class _AbsensiTabViewState extends State<AbsensiTabView> {
                                         ),
                                         decoration: InputDecoration(
                                           hintText:
-                                              'Tulis alasan keterlambatan / beda jadwal...',
+                                              'Contoh: Macet di jalan / ganti shift rekan',
                                           hintStyle: TextStyle(
                                             color: NfColors.mutedLight
                                                 .withValues(alpha: 0.85),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nutrifresh_pos/core/utils/pos_image_watermark.dart';
+import 'package:nutrifresh_pos/core/services/pos_permission_helper.dart';
 import 'package:nutrifresh_pos/core/config/pos_config.dart';
 import 'package:nutrifresh_pos/core/services/pos_update_service.dart';
 import 'package:nutrifresh_pos/core/services/nf_file_share.dart';
@@ -1534,8 +1535,8 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.13');
-      expect(PosConfig.buildNumber, 20000034);
+      expect(PosConfig.appVersion, '2.8.14');
+      expect(PosConfig.buildNumber, 20000035);
     });
   });
 
@@ -1662,6 +1663,28 @@ Alamat: Jl. Rinjani 12
       expect(cleared.stock, 8500);
       final vmGuard = PosViewModel();
       await expectLater(vmGuard.clearOlahanStock(product: cleared), throwsException);
+
+      // v2.8.14: Smart Pre-Permission 3-day cooldown
+      const dayMs = 24 * 60 * 60 * 1000;
+      const now = 1700000000000;
+      expect(
+        PosPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs,
+          nowMs: now,
+        ),
+        isFalse,
+      );
+      expect(
+        PosPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs * 3,
+          nowMs: now,
+        ),
+        isTrue,
+      );
     });
   });
 }

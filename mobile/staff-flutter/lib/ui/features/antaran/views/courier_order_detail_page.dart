@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/staff_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -55,6 +56,13 @@ class _CourierOrderDetailPageState extends State<CourierOrderDetailPage> {
   }
 
   Future<void> _pickProofPhoto(ImageSource source) async {
+    if (source == ImageSource.camera) {
+      final ok = await StaffPermissionHelper.ensureCamera(
+        context,
+        subtitle: 'Kamera dibutuhkan untuk memotret bukti serah terima barang ke pelanggan.',
+      );
+      if (!ok || !mounted) return;
+    }
     try {
       final f = await _picker.pickImage(
         source: source,
@@ -85,6 +93,11 @@ class _CourierOrderDetailPageState extends State<CourierOrderDetailPage> {
   }
 
   Future<void> _pickAndSendChatPhoto(CourierOrder ord) async {
+    final ok = await StaffPermissionHelper.ensureCamera(
+      context,
+      subtitle: 'Kamera dibutuhkan untuk mengambil foto kondisi pesanan / lokasi rumah pelanggan.',
+    );
+    if (!ok || !mounted) return;
     try {
       final f = await _picker.pickImage(
         source: ImageSource.camera,

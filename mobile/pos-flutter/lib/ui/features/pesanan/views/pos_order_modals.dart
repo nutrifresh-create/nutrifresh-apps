@@ -1272,6 +1272,7 @@ class _PosCreatePoSheetState extends State<PosCreatePoSheet> {
                         maxLines: 4,
                         style: const TextStyle(fontSize: 11.8),
                         decoration: const InputDecoration(
+                          labelText: 'Teks Pesanan WhatsApp (1 atau Banyak PO)',
                           hintText: 'Tempel 1 PO atau langsung daftar banyak PO bernomor:\n1. Bu Rina - 2 parsel 200rb jam 09.00 diantar Jl. Rinjani (Lunas)\n2. Pak Budi - 1 buket 150rb jam 11.00 diambil di toko',
                           isDense: true,
                         ),

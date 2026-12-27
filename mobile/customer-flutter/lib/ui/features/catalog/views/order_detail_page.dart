@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_fruit_image.dart';
@@ -148,6 +150,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Future<void> _uploadProof(OnlineOrderSummary ord) async {
     final src = await _pickSource();
     if (src == null || !mounted) return;
+    if (src == ImageSource.camera) {
+      final ok = await NfPermissionHelper.ensureCamera(
+        context,
+        subtitle: 'Kamera dipakai untuk memotret bukti pembayaran pesanan #${ord.orderCode}.',
+      );
+      if (!ok || !mounted) return;
+    }
     setState(() => _uploadingProof = true);
     try {
       final file = await _picker.pickImage(
@@ -170,6 +179,18 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
         'Bukti bayar terkirim! Toko segera memverifikasi.',
         isSuccess: true,
       );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      if (code.contains('photo') || code.contains('gallery') || code.contains('denied')) {
+        if (src == ImageSource.camera) {
+          await NfPermissionHelper.ensureCamera(context);
+        } else {
+          await NfPermissionHelper.showPhotosRecovery(context);
+        }
+      } else {
+        NfToast.show(context, 'Gagal mengunggah bukti: ${e.message ?? e.code}', isError: true);
+      }
     } catch (e) {
       if (!mounted) return;
       NfToast.show(context, 'Gagal mengunggah bukti: $e', isError: true);
@@ -181,6 +202,13 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
   Future<void> _sendChatImage(OnlineOrderSummary ord) async {
     final src = await _pickSource();
     if (src == null || !mounted) return;
+    if (src == ImageSource.camera) {
+      final ok = await NfPermissionHelper.ensureCamera(
+        context,
+        subtitle: 'Kamera dipakai untuk mengambil foto pesanan yang akan dikirim ke kasir.',
+      );
+      if (!ok || !mounted) return;
+    }
     setState(() => _sending = true);
     try {
       final file = await _picker.pickImage(
@@ -204,6 +232,18 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
       if (!mounted) return;
       NfMotion.tap();
       _scrollToBottom();
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      if (code.contains('photo') || code.contains('gallery') || code.contains('denied')) {
+        if (src == ImageSource.camera) {
+          await NfPermissionHelper.ensureCamera(context);
+        } else {
+          await NfPermissionHelper.showPhotosRecovery(context);
+        }
+      } else {
+        NfToast.show(context, 'Gagal mengirim foto: ${e.message ?? e.code}', isError: true);
+      }
     } catch (e) {
       if (!mounted) return;
       NfToast.show(context, 'Gagal mengirim foto: $e', isError: true);
@@ -344,7 +384,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                         controller: noteCtrl,
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Catatan tambahan (opsional)...',
+                          labelText: 'Catatan Tambahan (opsional)',
+                          hintText: 'Contoh: Mau ganti alamat / jadwal kirim',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -491,7 +532,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
                         maxLines: 2,
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Tulis ulasan singkat Anda (opsional)...',
+                          labelText: 'Ulasan Singkat (opsional)',
+                          hintText: 'Contoh: Buahnya segar, manis, timbangan pas',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),

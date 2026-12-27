@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/map_link_resolver.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -500,6 +501,7 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
                 maxLines: 2,
                 autofocus: true,
                 decoration: InputDecoration(
+                  labelText: 'Link Google Maps / Koordinat',
                   hintText: 'https://maps.app.goo.gl/... atau -7.717, 109.015',
                   hintStyle: const TextStyle(fontSize: 12),
                   filled: true,
@@ -562,20 +564,14 @@ class _AddressBookSheetState extends State<AddressBookSheet> {
   Future<void> _locateMyGps() async {
     if (_locatingGps) return;
     NfMotion.tap();
+    final allowed = await NfPermissionHelper.ensureLocation(
+      context,
+      subtitle:
+          'Lokasi dipakai untuk menempatkan pin tepat di alamat Anda & menghitung estimasi ongkir otomatis.',
+    );
+    if (!allowed || !mounted) return;
     setState(() => _locatingGps = true);
     try {
-      final serviceOn = await Geolocator.isLocationServiceEnabled();
-      if (!serviceOn) {
-        throw Exception('GPS HP sedang mati. Aktifkan Lokasi atau geser pin manual.');
-      }
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        throw Exception('Izin lokasi belum diaktifkan. Anda tetap bisa geser pin manual.');
-      }
       Position? pos;
       try {
         pos = await Geolocator.getCurrentPosition(

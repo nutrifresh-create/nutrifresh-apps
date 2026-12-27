@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/pos_permission_helper.dart';
 import '../../../../core/services/pos_update_service.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -89,7 +90,10 @@ class _PosShellViewState extends State<PosShellView>
       setState(() => _tabIndex = 1);
     }
     if (kIsWeb) return;
-    await Future<void>.delayed(const Duration(seconds: 4));
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
+    if (!mounted) return;
+    await PosPermissionHelper.maybePromptNotification(context);
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
     final info = await PosUpdateService.instance.checkForUpdate(respectSnooze: true);
     if (mounted && info != null && info.hasUpdate) {

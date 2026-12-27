@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/config/pos_config.dart';
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/pos_permission_helper.dart';
 import '../../../../core/services/pos_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -37,7 +38,8 @@ class PosKelolaTabView extends StatefulWidget {
   State<PosKelolaTabView> createState() => _PosKelolaTabViewState();
 }
 
-class _PosKelolaTabViewState extends State<PosKelolaTabView> {
+class _PosKelolaTabViewState extends State<PosKelolaTabView>
+    with WidgetsBindingObserver {
   final _storage = PosStorageService.instance;
   Map<Permission, PermissionStatus> _perms = {};
   bool _batteryOk = true;
@@ -46,7 +48,21 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPerms();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadPerms();
+    }
   }
 
   Future<void> _loadPerms() async {
@@ -704,7 +720,9 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                   subtitle: 'Agar alarm & pop-up order online masuk seketika',
                   ok: _perms[Permission.notification]?.isGranted == true,
                   onTap: () async {
-                    await Permission.notification.request();
+                    await PosPermissionHelper.requestOrOpenDirect(
+                      Permission.notification,
+                    );
                     await _loadPerms();
                   },
                 ),
@@ -715,7 +733,9 @@ class _PosKelolaTabViewState extends State<PosKelolaTabView> {
                   subtitle: 'Untuk scan barcode timbangan & foto struk',
                   ok: _perms[Permission.camera]?.isGranted == true,
                   onTap: () async {
-                    await Permission.camera.request();
+                    await PosPermissionHelper.requestOrOpenDirect(
+                      Permission.camera,
+                    );
                     await _loadPerms();
                   },
                 ),

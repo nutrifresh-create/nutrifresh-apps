@@ -647,7 +647,8 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
                 maxLines: 2,
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: 'Atau ketik alamat lengkap tujuan tambahan...',
+                  labelText: 'Alamat Tujuan Tambahan',
+                  hintText: 'Contoh: Jl. Ahmad Yani No. 10 (Gedung A)',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1551,6 +1552,7 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
               maxLines: 3,
               decoration: const InputDecoration(
                 border: InputBorder.none,
+                labelText: 'Ucapan Kartu & Catatan Parsel (opsional)',
                 hintText:
                     'Mis. "Semoga lekas sembuh", warna pita hijau, tanpa nanas...',
               ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nutrifresh_office/core/config/office_config.dart';
+import 'package:nutrifresh_office/core/services/office_permission_helper.dart';
 import 'package:nutrifresh_office/core/services/office_update_service.dart';
 import 'package:nutrifresh_office/core/utils/terbilang.dart';
 import 'package:nutrifresh_office/domain/models/office_models.dart';
@@ -662,8 +663,8 @@ void main() {
         unit: 'Gram',
       );
       expect(freshAvg, 80000);
-      expect(OfficeConfig.appVersion, '2.3.4');
-      expect(OfficeConfig.buildNumber, 20000007);
+      expect(OfficeConfig.appVersion, '2.3.5');
+      expect(OfficeConfig.buildNumber, 20000008);
     });
   });
 
@@ -692,6 +693,40 @@ void main() {
         'permissions': <String>[],
       });
       expect(lockedRole.permissions, isEmpty);
+    });
+  });
+
+  group('v2.3.5 — Smart Pre-Permission & Direct Settings', () {
+    test('OfficePermissionHelper enforces 3-day cooldown & max 3 auto prompts', () {
+      const dayMs = 24 * 60 * 60 * 1000;
+      const now = 1700000000000;
+      expect(
+        OfficePermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: true,
+          dismissCount: 0,
+          lastDismissMs: 0,
+          nowMs: now,
+        ),
+        isFalse,
+      );
+      expect(
+        OfficePermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs,
+          nowMs: now,
+        ),
+        isFalse,
+      );
+      expect(
+        OfficePermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: now - dayMs * 3,
+          nowMs: now,
+        ),
+        isTrue,
+      );
     });
   });
 }

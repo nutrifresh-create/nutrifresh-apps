@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/nf_file_share.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_glass.dart';
@@ -62,6 +63,7 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
   bool _uploading = false;
   bool _savingQris = false;
   bool _useStaticFallback = false;
+  bool _choosingProofSource = false;
 
   @override
   void initState() {
@@ -159,48 +161,20 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
     );
   }
 
-  Future<void> _uploadProofDirect() async {
+  Future<void> _uploadProofFromSource(ImageSource src) async {
     final vm = widget.shopVm;
     if (vm == null || _uploading) return;
-    final src = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-          decoration: BoxDecoration(
-            color: isDark ? NfColors.surfaceDark : Colors.white,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Pilih Bukti Pembayaran',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 10),
-                ListTile(
-                  leading: const Icon(Icons.photo_library_rounded),
-                  title: const Text('Pilih Screenshot dari Galeri'),
-                  onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.camera_alt_rounded),
-                  title: const Text('Foto Bukti dari Kamera'),
-                  onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (src == null || !mounted) return;
-    setState(() => _uploading = true);
+    if (src == ImageSource.camera) {
+      final ok = await NfPermissionHelper.ensureCamera(
+        context,
+        subtitle: 'Kamera dipakai untuk memotret struk transfer atau bukti pembayaran Anda.',
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() {
+      _uploading = true;
+      _choosingProofSource = false;
+    });
     try {
       final file = await _picker.pickImage(
         source: src,
@@ -224,6 +198,18 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
         'Bukti pembayaran terkirim! Kasir segera memverifikasi.',
         isSuccess: true,
       );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final code = e.code.toLowerCase();
+      if (code.contains('photo') || code.contains('gallery') || code.contains('denied')) {
+        if (src == ImageSource.camera) {
+          await NfPermissionHelper.ensureCamera(context);
+        } else {
+          await NfPermissionHelper.showPhotosRecovery(context);
+        }
+      } else {
+        NfToast.show(context, 'Gagal mengunggah bukti: ${e.message ?? e.code}', isError: true);
+      }
     } catch (e) {
       if (!mounted) return;
       NfToast.show(context, 'Gagal mengunggah bukti: $e', isError: true);
@@ -699,22 +685,113 @@ class _OrderPaymentSheetState extends State<OrderPaymentSheet> {
               ),
               const SizedBox(height: 16),
               if (widget.shopVm != null) ...[
-                NfPrimaryButton(
-                  label: 'Upload Bukti Bayar Sekarang',
-                  isLoading: _uploading,
-                  onPressed: _uploadProofDirect,
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: _confirmViaWa,
-                  icon: const Icon(Icons.chat_rounded, size: 17),
-                  label: const Text('Atau Konfirmasi via WhatsApp'),
+                // Swap inline di dalam sheet yang sama (SlavaUX Ep. 18 — tanpa menumpuk 2 sheet!)
+                AnimatedSwitcher(
+                  duration: NfMotion.fast,
+                  child: _choosingProofSource
+                      ? Container(
+                          key: const ValueKey('pick_proof_inline'),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? NfColors.elevatedDark
+                                : const Color(0xFFF6F8F5),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark
+                                  ? NfColors.hairlineDark
+                                  : NfColors.hairlineLight,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _uploading
+                                        ? null
+                                        : () => setState(
+                                              () => _choosingProofSource = false,
+                                            ),
+                                    icon: const Icon(
+                                      Icons.arrow_back_rounded,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  const Expanded(
+                                    child: Text(
+                                      'Pilih Sumber Bukti Bayar',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              NfPrimaryButton(
+                                label: 'Pilih Screenshot dari Galeri',
+                                height: 46,
+                                isLoading: _uploading,
+                                onPressed: () =>
+                                    _uploadProofFromSource(ImageSource.gallery),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 46,
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: _uploading
+                                      ? null
+                                      : () => _uploadProofFromSource(
+                                            ImageSource.camera,
+                                          ),
+                                  icon: const Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text(
+                                    'Foto Bukti dari Kamera',
+                                    style: TextStyle(fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          key: const ValueKey('pay_actions_main'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            NfPrimaryButton(
+                              label: 'Upload Bukti Bayar Sekarang',
+                              isLoading: _uploading,
+                              onPressed: () {
+                                NfMotion.tap();
+                                setState(() => _choosingProofSource = true);
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size.fromHeight(44),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: _confirmViaWa,
+                              icon: const Icon(Icons.chat_rounded, size: 17),
+                              label: const Text('Atau Konfirmasi via WhatsApp'),
+                            ),
+                          ],
+                        ),
                 ),
               ] else
                 NfPrimaryButton(

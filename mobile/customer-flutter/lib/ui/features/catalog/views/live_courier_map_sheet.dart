@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../data/services/session_storage_service.dart';
 import '../../../../domain/models/store_models.dart';
@@ -251,20 +252,14 @@ class _LiveCourierMapSheetState extends State<LiveCourierMapSheet> {
       return;
     }
 
+    final allowed = await NfPermissionHelper.ensureLocation(
+      context,
+      subtitle:
+          'Lokasi dipakai untuk membagikan titik GPS rumah Anda agar kurir langsung tiba tepat tujuan.',
+    );
+    if (!allowed || !mounted) return;
     setState(() => _sendingPin = true);
     try {
-      final serviceOn = await Geolocator.isLocationServiceEnabled();
-      if (!serviceOn) {
-        throw Exception('GPS HP sedang mati. Aktifkan Lokasi terlebih dahulu.');
-      }
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        throw Exception('Izin lokasi diperlukan untuk membagikan titik GPS.');
-      }
       Position? pos;
       try {
         pos = await Geolocator.getCurrentPosition(

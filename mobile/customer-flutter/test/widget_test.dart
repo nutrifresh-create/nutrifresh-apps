@@ -6,6 +6,7 @@ import 'package:nutrifresh_customer/core/utils/nf_image_compressor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nutrifresh_customer/core/data/cilacap_places.dart';
 import 'package:nutrifresh_customer/core/motion/nf_motion.dart';
+import 'package:nutrifresh_customer/core/services/nf_permission_helper.dart';
 import 'package:nutrifresh_customer/core/services/app_update_service.dart';
 import 'package:nutrifresh_customer/core/services/map_link_resolver.dart';
 import 'package:nutrifresh_customer/core/theme/nutrifresh_theme.dart';
@@ -1772,6 +1773,70 @@ void main() {
       expect(SupabaseAuthService.isValidIndoPhone('08000000000'), isFalse);
       expect(SupabaseAuthService.isValidIndoPhone('0215551234'), isFalse);
       expect(SupabaseAuthService.isValidIndoPhone('12345'), isFalse);
+    });
+  });
+
+  group('v2.6.16 — Smart Pre-Permission & Anti-Spam Cooldown', () {
+    test('NfPermissionHelper enforces 3-day cooldown, max 3 auto prompts & contextual override', () {
+      const dayMs = 24 * 60 * 60 * 1000;
+      const base = 1700000000000;
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: true,
+          dismissCount: 0,
+          lastDismissMs: 0,
+          nowMs: base,
+        ),
+        isFalse,
+      );
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 0,
+          lastDismissMs: 0,
+          nowMs: base,
+        ),
+        isTrue,
+      );
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: base,
+          nowMs: base + dayMs * 2,
+        ),
+        isFalse,
+      );
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 1,
+          lastDismissMs: base,
+          nowMs: base + dayMs * 3,
+        ),
+        isTrue,
+      );
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 3,
+          lastDismissMs: base,
+          nowMs: base + dayMs * 10,
+        ),
+        isFalse,
+      );
+      expect(
+        NfPermissionHelper.shouldShowAutoNotificationPrompt(
+          isGranted: false,
+          dismissCount: 3,
+          lastDismissMs: base,
+          nowMs: base + dayMs,
+          contextual: true,
+        ),
+        isTrue,
+      );
+      expect(AppUpdateService.currentAppVersion, '2.6.16');
+      expect(AppUpdateService.currentBuildNumber, 20000017);
     });
   });
 }

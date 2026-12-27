@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/config/office_config.dart';
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/office_permission_helper.dart';
 import '../../../../core/services/office_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
@@ -142,7 +143,10 @@ class _OfficeShellViewState extends State<OfficeShellView> {
   void initState() {
     super.initState();
     _tabIndex = widget.vm.defaultPillarIndex;
-    // Cek update OTA otomatis 4 detik setelah masuk (Android, Windows & MacBook)
+    // Pre-permission notifikasi ramah (tunda 2,4 dtk) & cek update OTA (4 dtk)
+    Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) OfficePermissionHelper.maybePromptNotification(context);
+    });
     Timer(const Duration(seconds: 4), _checkOtaQuiet);
   }
 

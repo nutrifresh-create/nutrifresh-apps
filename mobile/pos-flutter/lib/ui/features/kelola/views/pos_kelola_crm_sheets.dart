@@ -2616,7 +2616,8 @@ class _PosWaBroadcastSheetState extends State<PosWaBroadcastSheet> {
                       maxLines: 4,
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
-                        hintText: 'Tulis isi pesan promosi di sini...',
+                        labelText: 'Isi Pesan Promosi WhatsApp',
+                        hintText: 'Contoh: Halo kak, buah segar baru turun hari ini...',
                       ),
                     ),
                     const SizedBox(height: 12),

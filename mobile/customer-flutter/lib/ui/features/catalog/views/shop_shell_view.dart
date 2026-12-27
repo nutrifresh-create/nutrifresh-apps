@@ -4,11 +4,10 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/motion/nf_motion.dart';
 import '../../../../core/services/app_update_service.dart';
+import '../../../../core/services/nf_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/qris_engine.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -85,7 +84,9 @@ class _ShopShellViewState extends State<ShopShellView>
   Timer? _pollTimer;
   Timer? _countdownTimer;
   Timer? _autoUpdateTimer;
+  Timer? _notifPromptTimer;
   bool _autoUpdateChecked = false;
+  bool _notifGranted = true;
   int _lastBannerAutoplaySec = 5;
   String _lastSyncedPushKey = '';
   String _lastLiveOrderSig = '';
@@ -227,6 +228,7 @@ class _ShopShellViewState extends State<ShopShellView>
     if (state == AppLifecycleState.resumed && mounted) {
       _startAmbientTimers();
       _drainBackgroundInbox();
+      _refreshNotifPermissionState();
       widget.shopViewModel.refreshOrders(
         phone: widget.authViewModel.member?.phone ?? '',
         silent: true,
@@ -238,12 +240,38 @@ class _ShopShellViewState extends State<ShopShellView>
     }
   }
 
+  Future<void> _refreshNotifPermissionState() async {
+    if (kIsWeb) return;
+    final ok = await NfPermissionHelper.isNotificationGranted();
+    if (!mounted) return;
+    final turnedOn = !_notifGranted && ok;
+    if (_notifGranted != ok) {
+      setState(() => _notifGranted = ok);
+    }
+    if (turnedOn) {
+      PushNotificationService.instance.diagnostics.value =
+          PushNotificationService.instance.diagnostics.value
+              .copyWith(permissionGranted: true, lastError: '');
+      final phone = widget.authViewModel.member?.phone.trim() ?? '';
+      final email = widget.authViewModel.member?.email.trim() ?? '';
+      unawaited(PushNotificationService.instance.syncPhoneToken(
+        (tok) => widget.shopViewModel.registerPushDevice(
+          token: tok,
+          customerPhone: phone,
+          userEmail: email,
+        ),
+        phoneLabel: phone,
+      ));
+    }
+  }
+
   void _stopAmbientTimers() {
     _moodTimer?.cancel();
     _bannerTimer?.cancel();
     _pollTimer?.cancel();
     _countdownTimer?.cancel();
     _autoUpdateTimer?.cancel();
+    _notifPromptTimer?.cancel();
   }
 
   Future<void> _drainBackgroundInbox() async {
@@ -339,19 +367,15 @@ class _ShopShellViewState extends State<ShopShellView>
     }
   }
 
-  /// Izin notifikasi hanya diminta 1x saat pertama membuka aplikasi.
-  /// Izin lokasi / kamera / galeri diminta otomatis saat fitur tersebut dipakai.
+  /// Inisialisasi push FCM tanpa langsung menembak popup kaku OS, lalu tampilkan
+  /// pop-out pre-permission ramah setelah jeda 2,6 detik (dengan cooldown "Nanti Saja" 3 hari).
   Future<void> _askNotifOnce() async {
     if (kIsWeb) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool('nf_notif_asked') != true) {
-        await prefs.setBool('nf_notif_asked', true);
-        await Permission.notification.request();
-      }
       await _drainBackgroundInbox();
       await PushNotificationService.instance.initializeSafely(
         currentPhone: widget.authViewModel.member?.phone.trim() ?? '',
+        requestSystemPermission: false,
         onToken: (tok) {
           final phone = widget.authViewModel.member?.phone.trim() ?? '';
           final email = widget.authViewModel.member?.email.trim() ?? '';
@@ -400,6 +424,16 @@ class _ShopShellViewState extends State<ShopShellView>
         onMessageTap: _handlePushTap,
       );
       _syncPushPhoneIfReady();
+      await _refreshNotifPermissionState();
+      if (!mounted || _notifGranted) return;
+      _notifPromptTimer?.cancel();
+      _notifPromptTimer = Timer(const Duration(milliseconds: 2600), () async {
+        if (!mounted || _notifGranted) return;
+        final ok = await NfPermissionHelper.maybePromptNotification(context);
+        if (mounted && ok) {
+          await _refreshNotifPermissionState();
+        }
+      });
     } catch (_) {}
   }
 
@@ -2747,7 +2781,8 @@ class _ShopShellViewState extends State<ShopShellView>
                         maxLines: 2,
                         decoration: InputDecoration(
                           isDense: true,
-                          hintText: 'Tulis ulasan singkat buahnya (opsional)...',
+                          labelText: 'Ulasan Singkat (opsional)',
+                          hintText: 'Contoh: Buahnya manis, segar, timbangan pas',
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -2861,6 +2896,88 @@ class _ShopShellViewState extends State<ShopShellView>
             ],
           ),
           const SizedBox(height: 12),
+          if (!kIsWeb && !_notifGranted) ...[
+            NfPressScale(
+              scale: 0.985,
+              onTap: () async {
+                final ok = await NfPermissionHelper.ensureNotification(context);
+                if (mounted && ok) await _refreshNotifPermissionState();
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? const Color(0xFF1A2A22)
+                      : const Color(0xFFECFDF5),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: NfColors.emerald.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: NfColors.emerald.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_active_rounded,
+                        size: 18,
+                        color: NfColors.emerald,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Notifikasi pesanan belum aktif',
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Aktifkan agar langsung tahu saat buah ditimbang & kurir OTW',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isDark
+                                  ? NfColors.mutedDark
+                                  : NfColors.mutedLight,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: NfColors.emerald,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: const Text(
+                        'Aktifkan',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           if (member != null) ...[
             NfPressScale(
               scale: 0.985,

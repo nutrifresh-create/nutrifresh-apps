@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/staff_permission_helper.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_fruit_loader.dart';
@@ -122,14 +123,12 @@ class _StaffCourierNavPageState extends State<StaffCourierNavPage> {
 
   Future<void> _startGpsStream() async {
     try {
-      var perm = await Geolocator.checkPermission();
-      if (perm == LocationPermission.denied) {
-        perm = await Geolocator.requestPermission();
-      }
-      if (perm == LocationPermission.denied ||
-          perm == LocationPermission.deniedForever) {
-        return;
-      }
+      final allowed = await StaffPermissionHelper.ensureLocation(
+        context,
+        subtitle:
+            'GPS dibutuhkan untuk navigasi rute kurir dan memperbarui posisi live ke pelanggan.',
+      );
+      if (!allowed || !mounted) return;
       _posSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,

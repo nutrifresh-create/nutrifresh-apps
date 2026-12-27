@@ -624,7 +624,8 @@ class _PosDiscountVoucherSheetState extends State<PosDiscountVoucherSheet> {
                           controller: _voucherCtrl,
                           textCapitalization: TextCapitalization.characters,
                           decoration: InputDecoration(
-                            hintText: 'Masukkan kode promo...',
+                            labelText: 'Kode Promo / Voucher',
+                            hintText: 'Contoh: FRESH10',
                             suffixIcon: vm.appliedVoucher != null
                                 ? IconButton(
                                     icon: const Icon(Icons.close_rounded, size: 18),

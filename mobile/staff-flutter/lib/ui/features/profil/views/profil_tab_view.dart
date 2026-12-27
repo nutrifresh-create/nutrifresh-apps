@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/config/staff_config.dart';
 import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/services/staff_permission_helper.dart';
 import '../../../../core/services/staff_update_service.dart';
 import '../../../../core/theme/nutrifresh_theme.dart';
 import '../../../../core/widgets/nf_animations.dart';
@@ -34,7 +35,8 @@ class ProfilTabView extends StatefulWidget {
   State<ProfilTabView> createState() => _ProfilTabViewState();
 }
 
-class _ProfilTabViewState extends State<ProfilTabView> {
+class _ProfilTabViewState extends State<ProfilTabView>
+    with WidgetsBindingObserver {
   final _storage = StaffStorageService();
   bool _checkingUpd = false;
   bool _batteryOk = true;
@@ -43,7 +45,21 @@ class _ProfilTabViewState extends State<ProfilTabView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadPerms();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      _loadPerms();
+    }
   }
 
   Future<void> _loadPerms() async {
@@ -480,7 +496,9 @@ class _ProfilTabViewState extends State<ProfilTabView> {
                     title: 'Notifikasi Pesanan & Shift',
                     granted: _perms[Permission.notification]?.isGranted == true,
                     onTap: () async {
-                      await Permission.notification.request();
+                      await StaffPermissionHelper.requestOrOpenDirect(
+                        Permission.notification,
+                      );
                       await _loadPerms();
                     },
                   ),
@@ -500,7 +518,9 @@ class _ProfilTabViewState extends State<ProfilTabView> {
                     title: 'Lokasi GPS Presisi',
                     granted: _perms[Permission.locationWhenInUse]?.isGranted == true,
                     onTap: () async {
-                      await Permission.locationWhenInUse.request();
+                      await StaffPermissionHelper.requestOrOpenDirect(
+                        Permission.locationWhenInUse,
+                      );
                       await _loadPerms();
                     },
                   ),
@@ -510,7 +530,9 @@ class _ProfilTabViewState extends State<ProfilTabView> {
                     title: 'Kamera Selfie & Bukti Antar',
                     granted: _perms[Permission.camera]?.isGranted == true,
                     onTap: () async {
-                      await Permission.camera.request();
+                      await StaffPermissionHelper.requestOrOpenDirect(
+                        Permission.camera,
+                      );
                       await _loadPerms();
                     },
                   ),
