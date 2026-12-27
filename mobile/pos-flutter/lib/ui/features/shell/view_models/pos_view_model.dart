@@ -96,6 +96,14 @@ class PosViewModel extends ChangeNotifier {
   List<PosCartItem> cart = [];
   List<PosHeldBill> heldBills = [];
   List<PosOfflineQueueEntry> offlineQueue = [];
+  List<PosPendingParcelTask> pendingUnrecordedParcels = [];
+
+  Future<void> dismissPendingParcelTask(String taskId) async {
+    pendingUnrecordedParcels =
+        pendingUnrecordedParcels.where((t) => t.id != taskId).toList();
+    await _store.savePendingParcels(pendingUnrecordedParcels);
+    notifyListeners();
+  }
 
   // Snapshot Undo Keranjang Kasir (agar kasir bisa batal hapus 1-ketuk!)
   List<PosCartItem>? _lastDeletedCartSnapshot;
@@ -587,6 +595,8 @@ class PosViewModel extends ChangeNotifier {
     cart = List<PosCartItem>.from(await _store.loadCartDraft());
     heldBills = List<PosHeldBill>.from(await _store.loadHeldBills());
     offlineQueue = List<PosOfflineQueueEntry>.from(await _store.loadOfflineQueue());
+    pendingUnrecordedParcels =
+        List<PosPendingParcelTask>.from(await _store.loadPendingParcels());
     employees = await _store.loadCachedEmployees();
     products = await _store.loadCachedInventory();
     final cachedShift = await _store.loadShiftCache();
@@ -1652,15 +1662,17 @@ class PosViewModel extends ChangeNotifier {
       } catch (_) {}
     }
 
-    // Hitung pengurangan stok (termasuk bahan resep jus otomatis bila stok jus < qty!)
+    // Hitung pengurangan stok (termasuk bahan resep Jus & Buah Potong otomatis bila stok jadi < qty,
+    // dengan prioritas potong Wadah Olahan dulu -> baru Rak Display! Serta catat pengingat Parsel Dadakan.)
     final deductions = <Map<String, dynamic>>[];
     final txItemsJson = <Map<String, dynamic>>[];
+    final newPendingParcels = <PosPendingParcelTask>[];
     var totalCost = 0.0;
 
     for (final item in cart) {
       final prod = firstOrNullOf(products.where((p) => p.id == item.productId));
-      final isFreshJuice = prod != null &&
-          prod.isMadeToOrderJuice &&
+      final isAutoRecipe = prod != null &&
+          (prod.isMadeToOrderJuice || prod.isCutFruit) &&
           prod.stock < item.qty &&
           item.juiceRecipe.isNotEmpty;
       // Item ongkir / layanan / item sintetis PO Parsel tidak mengurangi stok inventori
@@ -1668,24 +1680,56 @@ class PosViewModel extends ChangeNotifier {
       final isSyntheticPo = item.productId.startsWith('PO-') ||
           item.productId.startsWith('POITEM-') ||
           item.productId == 'PO-ITEM';
+      // Parsel dadakan terjual saat stok ready = 0: biarkan bayar cepat dulu, tapi WAJIB catat isinya!
+      final isAdhocUnassembledParcel = prod != null &&
+          prod.isParcel &&
+          !isSyntheticPo &&
+          item.linkedPoId.isEmpty &&
+          prod.stock < item.qty;
       // Durian fleksibel Berat/Butir: bila kasir menjual dengan satuan berbeda dari master
       final isDurianCrossUnit = prod != null &&
           item.isDurian &&
           (item.unit.toLowerCase() == 'gram') != (prod.unit.toLowerCase() == 'gram');
 
       txItemsJson.add(
-        item.toTxItemJson(skipStockDeduction: isFreshJuice || isDurianCrossUnit || isShip || isSyntheticPo),
+        item.toTxItemJson(
+          skipStockDeduction: isAutoRecipe ||
+              isAdhocUnassembledParcel ||
+              isDurianCrossUnit ||
+              isShip ||
+              isSyntheticPo,
+        ),
       );
       totalCost += item.totalLineCost;
 
-      if (isFreshJuice) {
+      if (isAutoRecipe) {
         for (final ing in item.juiceRecipe) {
+          final ingProd = firstOrNullOf(products.where((p) => p.id == ing.id));
+          final useOlahanFirst = ingProd != null && !ingProd.isSupply;
+          final rawNeed = ing.qty * item.qty;
+          final isWeightOrVol = ing.unit.toLowerCase() == 'gram' ||
+              ing.unit.toLowerCase() == 'ml';
+          final num deltaVal = isWeightOrVol
+              ? -rawNeed.round()
+              : -double.parse(rawNeed.toStringAsFixed(3));
           deductions.add({
             'product_id': ing.id,
-            'delta_qty': -(ing.qty * item.qty).round(),
-            'reason': 'Bahan Jus Otomatis ($txId)',
+            'delta_qty': deltaVal,
+            'reason': prod.isCutFruit
+                ? 'Bahan Buah Potong Otomatis ($txId)'
+                : 'Bahan Jus Otomatis ($txId)',
+            if (useOlahanFirst) 'source_mode': 'olahan_first',
           });
         }
+      } else if (isAdhocUnassembledParcel) {
+        newPendingParcels.add(PosPendingParcelTask(
+          id: generatePosId('PPR'),
+          txId: txId,
+          productId: prod.id,
+          productName: prod.name,
+          qty: item.qty.round().clamp(1, 99),
+          createdAtIso: now.toIso8601String(),
+        ));
       } else if (!isDurianCrossUnit && !isShip && !isSyntheticPo) {
         deductions.add({
           'product_id': item.productId,
@@ -1693,6 +1737,14 @@ class PosViewModel extends ChangeNotifier {
           'reason': 'Penjualan Kasir ($txId)',
         });
       }
+    }
+
+    if (newPendingParcels.isNotEmpty) {
+      pendingUnrecordedParcels = [
+        ...newPendingParcels,
+        ...pendingUnrecordedParcels,
+      ];
+      unawaited(_store.savePendingParcels(pendingUnrecordedParcels));
     }
 
     final finalCustName = paymentMethod == 'Piutang'

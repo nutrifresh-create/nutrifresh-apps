@@ -2120,6 +2120,68 @@ extension PosViewModelOps on PosViewModel {
     return saved;
   }
 
+  /// Pindahkan buah mulai kematangan dari Rak Display -> Wadah Olahan (Jus / Buah Potong)
+  /// + opsional catat bagian busuk dibuang (susut).
+  Future<void> moveToOlahanStock({
+    required PosProduct product,
+    required double olahanQty,
+    double wasteQty = 0,
+    String note = '',
+  }) async {
+    if (olahanQty <= 0 && wasteQty <= 0) {
+      throw Exception('Masukkan jumlah buah untuk Wadah Olahan atau Busuk.');
+    }
+    final refId = generatePosId('OLH');
+    final reasonText = note.trim().isNotEmpty
+        ? 'Sortir Wadah Olahan: ${note.trim()}'
+        : 'Sortir Buah Kematangan ke Wadah Olahan';
+
+    await _supa.moveToOlahanRpc(
+      productId: product.id,
+      olahanQty: olahanQty,
+      wasteQty: wasteQty,
+      reason: reasonText,
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+    );
+
+    if (wasteQty > 0) {
+      final lossRp = ((wasteQty / unitDivisor(product.unit)) * product.cost).round();
+      final act =
+          '🗑️ Busuk Sortir Olahan (${product.name} • ${formatQtyUnit(wasteQty, product.unit)})';
+      final wLog = await _supa.saveWasteLogRecord(PosWasteLog(
+        id: generatePosId('WST'),
+        date: DateTime.now().toUtc(),
+        branchId: activeBranchId,
+        productId: product.id,
+        productName: product.name,
+        unit: product.unit,
+        qty: wasteQty,
+        lossCost: lossRp,
+        reason: act,
+        actionType: act,
+        logCategory: 'waste',
+        staffName: _actorName,
+      ));
+      wasteLogs = [wLog, ...wasteLogs];
+    }
+
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'SORT_TO_OLAHAN',
+      entityType: 'inventory',
+      entityId: product.id,
+      summary:
+          'Sortir ${product.name}: +${formatQtyUnit(olahanQty, product.unit)} ke Olahan${wasteQty > 0 ? ', Busuk ${formatQtyUnit(wasteQty, product.unit)}' : ''}',
+      reason: reasonText,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    _notify();
+  }
+
   Future<void> produceKitchenBatch({
     required PosProduct targetProduct,
     required int buildCount,
@@ -2128,6 +2190,8 @@ extension PosViewModelOps on PosViewModel {
     double? sellPriceOverride,
     bool isParcel = false,
     PosParcelOrder? linkedPo,
+    bool skipAddFinishedStock = false,
+    String? resolvePendingParcelTaskId,
   }) async {
     if (buildCount <= 0) throw Exception('Jumlah produksi minimal 1.');
     if (ingredients.isEmpty) throw Exception('Tambahkan minimal 1 bahan baku.');
@@ -2135,7 +2199,9 @@ extension PosViewModelOps on PosViewModel {
     // HPP murni modal bahan baku (biaya jasa hanya untuk Saran Harga Jual, selaras Web POS!)
     var unitCost = 0.0;
     final batchItems = <Map<String, dynamic>>[];
-    final poTag = linkedPo != null ? ' [PO #${linkedPo.orderCode}]' : '';
+    final poTag = linkedPo != null
+        ? ' [PO #${linkedPo.orderCode}]'
+        : (skipAddFinishedStock ? ' [Parsel Dadakan]' : '');
 
     for (final ing in ingredients) {
       final p = firstOrNullOf(products.where((x) => x.id == ing.id));
@@ -2143,16 +2209,25 @@ extension PosViewModelOps on PosViewModel {
       if (p != null) {
         unitCost += (ing.qty / div) * p.cost;
       }
+      final useOlahanFirst = !isParcel && p != null && !p.isSupply;
+      final rawNeed = ing.qty * buildCount;
+      final isWeightOrVol = ing.unit.toLowerCase() == 'gram' ||
+          ing.unit.toLowerCase() == 'ml';
+      final num deltaVal = isWeightOrVol
+          ? -rawNeed.round()
+          : -double.parse(rawNeed.toStringAsFixed(3));
       batchItems.add({
         'product_id': ing.id,
-        'delta_qty': -(ing.qty * buildCount).round(),
+        'delta_qty': deltaVal,
         'reason':
             '${isParcel ? 'Rakit Parsel' : 'Produksi Jus'}: ${targetProduct.name} ($buildCount ${targetProduct.unit})$poTag',
+        if (useOlahanFirst) 'source_mode': 'olahan_first',
       });
     }
 
-    // Jika merakit langsung untuk PO pelanggan, stok buah/wadah dipotong TANPA menambah stok etalase!
-    if (linkedPo == null) {
+    // Jika merakit langsung untuk PO pelanggan / melengkapi Parsel Dadakan yang sudah terjual,
+    // stok buah/wadah dipotong TANPA menambah stok etalase!
+    if (linkedPo == null && !skipAddFinishedStock) {
       batchItems.insert(0, {
         'product_id': targetProduct.id,
         'delta_qty': buildCount,
@@ -2230,6 +2305,11 @@ extension PosViewModelOps on PosViewModel {
       } catch (_) {}
     }
 
+    if (resolvePendingParcelTaskId != null &&
+        resolvePendingParcelTaskId.isNotEmpty) {
+      await dismissPendingParcelTask(resolvePendingParcelTaskId);
+    }
+
     await refreshInventoryOnly();
     unawaited(_supa.logAuditEventRpc(
       action: isParcel ? 'ASSEMBLE_PARCEL' : 'PRODUCE_JUICE',
@@ -2292,10 +2372,12 @@ extension PosViewModelOps on PosViewModel {
       if (p != null) {
         unitCost += (ing.qty / div) * p.cost;
       }
+      final useOlahanFirst = p != null && !p.isSupply;
       batchItems.add({
         'product_id': ing.id,
         'delta_qty': -(ing.qty * buildCount).round(),
         'reason': 'Produksi Buah Potong: ${target.name} ($buildCount Pack)',
+        if (useOlahanFirst) 'source_mode': 'olahan_first',
       });
     }
 

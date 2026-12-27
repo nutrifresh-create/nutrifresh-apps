@@ -15,6 +15,7 @@ import '../../../../domain/models/pos_models.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import '../../shift/views/shift_modals.dart';
 import 'pos_cart_controls_sheets.dart';
+import 'pos_cut_fruit_quick_sheet.dart';
 import 'pos_item_modal.dart';
 import 'pos_payment_modal.dart';
 import 'pos_quick_sheets.dart';
@@ -806,6 +807,10 @@ class _KasirTabViewState extends State<KasirTabView> {
   Future<void> _onTapCatalogProduct(BuildContext context, PosProduct p) async {
     final variants = widget.vm.parcelTierVariantsFor(p);
     if (variants.isEmpty) {
+      if (p.isCutFruit && p.stock <= 0) {
+        await PosCutFruitQuickSheet.show(context, vm: widget.vm, product: p);
+        return;
+      }
       await PosItemInputModal.show(context, vm: widget.vm, product: p);
       return;
     }
@@ -1089,15 +1094,19 @@ class _KasirTabViewState extends State<KasirTabView> {
                             ? const Color(0xFFDC2626)
                             : (p.isMadeToOrderJuice && p.stock <= 0
                                 ? const Color(0xFF7C3AED)
-                                : Colors.black.withValues(alpha: 0.62)),
+                                : (p.isCutFruit && p.stock <= 0
+                                    ? const Color(0xFFEA580C)
+                                    : Colors.black.withValues(alpha: 0.62))),
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
                         p.isMadeToOrderJuice && p.stock <= 0
                             ? 'Buat Segar'
-                            : (isMinus
-                                ? 'Minus ${formatQtyUnit(p.stock, p.unit)}'
-                                : formatQtyUnit(p.stock, p.unit)),
+                            : (p.isCutFruit && p.stock <= 0
+                                ? 'Potong Segar'
+                                : (isMinus
+                                    ? 'Minus ${formatQtyUnit(p.stock, p.unit)}'
+                                    : formatQtyUnit(p.stock, p.unit))),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 9.8,

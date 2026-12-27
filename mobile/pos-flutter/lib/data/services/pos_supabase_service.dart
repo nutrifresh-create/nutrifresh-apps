@@ -264,9 +264,16 @@ class PosSupabaseService {
     return masterRows.map((p) {
       final br = byProdId[p.id];
       if (br == null) {
-        return branchId != 'cabang-1' ? p.copyWith(stock: 0) : p;
+        return branchId != 'cabang-1'
+            ? p.copyWith(stock: 0, olahanStock: 0)
+            : p;
       }
       final bStock = asDouble(br['stock'], p.stock);
+      final bOlahan = asDouble(
+        br['olahan_stock'] ??
+            (br['data'] is Map ? (br['data'] as Map)['olahanStock'] : null),
+        p.olahanStock,
+      );
       final bMin = br['min_stock'] != null ? asDouble(br['min_stock'], p.minStock) : p.minStock;
       final bCost = asDouble(br['cost']) > 0 ? asDouble(br['cost']) : p.cost;
       final bPrice = asDouble(br['price_override']) > 0
@@ -275,6 +282,7 @@ class PosSupabaseService {
       final bActive = br['active'] != null ? asBool(br['active'], p.active) : p.active;
       return p.copyWith(
         stock: bStock,
+        olahanStock: bOlahan,
         minStock: bMin,
         cost: bCost,
         price: bPrice,

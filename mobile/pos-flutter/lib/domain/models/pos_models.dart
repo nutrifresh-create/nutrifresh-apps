@@ -300,6 +300,7 @@ class PosProduct {
     required this.price,
     required this.cost,
     required this.stock,
+    this.olahanStock = 0,
     required this.minStock,
     required this.active,
     this.imgUrl = '',
@@ -327,6 +328,7 @@ class PosProduct {
   final double price;
   final double cost;
   final double stock; // boleh negatif (stok minus v164.0!)
+  final double olahanStock; // stok buah kematangan di wadah olahan (prioritas Jus & Buah Potong)
   final double minStock;
   final bool active;
   final String imgUrl;
@@ -351,6 +353,13 @@ class PosProduct {
   bool get isManualPrice => isDynamicPrice || isDurian;
   bool get isSupply => category.toLowerCase().contains('bahan & perlengkapan');
   bool get isMadeToOrderJuice => category.toLowerCase().contains('jus');
+  bool get isCutFruit =>
+      category.toLowerCase().contains('potong') ||
+      name.toLowerCase().contains('buah potong');
+  int get defaultThinwallFee =>
+      asInt(rawData['cutFruitThinwallFee'], price <= 12000 ? 1000 : 2000);
+  String get defaultThinwallId =>
+      asStr(rawData['cutFruitThinwallId'], 'BHN-THINWALL-3K');
   bool get isParcel =>
       category.toLowerCase().contains('parsel') ||
       category.toLowerCase().contains('parcel');
@@ -387,6 +396,7 @@ class PosProduct {
     String? unit,
     String? barcode,
     double? stock,
+    double? olahanStock,
     double? minStock,
     double? cost,
     double? price,
@@ -416,6 +426,7 @@ class PosProduct {
         price: price ?? this.price,
         cost: cost ?? this.cost,
         stock: stock ?? this.stock,
+        olahanStock: olahanStock ?? this.olahanStock,
         minStock: minStock ?? this.minStock,
         active: active ?? this.active,
         imgUrl: imgUrl ?? this.imgUrl,
@@ -465,6 +476,7 @@ class PosProduct {
       price: asDouble(m['price']),
       cost: asDouble(m['cost']),
       stock: stock,
+      olahanStock: asDouble(m['olahan_stock'], asDouble(m['olahanStock'])),
       minStock: asDouble(m['min_stock'], asDouble(m['minStock'])),
       active: m.containsKey('active') ? asBool(m['active'], true) : true,
       imgUrl: img,
@@ -494,6 +506,7 @@ class PosProduct {
         'price': price,
         'cost': cost,
         'stock': stock,
+        'olahan_stock': olahanStock,
         'min_stock': minStock,
         'active': active,
         'img_url': imgUrl,
@@ -682,6 +695,45 @@ class PosCartItem {
       linkedPoId: asStr(m['linkedPoId']),
     );
   }
+}
+
+/// Pengingat anti-lupa untuk Parsel Dadakan yang terjual saat stok ready = 0
+/// (pembeli bisa bayar cepat di kasir, lalu staf mencatat isi buah & keranjangnya sebelum Tutup Shift).
+class PosPendingParcelTask {
+  const PosPendingParcelTask({
+    required this.id,
+    required this.txId,
+    required this.productId,
+    required this.productName,
+    required this.qty,
+    required this.createdAtIso,
+  });
+
+  final String id;
+  final String txId;
+  final String productId;
+  final String productName;
+  final int qty;
+  final String createdAtIso;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'txId': txId,
+        'productId': productId,
+        'productName': productName,
+        'qty': qty,
+        'createdAtIso': createdAtIso,
+      };
+
+  factory PosPendingParcelTask.fromJson(Map<String, dynamic> m) =>
+      PosPendingParcelTask(
+        id: asStr(m['id']),
+        txId: asStr(m['txId']),
+        productId: asStr(m['productId']),
+        productName: asStr(m['productName'], 'Parsel'),
+        qty: asInt(m['qty'], 1).clamp(1, 99),
+        createdAtIso: asStr(m['createdAtIso']),
+      );
 }
 
 /// Tagihan yang diparkir (Hold Bill) lokal.

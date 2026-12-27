@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/motion/nf_motion.dart';
+import '../../../../core/theme/nutrifresh_theme.dart';
+import '../../../../core/utils/pos_input_formatters.dart';
+import '../../../../core/utils/terbilang.dart';
+import '../../../../core/widgets/pos_ui_kit.dart';
+import '../../../../domain/models/pos_models.dart';
+import '../../shell/view_models/pos_view_model.dart';
+import 'pos_product_picker_sheet.dart';
+
+/// Sheet Sortir Buah Kematangan ke Wadah Olahan (Jus & Buah Potong).
+/// - Memindahkan buah yang mulai terlalu matang dari Rak Display -> Wadah Olahan (tanpa bikin SKU baru!)
+/// - Opsional mencatat gram bagian busuk yang dibuang saat sortir
+/// - Saat kasir menjual Jus / Buah Potong, POS otomatis memotong Wadah Olahan dulu baru Rak Display!
+class PosOlahanSortSheet extends StatefulWidget {
+  const PosOlahanSortSheet({
+    super.key,
+    required this.vm,
+    this.initialProduct,
+  });
+
+  final PosViewModel vm;
+  final PosProduct? initialProduct;
+
+  static Future<bool?> show(
+    BuildContext context, {
+    required PosViewModel vm,
+    PosProduct? initialProduct,
+  }) =>
+      NfMotion.showSmoothSheet<bool>(
+        context: context,
+        maxWidth: MediaQuery.sizeOf(context).width >= 760 ? 640 : null,
+        builder: (_) => PosOlahanSortSheet(vm: vm, initialProduct: initialProduct),
+      );
+
+  @override
+  State<PosOlahanSortSheet> createState() => _PosOlahanSortSheetState();
+}
+
+class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
+  PosProduct? _selected;
+  String _unitMode = 'Gram'; // 'Gram' | 'Kg'
+  final _olahanCtrl = TextEditingController();
+  final _wasteCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+  bool _saving = false;
+
+  List<PosProduct> get _fruits => widget.vm.products
+      .where((p) =>
+          p.active &&
+          !p.isSupply &&
+          !p.isMadeToOrderJuice &&
+          !p.isParcel &&
+          !p.isCutFruit)
+      .toList()
+    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  @override
+  void initState() {
+    super.initState();
+    final fruits = _fruits;
+    _selected = widget.initialProduct ?? (fruits.isNotEmpty ? fruits.first : null);
+    _unitMode = _selected?.unit.toLowerCase() == 'gram' ? 'Gram' : (_selected?.unit ?? 'Pcs');
+  }
+
+  @override
+  void dispose() {
+    _olahanCtrl.dispose();
+    _wasteCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  double _parseQtyBase(String raw, {bool forceGram = false}) {
+    final clean = raw.trim().replaceAll(',', '.');
+    if (clean.isEmpty) return 0;
+    final p = _selected;
+    if (p == null) return 0;
+    if (p.unit.toLowerCase() == 'gram') {
+      if (!forceGram && _unitMode == 'Kg') {
+        return (double.tryParse(clean) ?? 0) * 1000.0;
+      }
+      return parseFormattedInt(raw).toDouble();
+    }
+    return double.tryParse(clean) ?? 0;
+  }
+
+  Future<void> _submit() async {
+    final p = _selected;
+    if (p == null) {
+      PosToast.show(context, 'Pilih buah terlebih dahulu.', isWarning: true);
+      return;
+    }
+    final olahanQty = _parseQtyBase(_olahanCtrl.text);
+    final wasteQty = _parseQtyBase(_wasteCtrl.text, forceGram: true);
+    if (olahanQty <= 0 && wasteQty <= 0) {
+      PosToast.show(
+        context,
+        'Masukkan berat buah yang masuk Wadah Olahan.',
+        isWarning: true,
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await widget.vm.moveToOlahanStock(
+        product: p,
+        olahanQty: olahanQty,
+        wasteQty: wasteQty,
+        note: _noteCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      PosToast.show(
+        context,
+        '${formatQtyUnit(olahanQty, p.unit)} ${p.name} masuk Wadah Olahan!',
+      );
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final inOlahan = _fruits.where((f) => f.olahanStock > 0).toList()
+      ..sort((a, b) => b.olahanStock.compareTo(a.olahanStock));
+    final sel = _selected;
+    final isGram = sel?.unit.toLowerCase() == 'gram';
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottom),
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.80,
+        maxChildSize: 0.94,
+        minChildSize: 0.50,
+        builder: (_, scrollCtrl) => ListView(
+          controller: scrollCtrl,
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4.5,
+                decoration: BoxDecoration(
+                  color: muted.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            const PosSectionHeader(
+              title: 'Sortir ke Wadah Olahan (Jus / Potong)',
+              subtitle:
+                  'Pisahkan buah mulai kematangan dari rak display agar otomatis diprioritaskan untuk Jus & Buah Potong.',
+              color: Color(0xFFD97706),
+            ),
+            const SizedBox(height: 12),
+
+            // Daftar stok yang sedang ada di Wadah Olahan
+            if (inOlahan.isNotEmpty) ...[
+              PosCard(
+                padding: const EdgeInsets.all(11),
+                radius: 16,
+                tintColor: const Color(0xFFD97706)
+                    .withValues(alpha: isDark ? 0.18 : 0.08),
+                borderColor: const Color(0xFFD97706).withValues(alpha: 0.35),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Isi Wadah Olahan Saat Ini (${inOlahan.length} Buah)',
+                      style: const TextStyle(
+                        fontSize: 11.6,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFB45309),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final f in inOlahan)
+                          NfPressScale(
+                            onTap: () => setState(() {
+                              _selected = f;
+                              _unitMode =
+                                  f.unit.toLowerCase() == 'gram' ? 'Gram' : f.unit;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark ? NfColors.cardDark : Colors.white,
+                                borderRadius: BorderRadius.circular(99),
+                                border: Border.all(
+                                  color: const Color(0xFFD97706)
+                                      .withValues(alpha: 0.40),
+                                ),
+                              ),
+                              child: Text(
+                                '${f.name}: ${formatQtyUnit(f.olahanStock, f.unit)}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // Pemilih Buah
+            NfPressScale(
+              onTap: () async {
+                final picked = await PosProductPickerSheet.show(
+                  context,
+                  products: _fruits,
+                  title: 'Pilih Buah yang Disortir',
+                  accent: const Color(0xFFD97706),
+                  selected: sel,
+                );
+                if (picked != null && mounted) {
+                  setState(() {
+                    _selected = picked;
+                    _unitMode =
+                        picked.unit.toLowerCase() == 'gram' ? 'Gram' : picked.unit;
+                  });
+                }
+              },
+              child: PosCard(
+                padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                radius: 15,
+                child: Row(
+                  children: [
+                    const PosSquircleIcon(
+                      icon: Icons.eco_rounded,
+                      color: Color(0xFFD97706),
+                      size: 38,
+                      iconSize: 19,
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            sel?.name ?? 'Pilih Buah...',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          if (sel != null)
+                            Text(
+                              'Display: ${formatQtyUnit(sel.stock, sel.unit)} • Olahan: ${formatQtyUnit(sel.olahanStock, sel.unit)}',
+                              style: TextStyle(fontSize: 11.2, color: muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.expand_more_rounded),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            if (isGram) ...[
+              Row(
+                children: [
+                  const Text(
+                    'Satuan Input',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                  const Spacer(),
+                  for (final u in ['Gram', 'Kg'])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: PosPillChip(
+                        label: u,
+                        selected: _unitMode == u,
+                        color: const Color(0xFFD97706),
+                        compact: true,
+                        onTap: () => setState(() => _unitMode = u),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+
+            TextField(
+              controller: _olahanCtrl,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: !isGram || _unitMode == 'Kg',
+              ),
+              inputFormatters: isGram && _unitMode == 'Gram'
+                  ? const [NfThousandsInputFormatter()]
+                  : null,
+              decoration: InputDecoration(
+                labelText: 'Masuk Wadah Olahan (${isGram ? _unitMode : (sel?.unit ?? 'Pcs')}) *',
+                hintText: isGram && _unitMode == 'Gram'
+                    ? 'Contoh: 1.500 (otomatis potong Display -> masuk Olahan)'
+                    : 'Contoh: 1.5',
+                prefixIcon: const Icon(Icons.kitchen_rounded),
+              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _wasteCtrl,
+              keyboardType: TextInputType.numberWithOptions(decimal: !isGram),
+              inputFormatters: isGram ? const [NfThousandsInputFormatter()] : null,
+              decoration: InputDecoration(
+                labelText:
+                    'Bagian Busuk Dibuang — Opsional (${isGram ? 'Gram' : (sel?.unit ?? 'Pcs')})',
+                hintText: 'Kosongkan jika semua masih layak olah',
+                prefixIcon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _noteCtrl,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Catatan Sortir (opsional)',
+                hintText: 'Mis. Mulai lembek dari rak display pagi',
+                prefixIcon: Icon(Icons.notes_rounded),
+              ),
+            ),
+            const SizedBox(height: 18),
+            PosGradientButton(
+              label: 'Pindahkan ke Wadah Olahan',
+              icon: Icons.move_down_rounded,
+              colors: const [Color(0xFFD97706), Color(0xFFEA580C)],
+              loading: _saving,
+              onTap: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

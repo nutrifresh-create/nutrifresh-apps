@@ -33,6 +33,7 @@ class PosStorageService {
   static const _kViewMode = 'nf_pos_view_mode';
   static const _kShiftCache = 'nf_pos_shift_cache';
   static const _kLastBackupAt = 'nf_pos_last_backup_at';
+  static const _kPendingParcels = 'nf_pos_pending_parcels';
 
   Future<bool> loadDarkMode() async =>
       (await SharedPreferences.getInstance()).getBool(_kDarkMode) ?? false;
@@ -340,5 +341,29 @@ class PosStorageService {
   Future<void> saveLastBackupAt(DateTime dt) async {
     final sp = await SharedPreferences.getInstance();
     await sp.setInt(_kLastBackupAt, dt.millisecondsSinceEpoch);
+  }
+
+  Future<void> savePendingParcels(List<PosPendingParcelTask> list) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(
+      _kPendingParcels,
+      jsonEncode(list.map((e) => e.toJson()).toList()),
+    );
+  }
+
+  Future<List<PosPendingParcelTask>> loadPendingParcels() async {
+    final raw = (await SharedPreferences.getInstance()).getString(_kPendingParcels);
+    if (raw == null || raw.isEmpty) return <PosPendingParcelTask>[];
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((e) => PosPendingParcelTask.fromJson(Map<String, dynamic>.from(e)))
+            .where((t) => t.id.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return <PosPendingParcelTask>[];
   }
 }

@@ -388,12 +388,16 @@ extension PosSupabaseOps on PosSupabaseService {
     required String actor,
     required String branchId,
     bool preventNegative = false,
+    String sourceMode = 'display',
   }) async {
+    final num cleanDelta = (deltaQty - deltaQty.round()).abs() < 0.0001
+        ? deltaQty.round()
+        : double.parse(deltaQty.toStringAsFixed(3));
     final res = await _db.rpc(
       'nf_adjust_stock_atomic',
       params: {
         'p_product_id': productId,
-        'p_delta_qty': deltaQty.round(),
+        'p_delta_qty': cleanDelta,
         'p_new_unit_cost': (newUnitCost != null && newUnitCost > 0) ? newUnitCost : null,
         'p_reason': reason,
         'p_ref_id': refId,
@@ -401,6 +405,33 @@ extension PosSupabaseOps on PosSupabaseService {
         'p_prevent_negative': preventNegative,
         'p_tenant_id': PosConfig.tenantId,
         'p_branch_id': branchId,
+        'p_source_mode': sourceMode,
+      },
+    );
+    if (res is Map) return Map<String, dynamic>.from(res);
+    return const {'ok': true};
+  }
+
+  Future<Map<String, dynamic>> moveToOlahanRpc({
+    required String productId,
+    required double olahanQty,
+    double wasteQty = 0,
+    required String reason,
+    String? refId,
+    required String actor,
+    required String branchId,
+  }) async {
+    final res = await _db.rpc(
+      'nf_move_to_olahan',
+      params: {
+        'p_product_id': productId,
+        'p_olahan_qty': olahanQty,
+        'p_waste_qty': wasteQty,
+        'p_reason': reason,
+        'p_ref_id': refId,
+        'p_actor': actor,
+        'p_branch_id': branchId,
+        'p_tenant_id': PosConfig.tenantId,
       },
     );
     if (res is Map) return Map<String, dynamic>.from(res);
@@ -416,13 +447,21 @@ extension PosSupabaseOps on PosSupabaseService {
     bool preventNegative = false,
   }) async {
     final clean = items
-        .map((it) => <String, dynamic>{
-              'product_id': asStr(it['product_id'], asStr(it['productId'])),
-              'delta_qty': asDouble(it['delta_qty'] ?? it['deltaQty']).round(),
-              if (asDouble(it['new_unit_cost'] ?? it['newUnitCost']) > 0)
-                'new_unit_cost': asDouble(it['new_unit_cost'] ?? it['newUnitCost']),
-              if (asStr(it['reason']).isNotEmpty) 'reason': asStr(it['reason']),
-            })
+        .map((it) {
+          final rawDelta = asDouble(it['delta_qty'] ?? it['deltaQty']);
+          final num cleanDelta = (rawDelta - rawDelta.round()).abs() < 0.0001
+              ? rawDelta.round()
+              : double.parse(rawDelta.toStringAsFixed(3));
+          final srcMode = asStr(it['source_mode'] ?? it['sourceMode']);
+          return <String, dynamic>{
+            'product_id': asStr(it['product_id'], asStr(it['productId'])),
+            'delta_qty': cleanDelta,
+            if (asDouble(it['new_unit_cost'] ?? it['newUnitCost']) > 0)
+              'new_unit_cost': asDouble(it['new_unit_cost'] ?? it['newUnitCost']),
+            if (asStr(it['reason']).isNotEmpty) 'reason': asStr(it['reason']),
+            if (srcMode.isNotEmpty) 'source_mode': srcMode,
+          };
+        })
         .toList();
     final res = await _db.rpc(
       'nf_batch_adjust_stock_atomic',

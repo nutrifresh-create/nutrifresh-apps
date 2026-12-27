@@ -13,6 +13,7 @@ import '../../kasir/views/pos_scanner_page.dart';
 import '../../shell/view_models/pos_view_model.dart';
 import 'pos_barcode_label_sheet.dart';
 import 'pos_cut_fruit_sheet.dart';
+import 'pos_olahan_sort_sheet.dart';
 import 'pos_product_form_sheet.dart';
 import 'pos_smart_purchase_sheet.dart';
 import 'pos_stock_ops_sheets.dart';
@@ -672,6 +673,20 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                       );
                     },
                   ),
+                if (!p.isSupply && !p.isMadeToOrderJuice && !p.isParcel && !p.isCutFruit)
+                  _ActionGridTile(
+                    icon: Icons.kitchen_rounded,
+                    label: 'Sortir Olahan',
+                    color: const Color(0xFFD97706),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      PosOlahanSortSheet.show(
+                        context,
+                        vm: vm,
+                        initialProduct: p,
+                      );
+                    },
+                  ),
                 if (p.isParcel)
                   _ActionGridTile(
                     icon: Icons.unarchive_rounded,
@@ -1118,6 +1133,12 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                               color: Color(0xFFDB2777),
                               compact: true,
                             ),
+                          if (p.olahanStock > 0)
+                            PosStatusBadge(
+                              label: 'Olahan ${formatQtyUnit(p.olahanStock, p.unit)}',
+                              color: const Color(0xFFD97706),
+                              compact: true,
+                            ),
                           if (p.lowStockRequested)
                             const PosStatusBadge(
                               label: 'Minta Kulak',
@@ -1557,6 +1578,69 @@ class _PosStokTabViewState extends State<PosStokTabView> {
             ),
           ],
 
+          // 2C. Pengingat Anti-Lupa Parsel Dadakan (terjual di kasir saat stok ready = 0)
+          if (vm.pendingUnrecordedParcels.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            NfPressScale(
+              onTap: () => PosKitchenSheet.show(
+                context,
+                vm: vm,
+                pendingParcelTask: vm.pendingUnrecordedParcels.first,
+              ),
+              child: PosCard(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                radius: 14,
+                tintColor: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.09),
+                borderColor: const Color(0xFF7C3AED).withValues(alpha: 0.42),
+                child: Row(
+                  children: [
+                    const PosSquircleIcon(
+                      icon: Icons.card_giftcard_rounded,
+                      color: Color(0xFF7C3AED),
+                      size: 30,
+                      iconSize: 16,
+                      radius: 9,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${vm.pendingUnrecordedParcels.length} Parsel Dadakan Belum Dicatat Isinya',
+                            style: const TextStyle(
+                              fontSize: 11.6,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF7C3AED),
+                            ),
+                          ),
+                          Text(
+                            '${vm.pendingUnrecordedParcels.first.productName} (${vm.pendingUnrecordedParcels.first.qty}x) — ketuk catat buah & keranjang',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10.2, color: muted, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C3AED),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Catat',
+                        style: TextStyle(fontSize: 10.2, fontWeight: FontWeight.w900, color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
           const SizedBox(height: 10),
 
           // 3. MENU UTAMA STOK BERGAYA WEB (Rapi & Tidak Membingungkan Staf Awam!):
@@ -1654,6 +1738,15 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                     color: const Color(0xFFEA580C),
                     badge: null,
                     onTap: () => PosCutFruitSheet.show(context, vm: vm),
+                  ),
+                  (
+                    icon: Icons.kitchen_rounded,
+                    label: 'Sortir Olahan',
+                    color: const Color(0xFFB45309),
+                    badge: allProds.where((p) => p.olahanStock > 0).isNotEmpty
+                        ? '${allProds.where((p) => p.olahanStock > 0).length}'
+                        : null,
+                    onTap: () => PosOlahanSortSheet.show(context, vm: vm),
                   ),
                   (
                     icon: Icons.layers_rounded,

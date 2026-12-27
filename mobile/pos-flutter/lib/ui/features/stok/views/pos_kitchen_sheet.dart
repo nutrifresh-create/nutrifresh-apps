@@ -23,12 +23,14 @@ class PosKitchenSheet extends StatefulWidget {
     this.initialMode = 0,
     this.initialProduct,
     this.linkedPo,
+    this.pendingParcelTask,
   });
 
   final PosViewModel vm;
   final int initialMode; // 0 = Produksi Jus, 1 = Rakit Parsel, 2 = Bongkar Parsel
   final PosProduct? initialProduct;
   final PosParcelOrder? linkedPo;
+  final PosPendingParcelTask? pendingParcelTask;
 
   static Future<bool?> show(
     BuildContext context, {
@@ -36,14 +38,17 @@ class PosKitchenSheet extends StatefulWidget {
     int initialMode = 0,
     PosProduct? initialProduct,
     PosParcelOrder? linkedPo,
+    PosPendingParcelTask? pendingParcelTask,
   }) =>
       NfMotion.showSmoothSheet<bool>(
         context: context,
         builder: (_) => PosKitchenSheet(
           vm: vm,
-          initialMode: linkedPo != null ? 1 : initialMode,
+          initialMode:
+              (linkedPo != null || pendingParcelTask != null) ? 1 : initialMode,
           initialProduct: initialProduct,
           linkedPo: linkedPo,
+          pendingParcelTask: pendingParcelTask,
         ),
       );
 
@@ -117,8 +122,21 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
   @override
   void initState() {
     super.initState();
-    _mode = widget.linkedPo != null ? 1 : widget.initialMode.clamp(0, 2);
-    _initForMode(preferred: widget.initialProduct);
+    _mode = (widget.linkedPo != null || widget.pendingParcelTask != null)
+        ? 1
+        : widget.initialMode.clamp(0, 2);
+    if (widget.pendingParcelTask != null) {
+      _buildCount = widget.pendingParcelTask!.qty.clamp(1, 99);
+    }
+    final preferredProd = widget.initialProduct ??
+        (widget.pendingParcelTask != null
+            ? firstOrNullOf(
+                widget.vm.products.where(
+                  (x) => x.id == widget.pendingParcelTask!.productId,
+                ),
+              )
+            : null);
+    _initForMode(preferred: preferredProd);
   }
 
   void _initForMode({PosProduct? preferred}) {
@@ -385,13 +403,17 @@ class _PosKitchenSheetState extends State<PosKitchenSheet> {
           sellPriceOverride: sellPrice > 0 ? sellPrice : null,
           isParcel: _mode == 1,
           linkedPo: widget.linkedPo,
+          skipAddFinishedStock: widget.pendingParcelTask != null,
+          resolvePendingParcelTaskId: widget.pendingParcelTask?.id,
         );
         if (mounted) {
           PosToast.show(
             context,
-            widget.linkedPo != null
-                ? 'PO #${widget.linkedPo!.orderCode} selesai dirakit & bahan terpotong otomatis!'
-                : '${_mode == 1 ? 'Rakit' : 'Produksi'} $_buildCount ${t.unit} ${t.name} berhasil masuk stok!',
+            widget.pendingParcelTask != null
+                ? 'Isi Parsel Dadakan (${t.name}) dicatat & stok buah terpotong!'
+                : widget.linkedPo != null
+                    ? 'PO #${widget.linkedPo!.orderCode} selesai dirakit & bahan terpotong otomatis!'
+                    : '${_mode == 1 ? 'Rakit' : 'Produksi'} $_buildCount ${t.unit} ${t.name} berhasil masuk stok!',
           );
         }
       }

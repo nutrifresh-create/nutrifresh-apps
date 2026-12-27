@@ -8,6 +8,7 @@ import '../../../../core/utils/terbilang.dart';
 import '../../../../core/widgets/nf_animations.dart';
 import '../../../../core/widgets/pos_ui_kit.dart';
 import '../../shell/view_models/pos_view_model.dart';
+import '../../stok/views/pos_kitchen_sheet.dart';
 
 /// Kumpulan modal Shift Kasir (Buka Shift, Kas Keluar/Masuk Manual, Tutup Shift + Rekap Durian)
 /// dan Modal Kunci/Buka PIN Owner.
@@ -564,6 +565,77 @@ class _CloseShiftSheetState extends State<_CloseShiftSheet> {
                   _row('  Tunai / QRIS / TF', '${formatShortRupiah(dur.cash)} / ${formatShortRupiah(dur.qris)} / ${formatShortRupiah(dur.transfer)}', muted),
                   if (vm.canSeeHpp)
                     _row('Est. Laba Durian (Owner)', formatRupiah(dur.totalProfit), const Color(0xFF15803D)),
+                ],
+              ),
+            ),
+          ],
+
+          if (vm.pendingUnrecordedParcels.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            PosCard(
+              padding: const EdgeInsets.all(12),
+              radius: 16,
+              tintColor: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.08),
+              borderColor: const Color(0xFF7C3AED).withValues(alpha: 0.45),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const PosSquircleIcon(
+                        icon: Icons.card_giftcard_rounded,
+                        color: Color(0xFF7C3AED),
+                        size: 30,
+                        iconSize: 16,
+                        radius: 9,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${vm.pendingUnrecordedParcels.length} Parsel Dadakan Belum Dicatat Isinya!',
+                          style: const TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF7C3AED),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    vm.pendingUnrecordedParcels
+                        .map((t) => '${t.productName} (${t.qty}x)')
+                        .join(', '),
+                    style: TextStyle(fontSize: 11.4, color: muted, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF7C3AED),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                          ),
+                          onPressed: () async {
+                            await PosKitchenSheet.show(
+                              context,
+                              vm: vm,
+                              pendingParcelTask: vm.pendingUnrecordedParcels.first,
+                            );
+                            if (mounted) setState(() {});
+                          },
+                          icon: const Icon(Icons.edit_note_rounded, size: 17),
+                          label: const Text(
+                            'Catat Isi Parsel Sekarang',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
