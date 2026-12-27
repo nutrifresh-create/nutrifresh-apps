@@ -1707,8 +1707,8 @@ class PosViewModel extends ChangeNotifier {
           final ingProd = firstOrNullOf(products.where((p) => p.id == ing.id));
           final useOlahanFirst = ingProd != null && !ingProd.isSupply;
           final rawNeed = ing.qty * item.qty;
-          final isWeightOrVol = ing.unit.toLowerCase() == 'gram' ||
-              ing.unit.toLowerCase() == 'ml';
+          final effUnit = (ing.unit.isNotEmpty ? ing.unit : (ingProd?.unit ?? 'Gram')).toLowerCase();
+          final isWeightOrVol = effUnit == 'gram' || effUnit == 'ml';
           final num deltaVal = isWeightOrVol
               ? -rawNeed.round()
               : -double.parse(rawNeed.toStringAsFixed(3));

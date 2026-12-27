@@ -275,17 +275,29 @@ class PosUserProfile {
 
 /// Resep bahan (misal untuk Jus "Buat Segar").
 class PosRecipeIngredient {
-  const PosRecipeIngredient({required this.id, required this.qty, this.name = ''});
+  const PosRecipeIngredient({
+    required this.id,
+    required this.qty,
+    this.name = '',
+    this.unit = '',
+  });
   final String id;
   final double qty;
   final String name;
+  final String unit;
 
-  Map<String, dynamic> toJson() => {'id': id, 'qty': qty, if (name.isNotEmpty) 'name': name};
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'qty': qty,
+        if (name.isNotEmpty) 'name': name,
+        if (unit.isNotEmpty) 'unit': unit,
+      };
 
   factory PosRecipeIngredient.fromJson(Map<String, dynamic> m) => PosRecipeIngredient(
         id: asStr(m['id']),
         qty: asDouble(m['qty']),
         name: asStr(m['name']),
+        unit: asStr(m['unit']),
       );
 }
 

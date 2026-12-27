@@ -2211,8 +2211,8 @@ extension PosViewModelOps on PosViewModel {
       }
       final useOlahanFirst = !isParcel && p != null && !p.isSupply;
       final rawNeed = ing.qty * buildCount;
-      final isWeightOrVol = ing.unit.toLowerCase() == 'gram' ||
-          ing.unit.toLowerCase() == 'ml';
+      final effUnit = (ing.unit.isNotEmpty ? ing.unit : (p?.unit ?? 'Gram')).toLowerCase();
+      final isWeightOrVol = effUnit == 'gram' || effUnit == 'ml';
       final num deltaVal = isWeightOrVol
           ? -rawNeed.round()
           : -double.parse(rawNeed.toStringAsFixed(3));
