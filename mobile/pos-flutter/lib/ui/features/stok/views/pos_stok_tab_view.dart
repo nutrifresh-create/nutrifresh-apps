@@ -580,6 +580,32 @@ class _PosStokTabViewState extends State<PosStokTabView> {
     }
   }
 
+  Future<void> _confirmClearOlahanQuick(PosProduct p) async {
+    if (p.olahanStock <= 0) return;
+    final ok = await showPosConfirmSheet(
+      context,
+      title: 'Wadah Olahan "${p.name}" Habis?',
+      message:
+          'Sisa sistem ${formatQtyUnit(p.olahanStock, p.unit)} akan dinolkan (0) dan dicatat sebagai susut kulit/trim. Stok Rak Display (${formatQtyUnit(p.stock, p.unit)}) tidak berubah.',
+      confirmLabel: 'Ya, Wadah Habis (0)',
+      icon: Icons.cleaning_services_rounded,
+      color: const Color(0xFFDC2626),
+    );
+    if (!ok || !mounted) return;
+    try {
+      final cleared = await widget.vm.clearOlahanStock(product: p);
+      if (mounted) {
+        NfMotion.success();
+        PosToast.show(
+          context,
+          'Wadah Olahan ${p.name} dinolkan (susut ${formatQtyUnit(cleared, p.unit)} tercatat).',
+        );
+      }
+    } catch (e) {
+      if (mounted) PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+    }
+  }
+
   /// Action Sheet kontekstual LENGKAP (100% Web POS `manageStockActionModal`, grid 4 kolom compact!).
   Future<void> _openProductActions(PosProduct p) async {
     final vm = widget.vm;
@@ -685,6 +711,16 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                         vm: vm,
                         initialProduct: p,
                       );
+                    },
+                  ),
+                if (p.olahanStock > 0)
+                  _ActionGridTile(
+                    icon: Icons.cleaning_services_rounded,
+                    label: 'Wadah Habis',
+                    color: const Color(0xFFDC2626),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _confirmClearOlahanQuick(p);
                     },
                   ),
                 if (p.isParcel)
@@ -1134,10 +1170,17 @@ class _PosStokTabViewState extends State<PosStokTabView> {
                               compact: true,
                             ),
                           if (p.olahanStock > 0)
-                            PosStatusBadge(
-                              label: 'Olahan ${formatQtyUnit(p.olahanStock, p.unit)}',
-                              color: const Color(0xFFD97706),
-                              compact: true,
+                            NfPressScale(
+                              onTap: () => PosOlahanSortSheet.show(
+                                context,
+                                vm: vm,
+                                initialProduct: p,
+                              ),
+                              child: PosStatusBadge(
+                                label: 'Olahan ${formatQtyUnit(p.olahanStock, p.unit)}',
+                                color: const Color(0xFFD97706),
+                                compact: true,
+                              ),
                             ),
                           if (p.lowStockRequested)
                             const PosStatusBadge(

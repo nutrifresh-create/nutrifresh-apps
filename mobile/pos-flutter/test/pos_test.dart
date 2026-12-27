@@ -1534,8 +1534,8 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.12');
-      expect(PosConfig.buildNumber, 20000033);
+      expect(PosConfig.appVersion, '2.8.13');
+      expect(PosConfig.buildNumber, 20000034);
     });
   });
 
@@ -1610,7 +1610,7 @@ Alamat: Jl. Rinjani 12
   });
 
   group('v2.8.12 — Wadah Olahan, 14 Resep Jus, Buah Potong 2-Tap & Pengingat Parsel', () {
-    test('PosProduct parses olahanStock, isCutFruit, defaultThinwallFee & PosPendingParcelTask', () {
+    test('PosProduct parses olahanStock, isCutFruit, defaultThinwallFee & PosPendingParcelTask', () async {
       final p = PosProduct.fromRow({
         'id': 'PRD-ALPUKAT',
         'name': 'Alpukat',
@@ -1644,7 +1644,7 @@ Alamat: Jl. Rinjani 12
       expect(ingRt.qty, 0.25);
       expect(ingRt.unit, 'Pcs');
 
-      const task = PosPendingParcelTask(
+      const taskRt = PosPendingParcelTask(
         id: 'PPR-1',
         txId: 'TX-1',
         productId: 'NF-PARCEL-KERANJANG-200K',
@@ -1652,9 +1652,16 @@ Alamat: Jl. Rinjani 12
         qty: 1,
         createdAtIso: '2026-12-27T03:00:00Z',
       );
-      final taskRt = PosPendingParcelTask.fromJson(task.toJson());
-      expect(taskRt.productName, 'Parcel Keranjang 200rb');
-      expect(taskRt.qty, 1);
+      final parsedTask = PosPendingParcelTask.fromJson(taskRt.toJson());
+      expect(parsedTask.productName, 'Parcel Keranjang 200rb');
+      expect(parsedTask.qty, 1);
+
+      // v2.8.13: Wadah Habis (0) preserves display stock and guards empty olahan
+      final cleared = p.copyWith(olahanStock: 0);
+      expect(cleared.olahanStock, 0);
+      expect(cleared.stock, 8500);
+      final vmGuard = PosViewModel();
+      await expectLater(vmGuard.clearOlahanStock(product: cleared), throwsException);
     });
   });
 }

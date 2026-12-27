@@ -45,6 +45,8 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
   final _wasteCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   bool _saving = false;
+  bool _clearing = false;
+  String? _confirmClearId;
 
   List<PosProduct> get _fruits => widget.vm.products
       .where((p) =>
@@ -55,6 +57,12 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
           !p.isCutFruit)
       .toList()
     ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+  PosProduct? _liveSelected(List<PosProduct> fruits) {
+    final s = _selected;
+    if (s == null) return fruits.isNotEmpty ? fruits.first : null;
+    return firstOrNullOf(fruits.where((f) => f.id == s.id)) ?? s;
+  }
 
   @override
   void initState() {
@@ -72,10 +80,9 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
     super.dispose();
   }
 
-  double _parseQtyBase(String raw, {bool forceGram = false}) {
+  double _parseQtyBase(PosProduct? p, String raw, {bool forceGram = false}) {
     final clean = raw.trim().replaceAll(',', '.');
     if (clean.isEmpty) return 0;
-    final p = _selected;
     if (p == null) return 0;
     if (p.unit.toLowerCase() == 'gram') {
       if (!forceGram && _unitMode == 'Kg') {
@@ -87,13 +94,13 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
   }
 
   Future<void> _submit() async {
-    final p = _selected;
+    final p = _liveSelected(_fruits);
     if (p == null) {
       PosToast.show(context, 'Pilih buah terlebih dahulu.', isWarning: true);
       return;
     }
-    final olahanQty = _parseQtyBase(_olahanCtrl.text);
-    final wasteQty = _parseQtyBase(_wasteCtrl.text, forceGram: true);
+    final olahanQty = _parseQtyBase(p, _olahanCtrl.text);
+    final wasteQty = _parseQtyBase(p, _wasteCtrl.text, forceGram: true);
     if (olahanQty <= 0 && wasteQty <= 0) {
       PosToast.show(
         context,
@@ -127,21 +134,54 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
     }
   }
 
+  Future<void> _handleClearOlahan(PosProduct p) async {
+    if (_clearing || p.olahanStock <= 0) return;
+    if (_confirmClearId != p.id) {
+      NfMotion.tap();
+      setState(() => _confirmClearId = p.id);
+      return;
+    }
+    setState(() => _clearing = true);
+    try {
+      final cleared = await widget.vm.clearOlahanStock(
+        product: p,
+        note: _noteCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      NfMotion.success();
+      setState(() {
+        _confirmClearId = null;
+      });
+      PosToast.show(
+        context,
+        'Wadah Olahan ${p.name} dinolkan (susut ${formatQtyUnit(cleared, p.unit)} tercatat).',
+      );
+    } catch (e) {
+      if (mounted) {
+        PosToast.show(context, '$e'.replaceFirst('Exception: ', ''), isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = isDark ? NfColors.mutedDark : NfColors.mutedLight;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
-    final inOlahan = _fruits.where((f) => f.olahanStock > 0).toList()
+    final fruits = _fruits;
+    final inOlahan = fruits.where((f) => f.olahanStock > 0).toList()
       ..sort((a, b) => b.olahanStock.compareTo(a.olahanStock));
-    final sel = _selected;
+    final sel = _liveSelected(fruits);
     final isGram = sel?.unit.toLowerCase() == 'gram';
+    final isArmedClear = sel != null && _confirmClearId == sel.id;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.80,
+        initialChildSize: 0.82,
         maxChildSize: 0.94,
         minChildSize: 0.50,
         builder: (_, scrollCtrl) => ListView(
@@ -179,9 +219,9 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Isi Wadah Olahan Saat Ini (${inOlahan.length} Buah)',
+                      'Isi Wadah Olahan Saat Ini (${inOlahan.length} Buah) — Ketuk untuk pilih / kosongkan',
                       style: const TextStyle(
-                        fontSize: 11.6,
+                        fontSize: 11.4,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFFB45309),
                       ),
@@ -195,6 +235,7 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
                           NfPressScale(
                             onTap: () => setState(() {
                               _selected = f;
+                              _confirmClearId = null;
                               _unitMode =
                                   f.unit.toLowerCase() == 'gram' ? 'Gram' : f.unit;
                             }),
@@ -204,18 +245,21 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
                                 vertical: 4.5,
                               ),
                               decoration: BoxDecoration(
-                                color: isDark ? NfColors.cardDark : Colors.white,
+                                color: sel?.id == f.id
+                                    ? const Color(0xFFD97706)
+                                    : (isDark ? NfColors.cardDark : Colors.white),
                                 borderRadius: BorderRadius.circular(99),
                                 border: Border.all(
                                   color: const Color(0xFFD97706)
-                                      .withValues(alpha: 0.40),
+                                      .withValues(alpha: sel?.id == f.id ? 0.9 : 0.40),
                                 ),
                               ),
                               child: Text(
                                 '${f.name}: ${formatQtyUnit(f.olahanStock, f.unit)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
+                                  color: sel?.id == f.id ? Colors.white : null,
                                 ),
                               ),
                             ),
@@ -233,7 +277,7 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
               onTap: () async {
                 final picked = await PosProductPickerSheet.show(
                   context,
-                  products: _fruits,
+                  products: fruits,
                   title: 'Pilih Buah yang Disortir',
                   accent: const Color(0xFFD97706),
                   selected: sel,
@@ -241,6 +285,7 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
                 if (picked != null && mounted) {
                   setState(() {
                     _selected = picked;
+                    _confirmClearId = null;
                     _unitMode =
                         picked.unit.toLowerCase() == 'gram' ? 'Gram' : picked.unit;
                   });
@@ -282,6 +327,100 @@ class _PosOlahanSortSheetState extends State<PosOlahanSortSheet> {
                 ),
               ),
             ),
+
+            // Tombol cepat "Wadah Habis (0)" saat buah terpilih masih ada sisa di Wadah Olahan
+            if (sel != null && sel.olahanStock > 0) ...[
+              const SizedBox(height: 10),
+              PosCard(
+                padding: const EdgeInsets.all(12),
+                radius: 15,
+                tintColor: const Color(0xFFDC2626)
+                    .withValues(alpha: isDark ? 0.18 : 0.06),
+                borderColor: const Color(0xFFDC2626)
+                    .withValues(alpha: isArmedClear ? 0.70 : 0.30),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.cleaning_services_rounded,
+                          size: 16,
+                          color: Color(0xFFDC2626),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'Wadah Fisik ${sel.name} Sudah Habis?',
+                            style: const TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                        ),
+                        PosStatusBadge(
+                          label: formatQtyUnit(sel.olahanStock, sel.unit),
+                          color: const Color(0xFFDC2626),
+                          compact: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Nolkan sisa sistem (selisih kulit/biji) ke laporan susut tanpa mengubah stok Rak Display.',
+                      style: TextStyle(fontSize: 11, color: muted),
+                    ),
+                    const SizedBox(height: 9),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: PosGradientButton(
+                            label: isArmedClear
+                                ? 'Ketuk Lagi: Nolkan ${formatQtyUnit(sel.olahanStock, sel.unit)}'
+                                : 'Wadah Habis (0)',
+                            icon: isArmedClear
+                                ? Icons.check_circle_rounded
+                                : Icons.delete_sweep_rounded,
+                            colors: isArmedClear
+                                ? const [Color(0xFFB91C1C), Color(0xFFDC2626)]
+                                : const [Color(0xFFDC2626), Color(0xFFEA580C)],
+                            height: 40,
+                            loading: _clearing,
+                            onTap: () => _handleClearOlahan(sel),
+                          ),
+                        ),
+                        if (isArmedClear) ...[
+                          const SizedBox(width: 8),
+                          NfPressScale(
+                            onTap: () => setState(() => _confirmClearId = null),
+                            child: Container(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: muted.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Text(
+                                'Batal',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
 
             if (isGram) ...[

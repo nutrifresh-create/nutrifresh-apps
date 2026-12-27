@@ -2182,6 +2182,71 @@ extension PosViewModelOps on PosViewModel {
     _notify();
   }
 
+  /// Nolkan sisa Wadah Olahan secara cepat (tombol "Wadah Habis (0)")
+  /// ketika wadah fisik buah kematangan di toko sudah kosong — sisa kecil selisih kulit/trim
+  /// otomatis dicatat ke laporan penyusutan tanpa mengubah stok Rak Display.
+  Future<double> clearOlahanStock({
+    required PosProduct product,
+    String note = '',
+  }) async {
+    final live =
+        firstOrNullOf(products.where((e) => e.id == product.id)) ?? product;
+    final qty = live.olahanStock;
+    if (qty <= 0) {
+      throw Exception('Wadah Olahan ${live.name} sudah 0.');
+    }
+
+    final refId = generatePosId('OLZ');
+    final reasonText = note.trim().isNotEmpty
+        ? 'Wadah Olahan Habis (0): ${note.trim()}'
+        : 'Wadah Olahan Habis (0) — Susut Kulit/Trim';
+
+    await _supa.adjustStockAtomicRpc(
+      productId: live.id,
+      deltaQty: -qty,
+      reason: reasonText,
+      refId: refId,
+      actor: _actorName,
+      branchId: activeBranchId,
+      preventNegative: false,
+      sourceMode: 'olahan_only',
+    );
+
+    final lossRp = ((qty / unitDivisor(live.unit)) * live.cost).round();
+    final act =
+        '🧹 Wadah Olahan Habis (${live.name} • Susut ${formatQtyUnit(qty, live.unit)})';
+    final wLog = await _supa.saveWasteLogRecord(PosWasteLog(
+      id: generatePosId('WST'),
+      date: DateTime.now().toUtc(),
+      branchId: activeBranchId,
+      productId: live.id,
+      productName: live.name,
+      unit: live.unit,
+      qty: qty,
+      lossCost: lossRp,
+      reason: act,
+      actionType: act,
+      logCategory: 'waste',
+      staffName: _actorName,
+    ));
+    wasteLogs = [wLog, ...wasteLogs];
+
+    await refreshInventoryOnly();
+    unawaited(_supa.logAuditEventRpc(
+      action: 'CLEAR_OLAHAN',
+      entityType: 'inventory',
+      entityId: live.id,
+      summary:
+          'Wadah Olahan ${live.name} dinolkan (susut ${formatQtyUnit(qty, live.unit)}, Display tetap)',
+      reason: reasonText,
+      actorName: _actorName,
+      actorRole: _actorRole,
+      branchId: activeBranchId,
+    ));
+    _notify();
+    return qty;
+  }
+
   Future<void> produceKitchenBatch({
     required PosProduct targetProduct,
     required int buildCount,
