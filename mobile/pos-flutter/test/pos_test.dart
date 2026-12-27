@@ -1534,8 +1534,8 @@ Alamat: Jl. Rinjani 12
       expect(vm.filteredCatalogProducts.map((e) => e.id).toList(),
           ['NF-PARCEL-PIRINGAN-50K']);
 
-      expect(PosConfig.appVersion, '2.8.11');
-      expect(PosConfig.buildNumber, 20000032);
+      expect(PosConfig.appVersion, '2.8.12');
+      expect(PosConfig.buildNumber, 20000033);
     });
   });
 
@@ -1606,6 +1606,55 @@ Alamat: Jl. Rinjani 12
       expect(vm.canManageProducts, isFalse);
       expect(vm.canSeeHpp, isFalse);
       expect(() => vm.setOverallDiscount(type: 'nominal', value: 5000), throwsException);
+    });
+  });
+
+  group('v2.8.12 — Wadah Olahan, 14 Resep Jus, Buah Potong 2-Tap & Pengingat Parsel', () {
+    test('PosProduct parses olahanStock, isCutFruit, defaultThinwallFee & PosPendingParcelTask', () {
+      final p = PosProduct.fromRow({
+        'id': 'PRD-ALPUKAT',
+        'name': 'Alpukat',
+        'category': 'Buah Lokal',
+        'unit': 'Gram',
+        'price': 35000,
+        'cost': 26000,
+        'stock': 8500,
+        'olahan_stock': 1300,
+        'active': true,
+      });
+      expect(p.olahanStock, 1300);
+      expect(p.isCutFruit, isFalse);
+
+      final cut15 = PosProduct.fromRow({
+        'id': 'NF-BUAH-POTONG-15K',
+        'name': 'Paket Buah Potong',
+        'category': 'Buah Potong / Pack',
+        'unit': 'Pcs',
+        'price': 15000,
+        'stock': 0,
+        'active': true,
+        'data': {'cutFruitThinwallFee': 2000, 'cutFruitThinwallId': 'BHN-THINWALL-3K'},
+      });
+      expect(cut15.isCutFruit, isTrue);
+      expect(cut15.defaultThinwallFee, 2000);
+      expect(cut15.defaultThinwallId, 'BHN-THINWALL-3K');
+
+      const ing = PosRecipeIngredient(id: 'NF-NANAS-KELUD', qty: 0.25, name: 'Nanas Kelud', unit: 'Pcs');
+      final ingRt = PosRecipeIngredient.fromJson(ing.toJson());
+      expect(ingRt.qty, 0.25);
+      expect(ingRt.unit, 'Pcs');
+
+      const task = PosPendingParcelTask(
+        id: 'PPR-1',
+        txId: 'TX-1',
+        productId: 'NF-PARCEL-KERANJANG-200K',
+        productName: 'Parcel Keranjang 200rb',
+        qty: 1,
+        createdAtIso: '2026-12-27T03:00:00Z',
+      );
+      final taskRt = PosPendingParcelTask.fromJson(task.toJson());
+      expect(taskRt.productName, 'Parcel Keranjang 200rb');
+      expect(taskRt.qty, 1);
     });
   });
 }
