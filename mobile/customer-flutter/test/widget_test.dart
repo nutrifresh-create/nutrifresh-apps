@@ -769,7 +769,7 @@ void main() {
     expect(finished, isTrue);
   });
 
-  testWidgets('AuthShellView renders Opsi C and switches Masuk <-> Daftar', (
+  testWidgets('AuthShellView switches Masuk <-> Daftar Member & accepts typing in 3-field register form', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -796,20 +796,33 @@ void main() {
     );
 
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 900));
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('Selamat Datang'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Masuk Akun Member'), findsOneWidget);
+    expect(find.text('Daftar Member'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Daftar baru'));
+    await tester.tap(find.text('Daftar Member'));
     await tester.pump();
-    await tester.tap(find.text('Daftar baru'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 850));
+    await tester.pump(const Duration(milliseconds: 250));
 
-    expect(find.text('Mulai\nBelanja Segar'), findsOneWidget);
-    expect(find.text('Buat Akun Member'), findsOneWidget);
+    expect(find.text('Daftar Member Gratis'), findsOneWidget);
+    expect(find.text('1. Nama Panggilan / Lengkap'), findsOneWidget);
+    expect(find.text('2. Nomor WhatsApp Aktif'), findsOneWidget);
+    expect(find.text('3. Buat PIN 6 Digit'), findsOneWidget);
+    expect(find.text('Email Pemulihan (Opsional)'), findsNothing);
+    expect(find.text('Alamat Rumah (Opsional)'), findsNothing);
+
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(0), 'Ibu Sari');
+    await tester.enterText(fields.at(1), '081338082277');
+    await tester.enterText(fields.at(2), '123456');
+    await tester.enterText(fields.at(3), '123456');
+    await tester.pump();
+
+    expect(find.text('Ibu Sari'), findsOneWidget);
+    expect(find.text('081338082277'), findsOneWidget);
+    expect(find.text('✓ PIN cocok'), findsOneWidget);
   });
 
   group('v1.4.0 web parity models & helpers', () {
@@ -1835,8 +1848,17 @@ void main() {
         ),
         isTrue,
       );
-      expect(AppUpdateService.currentAppVersion, '2.6.16');
-      expect(AppUpdateService.currentBuildNumber, 20000017);
+      expect(AppUpdateService.currentAppVersion, '2.6.17');
+      expect(AppUpdateService.currentBuildNumber, 20000018);
+
+      final st = StoreSettings.fromMap({
+        'pointsEnabled': true,
+        'pointsRpPerPoint': 1000,
+        'pointsRedeemUnit': 50,
+        'pointsRedeemRp': 1000,
+      });
+      expect(st.estimateEarnedPoints(150000), 150);
+      expect(st.worthRpForPoints(150), 3000);
     });
   });
 }

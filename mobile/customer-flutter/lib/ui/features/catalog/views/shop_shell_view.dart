@@ -20,6 +20,7 @@ import '../../../../data/services/push_notification_service.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
 import '../../auth/view_models/auth_view_model.dart';
+import '../../auth/views/auth_shell_view.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'app_update_dialog.dart';
@@ -749,6 +750,58 @@ class _ShopShellViewState extends State<ShopShellView>
     widget.onLogoutToAuth();
   }
 
+  /// Buka halaman Masuk / Daftar Member di atas Katalog (TANPA menghapus keranjang
+  /// & TANPA menutup aplikasi saat tekan Back!). Mengembalikan `MemberAccount` jika berhasil masuk.
+  Future<MemberAccount?> _openMemberAuth({
+    AuthMode initialMode = AuthMode.register,
+    String? contextTitle,
+    String? contextBanner,
+    String? fallbackWaLabel,
+    VoidCallback? onFallbackWa,
+  }) async {
+    if (!mounted) return null;
+    final authed = await Navigator.of(context).push<bool>(
+      NfMotion.glideRoute<bool>(
+        AuthShellView(
+          viewModel: widget.authViewModel,
+          initialMode: initialMode,
+          canPopBack: true,
+          contextTitle: contextTitle,
+          contextBanner: contextBanner,
+          fallbackWaLabel: fallbackWaLabel,
+          onFallbackWa: onFallbackWa,
+          onToggleTheme: widget.onToggleTheme,
+          onAuthenticated: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(true);
+            }
+          },
+        ),
+      ),
+    );
+    if (!mounted || authed != true) return null;
+    final mem = widget.authViewModel.member;
+    if (mem == null) return null;
+
+    final tok = widget.authViewModel.sessionToken;
+    widget.shopViewModel.setSessionToken(tok);
+    final synced = await widget.shopViewModel.syncMemberPortal(
+      phone: mem.phone,
+      sessionToken: tok,
+    );
+    if (mounted && synced != null) {
+      await widget.authViewModel.updateMemberFromPortal(synced);
+    }
+    unawaited(
+      widget.shopViewModel.refreshOrders(
+        phone: widget.authViewModel.member?.phone ?? mem.phone,
+        silent: true,
+      ),
+    );
+    _syncPushPhoneIfReady(force: true);
+    return widget.authViewModel.member ?? mem;
+  }
+
   void _openCartSheet() {
     CartCheckoutSheet.show(
       context,
@@ -756,6 +809,7 @@ class _ShopShellViewState extends State<ShopShellView>
       member: widget.authViewModel.member,
       onOpenOrdersTab: () => _selectTab(2),
       onRequestRelogin: _reloginNow,
+      onRequireMemberAuth: _openMemberAuth,
     );
   }
 
@@ -969,6 +1023,7 @@ class _ShopShellViewState extends State<ShopShellView>
                       wizardController: _parcelWizardCtrl,
                       onOrderSubmitted: () => _selectTab(2),
                       onRequestRelogin: _reloginNow,
+                      onRequireMemberAuth: _openMemberAuth,
                     ),
                     _buildOrdersTab(
                       vm,
@@ -3561,6 +3616,9 @@ class _ShopShellViewState extends State<ShopShellView>
       initialSubTab: _memberTargetSubTab,
       onToggleTheme: widget.onToggleTheme,
       onLogoutToAuth: _reloginNow,
+      onOpenGuestAuth: (mode) async {
+        await _openMemberAuth(initialMode: mode);
+      },
       onRequestRelogin: _reloginNow,
       onOpenOrderCode: _openOrderByCode,
       onRefreshSessionAfterPinChange: (phone, newPin) =>

@@ -510,6 +510,13 @@ class StoreSettings {
     }
   }
 
+  /// Estimasi poin yang diperoleh dari nominal belanja (mengikuti `pointsRpPerPoint`).
+  int estimateEarnedPoints(int totalRp) {
+    if (!pointsEnabled || totalRp <= 0) return 0;
+    final per = pointsRpPerPoint > 0 ? pointsRpPerPoint : 1000;
+    return totalRp ~/ per;
+  }
+
   /// Nilai tukar rupiah mengikuti aturan POS/Web (`floor(pts / pointsRedeemUnit) * pointsRedeemRp`).
   /// Contoh: 219 poin dengan aturan 50 poin = Rp 1.000 -> Rp 4.000.
   int worthRpForPoints(int points) {

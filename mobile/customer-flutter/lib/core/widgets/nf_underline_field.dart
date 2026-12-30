@@ -66,70 +66,78 @@ class _NfUnderlineFieldState extends State<NfUnderlineField> {
         ? activeColor
         : (isDark ? NfColors.mutedDark : NfColors.mutedLight);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            AnimatedContainer(
-              duration: NfMotion.fast,
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: _isFocused
-                    ? activeColor.withValues(alpha: isDark ? 0.16 : 0.10)
-                    : (isDark ? Colors.white : NfColors.forest)
-                        .withValues(alpha: isDark ? 0.05 : 0.045),
-                borderRadius: BorderRadius.circular(10),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (!_focus.hasFocus) {
+          _focus.requestFocus();
+        }
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              AnimatedContainer(
+                duration: NfMotion.fast,
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: _isFocused
+                      ? activeColor.withValues(alpha: isDark ? 0.16 : 0.10)
+                      : (isDark ? Colors.white : NfColors.forest)
+                          .withValues(alpha: isDark ? 0.05 : 0.045),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(widget.icon, size: 17, color: iconColor),
               ),
-              child: Icon(widget.icon, size: 17, color: iconColor),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                focusNode: _focus,
-                controller: widget.controller,
-                keyboardType: widget.keyboardType,
-                textInputAction: widget.textInputAction,
-                obscureText: widget.obscureText,
-                maxLength: widget.maxLength,
-                inputFormatters: widget.inputFormatters,
-                autofillHints: widget.autofillHints,
-                onChanged: widget.onChanged,
-                onSubmitted: widget.onSubmitted,
-                cursorColor: activeColor,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  focusNode: _focus,
+                  controller: widget.controller,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  obscureText: widget.obscureText,
+                  maxLength: widget.maxLength,
+                  inputFormatters: widget.inputFormatters,
+                  autofillHints: widget.autofillHints,
+                  onChanged: widget.onChanged,
+                  onSubmitted: widget.onSubmitted,
+                  cursorColor: activeColor,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    hintText: widget.label,
+                    hintStyle: TextStyle(
+                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14.5,
                     ),
-                decoration: InputDecoration(
-                  counterText: '',
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  hintText: widget.label,
-                  hintStyle: TextStyle(
-                    color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 14.5,
                   ),
                 ),
               ),
-            ),
-            if (widget.suffix != null) widget.suffix!,
-          ],
-        ),
-        AnimatedContainer(
-          duration: NfMotion.fast,
-          curve: NfMotion.glide,
-          height: _isFocused ? 2.0 : 1.0,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: _isFocused ? activeColor : idleLine,
-            borderRadius: BorderRadius.circular(2),
+              if (widget.suffix != null) widget.suffix!,
+            ],
           ),
-        ),
-      ],
+          AnimatedContainer(
+            duration: NfMotion.fast,
+            curve: NfMotion.glide,
+            height: _isFocused ? 2.0 : 1.0,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: _isFocused ? activeColor : idleLine,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

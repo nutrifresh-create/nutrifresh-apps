@@ -13,6 +13,7 @@ import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
+import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 import 'product_detail_page.dart';
@@ -29,12 +30,20 @@ class CartCheckoutSheet extends StatefulWidget {
     this.member,
     this.onOpenOrdersTab,
     this.onRequestRelogin,
+    this.onRequireMemberAuth,
   });
 
   final ShopViewModel shopVm;
   final MemberAccount? member;
   final VoidCallback? onOpenOrdersTab;
   final VoidCallback? onRequestRelogin;
+  final Future<MemberAccount?> Function({
+    AuthMode initialMode,
+    String? contextTitle,
+    String? contextBanner,
+    String? fallbackWaLabel,
+    VoidCallback? onFallbackWa,
+  })? onRequireMemberAuth;
 
   static Future<void> show(
     BuildContext context, {
@@ -42,6 +51,13 @@ class CartCheckoutSheet extends StatefulWidget {
     MemberAccount? member,
     VoidCallback? onOpenOrdersTab,
     VoidCallback? onRequestRelogin,
+    Future<MemberAccount?> Function({
+      AuthMode initialMode,
+      String? contextTitle,
+      String? contextBanner,
+      String? fallbackWaLabel,
+      VoidCallback? onFallbackWa,
+    })? onRequireMemberAuth,
   }) {
     return NfMotion.showSmoothSheet<void>(
       context: context,
@@ -51,6 +67,7 @@ class CartCheckoutSheet extends StatefulWidget {
         member: member,
         onOpenOrdersTab: onOpenOrdersTab,
         onRequestRelogin: onRequestRelogin,
+        onRequireMemberAuth: onRequireMemberAuth,
       ),
     );
   }
@@ -65,6 +82,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
   final _voucherCtrl = TextEditingController();
 
   int _step = 0; // 0 = Keranjang, 1 = Pengiriman & Bayar
+  MemberAccount? _activeMember;
   String _deliveryMode = 'Kirim ke Rumah';
   String _paymentMethod = 'QRIS'; // 'QRIS' | 'Transfer Bank' | 'Cash / Tunai'
   String? _createdOrderCode;
@@ -87,15 +105,67 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
   }
 
   Future<void> _initIdentity() async {
-    if (widget.member != null) {
-      _nameCtrl.text = widget.member!.name;
-      _phoneCtrl.text = widget.member!.phone;
+    _activeMember = widget.member;
+    if (_activeMember != null) {
+      _nameCtrl.text = _activeMember!.name;
+      _phoneCtrl.text = _activeMember!.phone;
       return;
     }
     final draft = await widget.shopVm.readGuestDraft();
     if (!mounted) return;
     _nameCtrl.text = draft['name'] ?? '';
     _phoneCtrl.text = draft['phone'] ?? '';
+  }
+
+  /// Model 1: Buka Masuk / Daftar Cepat (10 detik) saat Tamu menekan Lanjut Checkout,
+  /// sambil tetap menyediakan tombol cadangan "Pesan Cepat via WhatsApp Toko".
+  Future<void> _handleProceedToCheckout(ShopViewModel vm) async {
+    NfMotion.tap();
+    if (_activeMember != null || widget.onRequireMemberAuth == null) {
+      setState(() => _step = 1);
+      return;
+    }
+    final estTotal = vm.selectedCartEstimatedTotal;
+    final estPts = vm.settings.estimateEarnedPoints(estTotal);
+    final worthRp = vm.settings.worthRpForPoints(estPts);
+    final banner = estPts > 0
+        ? 'Daftar / Masuk gratis 10 detik untuk lanjut checkout, lacak pesanan live, & langsung dapat +$estPts Poin${worthRp > 0 ? ' (senilai ${formatRupiah(worthRp)})' : ''}!'
+        : 'Daftar / Masuk gratis 10 detik agar pesanan Anda terlacak real-time, alamat tersimpan otomatis, & dapat poin tiap belanja!';
+
+    final mem = await widget.onRequireMemberAuth!(
+      initialMode: AuthMode.register,
+      contextTitle: 'Daftar / Masuk untuk Lanjut',
+      contextBanner: banner,
+      fallbackWaLabel: 'Atau Pesan Cepat via WhatsApp Toko',
+      onFallbackWa: () {
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop(false);
+        }
+        _openCartDirectlyOnWa(vm);
+      },
+    );
+    if (!mounted || mem == null) return;
+    setState(() {
+      _activeMember = mem;
+      _nameCtrl.text = mem.name;
+      _phoneCtrl.text = mem.phone;
+      _step = 1;
+    });
+  }
+
+  Future<void> _openCartDirectlyOnWa(ShopViewModel vm) async {
+    final items = vm.selectedCartItems;
+    if (items.isEmpty) return;
+    final lines = items
+        .map((e) => '• ${e.displayQty} ${e.name} (${formatRupiah(e.subtotal)})')
+        .join('\n');
+    final msg =
+        'Halo NutriFresh, saya ingin memesan buah segar:\n$lines\n\nEstimasi: ${formatRupiah(vm.selectedCartEstimatedTotal)}\nMohon dibantu proses ya.';
+    await nfOpenExternalUrl(
+      context,
+      'https://wa.me/${vm.settings.cleanWaDigits}?text=${Uri.encodeComponent(msg)}',
+      fallbackError: 'Tidak dapat membuka WhatsApp di perangkat ini.',
+    );
   }
 
   @override
@@ -280,7 +350,7 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
       _showWaFallback = false;
     });
 
-    if (widget.member == null) {
+    if (_activeMember == null) {
       widget.shopVm.saveGuestDraft(_nameCtrl.text, _phoneCtrl.text);
     }
 
@@ -1711,6 +1781,8 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     Color solidAccent,
     Color accent,
   ) {
+    final estPts = vm.settings.estimateEarnedPoints(vm.selectedCartEstimatedTotal);
+    final worthRp = vm.settings.worthRpForPoints(estPts);
     return Container(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -1726,61 +1798,103 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
           ),
         ),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (_step == 0) ...[
-            NfSpringCheckbox(
-              value: vm.allCartSelected,
-              activeColor: NfColors.emerald,
-              onChanged: () => vm.toggleSelectAllCart(!vm.allCartSelected),
-            ),
-            const Text(
-              'Semua',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _step == 0 ? 'Subtotal' : 'Estimasi Total',
-                style: TextStyle(
-                  fontSize: 10.5,
-                  color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+          if (_step == 0 &&
+              _activeMember == null &&
+              vm.selectedCartItemCount > 0 &&
+              widget.onRequireMemberAuth != null) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(
+                color: isDark
+                    ? NfColors.emerald.withValues(alpha: 0.16)
+                    : const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: NfColors.emerald.withValues(alpha: 0.30),
                 ),
               ),
-              NfRollingPrice(
-                amount: _step == 0
-                    ? vm.selectedCartEstimatedTotal
-                    : _grandEstimatedTotal(vm),
-                style: TextStyle(
-                  fontSize: 17.5,
-                  fontWeight: FontWeight.w900,
-                  color: accent,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.stars_rounded,
+                    size: 16,
+                    color: NfColors.emerald,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      estPts > 0
+                          ? 'Daftar Member gratis saat lanjut & dapat +$estPts Poin${worthRp > 0 ? ' (${formatRupiah(worthRp)})' : ''}!'
+                          : 'Masuk / Daftar Member gratis 10 detik saat lanjut agar pesanan terlacak live.',
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? Colors.white : const Color(0xFF065F46),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          Row(
+            children: [
+              if (_step == 0) ...[
+                NfSpringCheckbox(
+                  value: vm.allCartSelected,
+                  activeColor: NfColors.emerald,
+                  onChanged: () => vm.toggleSelectAllCart(!vm.allCartSelected),
+                ),
+                const Text(
+                  'Semua',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _step == 0 ? 'Subtotal' : 'Estimasi Total',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: isDark ? NfColors.mutedDark : NfColors.mutedLight,
+                    ),
+                  ),
+                  NfRollingPrice(
+                    amount: _step == 0
+                        ? vm.selectedCartEstimatedTotal
+                        : _grandEstimatedTotal(vm),
+                    style: TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.w900,
+                      color: accent,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: NfPrimaryButton(
+                  label: _step == 0
+                      ? 'Lanjut (${vm.selectedCartItemCount}) →'
+                      : 'Kirim Pesanan',
+                  height: 46,
+                  accentColor: solidAccent,
+                  isLoading: vm.isSubmittingOrder,
+                  onPressed: _step == 0
+                      ? (vm.selectedCartItemCount > 0
+                          ? () => _handleProceedToCheckout(vm)
+                          : null)
+                      : () => _submitOrder(openWaAfter: false),
                 ),
               ),
             ],
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: NfPrimaryButton(
-              label: _step == 0
-                  ? 'Lanjut (${vm.selectedCartItemCount}) →'
-                  : 'Kirim Pesanan',
-              height: 46,
-              accentColor: solidAccent,
-              isLoading: vm.isSubmittingOrder,
-              onPressed: _step == 0
-                  ? (vm.selectedCartItemCount > 0
-                      ? () {
-                          NfMotion.tap();
-                          setState(() => _step = 1);
-                        }
-                      : null)
-                  : () => _submitOrder(openWaAfter: false),
-            ),
           ),
         ],
       ),

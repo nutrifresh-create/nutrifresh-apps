@@ -37,6 +37,7 @@ class MemberPortalView extends StatefulWidget {
     this.initialSubTab,
     required this.onToggleTheme,
     required this.onLogoutToAuth,
+    this.onOpenGuestAuth,
     required this.onRequestRelogin,
     required this.onUseVoucherInCart,
     required this.onMemberUpdated,
@@ -52,6 +53,7 @@ class MemberPortalView extends StatefulWidget {
   final String? initialSubTab;
   final VoidCallback onToggleTheme;
   final VoidCallback onLogoutToAuth;
+  final Future<void> Function(AuthMode initialMode)? onOpenGuestAuth;
   final VoidCallback onRequestRelogin;
   final ValueChanged<MemberVoucher> onUseVoucherInCart;
   final ValueChanged<MemberAccount> onMemberUpdated;
@@ -313,12 +315,12 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Mode Tamu',
+                            'Gabung Member NutriFresh',
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Masuk untuk mengumpulkan poin, QR Member, tukar hadiah, voucher, & sinkronisasi alamat web.',
+                            'Daftar gratis 10 detik — langsung nikmati semua keuntungan member:',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: isDark
@@ -341,11 +343,84 @@ class _MemberPortalViewState extends State<MemberPortalView> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? NfColors.elevatedDark
+                        : const Color(0xFFF6F8F5),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark
+                          ? NfColors.hairlineDark
+                          : NfColors.hairlineLight,
+                    ),
+                  ),
+                  child: const Column(
+                    children: [
+                      _MemberPerkRow(
+                        icon: Icons.stars_rounded,
+                        text: 'Kumpulkan Poin otomatis setiap belanja & tukar jadi diskon',
+                      ),
+                      SizedBox(height: 8),
+                      _MemberPerkRow(
+                        icon: Icons.local_shipping_rounded,
+                        text: 'Lacak proses timbang, QRIS & posisi kurir secara real-time',
+                      ),
+                      SizedBox(height: 8),
+                      _MemberPerkRow(
+                        icon: Icons.bookmark_added_rounded,
+                        text: 'Simpan alamat peta & riwayat pesanan tanpa ketik ulang',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 NfPrimaryButton(
-                  label: 'Masuk / Daftar Member',
+                  label: 'Daftar Member Gratis',
                   accentColor: solidAccent,
-                  onPressed: widget.onLogoutToAuth,
+                  onPressed: () {
+                    if (widget.onOpenGuestAuth != null) {
+                      widget.onOpenGuestAuth!(AuthMode.register);
+                    } else {
+                      widget.onLogoutToAuth();
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 46,
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor:
+                          isDark ? NfColors.mint : NfColors.forest,
+                      side: BorderSide(
+                        color: isDark
+                            ? NfColors.hairlineDark
+                            : NfColors.forest.withValues(alpha: 0.35),
+                        width: 1.2,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () {
+                      if (widget.onOpenGuestAuth != null) {
+                        widget.onOpenGuestAuth!(AuthMode.login);
+                      } else {
+                        widget.onLogoutToAuth();
+                      }
+                    },
+                    child: const Text(
+                      'Sudah Punya Akun? Masuk',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2601,6 +2676,37 @@ class _StatTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MemberPerkRow extends StatelessWidget {
+  const _MemberPerkRow({
+    required this.icon,
+    required this.text,
+  });
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 17, color: NfColors.emerald),
+        const SizedBox(width: 9),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 12.2,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

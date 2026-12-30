@@ -10,6 +10,7 @@ import '../../../../core/widgets/nf_fruit_image.dart';
 import '../../../../core/widgets/nf_glass.dart';
 import '../../../../domain/models/member_account.dart';
 import '../../../../domain/models/store_models.dart';
+import '../../auth/view_models/auth_view_model.dart';
 import '../view_models/shop_view_model.dart';
 import 'address_book_sheet.dart';
 
@@ -36,6 +37,7 @@ class ParcelOrderView extends StatefulWidget {
     this.wizardController,
     required this.onOrderSubmitted,
     this.onRequestRelogin,
+    this.onRequireMemberAuth,
   });
 
   final ShopViewModel shopVm;
@@ -45,6 +47,13 @@ class ParcelOrderView extends StatefulWidget {
   final ParcelWizardController? wizardController;
   final VoidCallback onOrderSubmitted;
   final VoidCallback? onRequestRelogin;
+  final Future<MemberAccount?> Function({
+    AuthMode initialMode,
+    String? contextTitle,
+    String? contextBanner,
+    String? fallbackWaLabel,
+    VoidCallback? onFallbackWa,
+  })? onRequireMemberAuth;
 
   @override
   State<ParcelOrderView> createState() => _ParcelOrderViewState();
@@ -707,6 +716,41 @@ class _ParcelOrderViewState extends State<ParcelOrderView> {
   Future<void> _submit() async {
     if (widget.shopVm.isSubmittingOrder) return;
     FocusScope.of(context).unfocus();
+
+    // Model 1: Jika Tamu mau kirim PO Parsel, minta Masuk/Daftar cepat 10 detik
+    // (tetap ada opsi cadangan Pesan Parsel via WhatsApp Toko!).
+    if (widget.member == null && widget.onRequireMemberAuth != null) {
+      if (!_validateStep1()) {
+        _goToStep(0);
+        return;
+      }
+      final estPts = widget.shopVm.settings.estimateEarnedPoints(_totalEstimated);
+      final worthRp = widget.shopVm.settings.worthRpForPoints(estPts);
+      final banner = estPts > 0
+          ? 'Daftar / Masuk gratis 10 detik agar PO Parsel Anda terlacak live & langsung dapat +$estPts Poin${worthRp > 0 ? ' (senilai ${formatRupiah(worthRp)})' : ''}!'
+          : 'Daftar / Masuk gratis 10 detik agar PO Parsel Anda terlacak live & alamat tersimpan otomatis!';
+      final waMsg =
+          'Halo NutriFresh, saya ingin pesan PO Parsel ($_qty× $_parcelType @ ${formatRupiah(_unitPrice)}, estimasi total ${formatRupiah(_totalEstimated)}). Mohon dibantu ya.';
+      final mem = await widget.onRequireMemberAuth!(
+        initialMode: AuthMode.register,
+        contextTitle: 'Daftar / Masuk untuk PO Parsel',
+        contextBanner: banner,
+        fallbackWaLabel: 'Atau Pesan Parsel via WhatsApp Toko',
+        onFallbackWa: () {
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop(false);
+          }
+          nfOpenExternalUrl(
+            context,
+            'https://wa.me/${widget.shopVm.settings.cleanWaDigits}?text=${Uri.encodeComponent(waMsg)}',
+          );
+        },
+      );
+      if (!mounted || mem == null) return;
+      if (_nameCtrl.text.trim().isEmpty) _nameCtrl.text = mem.name;
+      if (_phoneCtrl.text.trim().isEmpty) _phoneCtrl.text = mem.phone;
+    }
+
     final name = _nameCtrl.text.trim();
     final phone = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
     if (name.length < 2) {
