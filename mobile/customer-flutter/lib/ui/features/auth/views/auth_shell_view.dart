@@ -807,13 +807,17 @@ class _AuthShellViewState extends State<AuthShellView>
                                             color: Color(0xFFEA4335),
                                           ),
                                         const SizedBox(width: 6),
-                                        Text(
-                                          widget.viewModel.isGoogleLoading
-                                              ? 'Menghubungkan Google...'
-                                              : 'Lanjutkan dengan Google',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
+                                        Flexible(
+                                          child: Text(
+                                            widget.viewModel.isGoogleLoading
+                                                ? 'Menghubungkan Google...'
+                                                : 'Lanjutkan dengan Google',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -838,7 +842,9 @@ class _AuthShellViewState extends State<AuthShellView>
                                     ),
                                     label: Text(
                                       widget.fallbackWaLabel ??
-                                          'Atau Pesan Cepat via WhatsApp Toko',
+                                          'Atau Pesan via WhatsApp Toko',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 12.8,
                                         fontWeight: FontWeight.w700,
@@ -858,7 +864,9 @@ class _AuthShellViewState extends State<AuthShellView>
                                       size: 17,
                                     ),
                                     label: const Text(
-                                      'Lihat Katalog Dulu (Tanpa Masuk)',
+                                      'Lihat Katalog Tanpa Masuk',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12.8,
                                         fontWeight: FontWeight.w700,
